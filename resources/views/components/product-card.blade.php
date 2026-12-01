@@ -1,0 +1,126 @@
+@props(['product'])
+
+@php
+    $listings = $product->listings;
+    $storeCount = $listings->pluck('store_id')->unique()->count();
+    $cheapest = $listings->first();
+    $displayTitle = $product->displayTitle();
+    $imageUrl = $product->image_url ?: ($cheapest?->image_url);
+@endphp
+
+<article class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    {{-- Product Header --}}
+    <div class="flex flex-col sm:flex-row gap-4 sm:gap-5 p-4 sm:p-6 border-b border-slate-100">
+        <div class="w-full sm:w-28 h-40 sm:h-28 shrink-0 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden p-2">
+            @if ($imageUrl)
+                <img
+                    src="{{ $imageUrl }}"
+                    alt="{{ $displayTitle }}"
+                    loading="lazy"
+                    class="max-h-full max-w-full object-contain"
+                    onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                >
+            @endif
+            <div class="{{ $imageUrl ? 'hidden' : '' }} flex flex-col items-center justify-center text-slate-300" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v13.5A1.5 1.5 0 003.75 21z" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+            <div>
+                <h2 class="text-base sm:text-lg font-semibold text-slate-900 leading-snug">
+                    {{ $displayTitle }}
+                </h2>
+
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    @if ($product->brand)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
+                            {{ $product->brand }}
+                        </span>
+                    @endif
+
+                    @if ($product->model_number)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700">
+                            Model: {{ $product->model_number }}
+                        </span>
+                    @endif
+
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">
+                        {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
+                    </span>
+                </div>
+            </div>
+
+            @if ($cheapest)
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Lowest price from
+                    <span class="font-semibold text-emerald-700">{{ $cheapest->formattedNormalizedPricePkr() }}</span>
+                    at <span class="font-medium text-slate-700">{{ $cheapest->store->name }}</span>
+                </p>
+            @endif
+        </div>
+    </div>
+
+    {{-- Store Offers (Always Ordered Lowest to Highest) --}}
+    <div class="divide-y divide-slate-100">
+        @foreach ($listings as $listing)
+            @php
+                $isLowest = (bool) ($listing->lowest_price ?? false);
+            @endphp
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 {{ $isLowest ? 'bg-emerald-50/60' : 'bg-white hover:bg-slate-50/70' }} transition">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm sm:text-base font-semibold text-slate-900">
+                            {{ $listing->store->name }}
+                        </span>
+
+                        @if ($listing->currency !== 'PKR')
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">
+                                {{ $listing->currency }} → PKR
+                            </span>
+                        @endif
+
+                        @if ($isLowest)
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                Lowest Price
+                            </span>
+                        @endif
+                    </div>
+
+                    <p class="mt-0.5 text-xs text-slate-500 line-clamp-1" title="{{ $listing->raw_title }}">
+                        {{ $listing->raw_title }}
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                    <div class="text-left sm:text-right">
+                        <div class="text-base sm:text-lg font-bold tabular-nums {{ $isLowest ? 'text-emerald-700' : 'text-slate-900' }}">
+                            {{ $listing->formattedNormalizedPricePkr() }}
+                        </div>
+
+                        @if ($listing->currency !== 'PKR')
+                            <div class="text-xs text-slate-500 tabular-nums">
+                                {{ $listing->formattedOriginalPrice() }} {{ $listing->currency }}
+                            </div>
+                        @endif
+                    </div>
+
+                    <a
+                        href="{{ $listing->product_url }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold transition shrink-0 {{ $isLowest ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white' }}"
+                    >
+                        <span>Visit Store / Buy</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-4.5-6H21m0 0v7.5m0-7.5L10.5 14.5" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</article>
