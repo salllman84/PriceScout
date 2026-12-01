@@ -60,8 +60,16 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (
+                    in_array(strtoupper((string) env('DB_SSL_MODE', '')), ['REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'], true)
+                    && file_exists('/etc/ssl/certs/ca-certificates.crt')
+                        ? '/etc/ssl/certs/ca-certificates.crt'
+                        : null
+                ),
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('DB_SSL_VERIFY') !== null
+                    ? filter_var(env('DB_SSL_VERIFY'), FILTER_VALIDATE_BOOL)
+                    : (strtoupper((string) env('DB_SSL_MODE', '')) === 'REQUIRED' && ! env('MYSQL_ATTR_SSL_CA') ? false : null),
+            ], fn (mixed $value): bool => $value !== null && $value !== '') : [],
         ],
 
         'mariadb' => [
@@ -80,8 +88,16 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (
+                    in_array(strtoupper((string) env('DB_SSL_MODE', '')), ['REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'], true)
+                    && file_exists('/etc/ssl/certs/ca-certificates.crt')
+                        ? '/etc/ssl/certs/ca-certificates.crt'
+                        : null
+                ),
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('DB_SSL_VERIFY') !== null
+                    ? filter_var(env('DB_SSL_VERIFY'), FILTER_VALIDATE_BOOL)
+                    : (strtoupper((string) env('DB_SSL_MODE', '')) === 'REQUIRED' && ! env('MYSQL_ATTR_SSL_CA') ? false : null),
+            ], fn (mixed $value): bool => $value !== null && $value !== '') : [],
         ],
 
         'pgsql' => [

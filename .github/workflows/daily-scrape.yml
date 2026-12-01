@@ -1,0 +1,57 @@
+name: Daily Store Scrape
+
+on:
+  schedule:
+    # 03:00 AM PKT (UTC+5) = 22:00 UTC daily
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, xml, dom, curl, zip
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+
+      - name: Configure TLS CA certificate if provided
+        shell: bash
+        env:
+          MYSQL_SSL_CA_CERT: ${{ secrets.MYSQL_SSL_CA_CERT }}
+        run: |
+          if [ -n "$MYSQL_SSL_CA_CERT" ]; then
+            printf '%s\n' "$MYSQL_SSL_CA_CERT" > /tmp/mysql-ca.pem
+            echo "MYSQL_ATTR_SSL_CA=/tmp/mysql-ca.pem" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run 12-store scrape and product matching
+        env:
+          APP_NAME: PriceScout
+          APP_ENV: production
+          APP_DEBUG: false
+          APP_KEY: ${{ secrets.APP_KEY }}
+          DB_CONNECTION: mysql
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_SSL_MODE: REQUIRED
+          CACHE_STORE: database
+          LOG_CHANNEL: stderr
+        run: |
+          php artisan migrate --force
+          php artisan db:seed --class=StoreSeeder --force
+          php artisan pricescout:scrape
+          php artisan pricescout:stats

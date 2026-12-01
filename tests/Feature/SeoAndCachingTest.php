@@ -229,4 +229,18 @@ class SeoAndCachingTest extends TestCase
             ->expectsOutputToContain('Czone')
             ->assertExitCode(0);
     }
+
+    public function test_trusted_proxies_generate_https_canonical_and_asset_urls_behind_tls_proxy(): void
+    {
+        $this->seed(StoreSeeder::class);
+
+        $response = $this->withHeaders([
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'pricescout.onrender.com',
+            'X-Forwarded-Port' => '443',
+        ])->get('/');
+
+        $response->assertStatus(200);
+        $response->assertSee('<link rel="canonical" href="https://pricescout.onrender.com">', false);
+    }
 }

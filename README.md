@@ -111,4 +111,5 @@ docker exec pricescout-app php artisan schedule:list
 - [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — Functional/non-functional requirements & store list
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture, DB schema, and multi-currency design
 - [`docs/UI_UX.md`](docs/UI_UX.md) — Production header, department browse, autocomplete & SEO page UX spec
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Free staging deployment guide (Render + Aiven MySQL + GitHub Actions)
 - [`docs/PLAN.md`](docs/PLAN.md) — Phase-by-phase development roadmap

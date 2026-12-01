@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 8 — Store Logos, Performance Caching, Technical SEO & Referral Analytics |
+| **Active Phase** | Phase 9 — Production Container & Free Staging Deployment Prep |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-01 |
-| **Next Step** | Inspect live site at http://localhost:8000 and verify GitHub repository |
+| **Next Step** | Deploy free staging on Aiven MySQL + Render Blueprint ([`docs/DEPLOY.md`](DEPLOY.md)) |
 
 ---
 
@@ -184,6 +184,17 @@
 - [x] Implement dynamic XML sitemaps (`/sitemap.xml`, `/sitemaps/pages.xml`, chunked `/sitemaps/products-{page}.xml`), hardened `public/robots.txt`, and dynamic canonical/meta/OpenGraph/noindex tags across layouts and views
 - [x] Append `utm_source=pricescout&utm_medium=referral` in `OutboundClickController` (preserving existing query params) and add `php artisan pricescout:stats` CLI analytics command
 - [x] Rebuild Vite assets, add `SeoAndCachingTest` (`31 passed, 479 assertions`), verify live HTTP 200 across all sitemaps/pages/logos, update docs, commit, and push to GitHub
+
+---
+
+## Phase 9: Production Container & Free Staging Deployment Prep
+> _Deliverables: Multi-stage production Dockerfile (Nginx + PHP 8.4-FPM + Supervisor + OPcache), Aiven MySQL TLS support, reverse-proxy HTTPS handling, Render Blueprint, GitHub Actions CI & daily scrape workflows, and `docs/DEPLOY.md`._
+
+- [x] Create multi-stage `docker/production/Dockerfile`, `nginx.conf.template`, `supervisord.conf`, `opcache.ini`, `entrypoint.sh`, and `.dockerignore`
+- [x] Configure MySQL TLS CA / SSL verification options (`config/database.php`), trusted proxies (`bootstrap/app.php`), forced production HTTPS (`AppServiceProvider`), and `render.yaml`
+- [x] Add `.github/workflows/daily-scrape.yml` (03:00 AM PKT + manual dispatch) and `.github/workflows/tests.yml` (push/PR CI)
+- [x] Write step-by-step free deployment guide (`docs/DEPLOY.md`) for Aiven MySQL + Render + GitHub Actions
+- [x] Build and smoke-test `pricescout-prod` container locally, verify PHPUnit suite, update docs, commit, and push to GitHub
 
 ---
 
