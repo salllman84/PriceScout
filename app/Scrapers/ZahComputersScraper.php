@@ -11,6 +11,20 @@ class ZahComputersScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/category/processors',
+        'gpus' => '/category/graphics-cards',
+        'ram' => '/category/memory-module-ram',
+        'ssds' => '/category/sata-ssd',
+        'motherboards' => '/category/motherboard-chipset',
+        'psus' => '/category/power-supplies',
+        'cases' => '/category/casing',
+        'coolers' => '/category/cooling-solutions',
+        'monitors' => '/category/monitors',
+        'laptops' => '/category/laptop/new-laptop',
+        'laptop-accessories' => [
+            '/category/laptop/laptop-coolers',
+            '/category/laptop-bags',
+        ],
         'keyboards' => '/category/keyboards',
         'mice' => '/category/mouse',
         'headsets' => '/category/headphones-earphones',
@@ -32,7 +46,7 @@ class ZahComputersScraper extends BaseStoreScraper
             self::CATEGORY_PATHS,
             fn (string $path, int $page): string => self::BASE_URL.$path.($page > 1 ? "/page/{$page}/" : ''),
             fn (string $html, string $category): array => $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'PKR', $category),
-            maxPages: 4,
+            maxPages: 3,
         );
     }
 }

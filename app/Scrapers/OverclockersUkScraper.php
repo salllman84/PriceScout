@@ -11,6 +11,17 @@ class OverclockersUkScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/pc-components/processors',
+        'gpus' => '/pc-components/graphics-cards',
+        'ram' => '/pc-components/memory',
+        'ssds' => '/pc-components/storage',
+        'motherboards' => '/pc-components/motherboards',
+        'psus' => '/pc-components/power-supplies',
+        'cases' => '/cases-and-modding/pc-cases',
+        'coolers' => ['/air-cooling', '/water-cooling'],
+        'monitors' => '/monitors',
+        'laptops' => '/laptops',
+        'laptop-accessories' => '/laptops/laptop-accessories',
         'keyboards' => '/peripherals/keyboards',
         'mice' => '/peripherals/mice',
         'headsets' => '/peripherals/audio/headsets',
@@ -30,7 +41,7 @@ class OverclockersUkScraper extends BaseStoreScraper
             self::CATEGORY_PATHS,
             fn (string $path, int $page): string => self::BASE_URL.$path.($page > 1 ? "?page={$page}" : ''),
             fn (string $html, string $category): array => $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'GBP', $category),
-            maxPages: 3,
+            maxPages: 2,
         );
     }
 }

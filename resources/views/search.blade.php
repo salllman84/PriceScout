@@ -3,60 +3,29 @@
 @section('title', ($query !== '' ? $query.' — ' : '').'Compare Prices | PriceScout')
 
 @section('content')
-{{-- Sticky Search Header --}}
-<header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <a href="{{ route('home') }}" class="inline-flex items-center gap-2 shrink-0 self-start sm:self-auto">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
-                </svg>
-            </span>
-            <span class="text-xl font-bold tracking-tight text-slate-900">
-                Price<span class="text-indigo-600">Scout</span>
-            </span>
-        </a>
-
-        <form action="{{ route('search') }}" method="GET" role="search" class="flex-1 flex gap-2">
-            @if ($sort !== 'price_asc')
-                <input type="hidden" name="sort" value="{{ $sort }}">
-            @endif
-            @if ($onlyMultiStore)
-                <input type="hidden" name="multi_store" value="1">
-            @endif
-            <div class="relative flex-1 flex items-center bg-slate-50 rounded-xl border border-slate-200 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
-                <span class="pl-3 pr-2 text-slate-400 pointer-events-none" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
-                    </svg>
-                </span>
-                <input
-                    type="search"
-                    name="q"
-                    value="{{ $query }}"
-                    placeholder="Search products or budgets… e.g., headset under 5000"
-                    aria-label="Search products or budgets"
-                    class="w-full min-h-[44px] py-1.5 pr-3 text-base text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
-                >
-            </div>
-            <button
-                type="submit"
-                class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer shrink-0"
-            >
-                Search
-            </button>
-        </form>
-    </div>
-</header>
-
-<div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+<div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
     {{-- Responsive Filter Bar --}}
     <form action="{{ route('search') }}" method="GET" class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-xs">
         @if ($keywords !== '')
             <input type="hidden" name="q" value="{{ $keywords }}">
         @endif
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+            {{-- Department Select --}}
+            <div>
+                <label for="filter-department" class="block text-xs font-medium text-slate-500 mb-1">Department</label>
+                <select
+                    id="filter-department"
+                    name="department"
+                    class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                >
+                    <option value="">All Departments</option>
+                    @foreach ($departments as $slug => $meta)
+                        <option value="{{ $slug }}" @selected($activeDepartment === $slug)>{{ $meta['label'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             {{-- Category Select --}}
             <div>
                 <label for="filter-category" class="block text-xs font-medium text-slate-500 mb-1">Category</label>
@@ -82,7 +51,7 @@
                     min="1"
                     step="100"
                     value="{{ $activeMaxPrice !== null ? (int) round($activeMaxPrice) : '' }}"
-                    placeholder="e.g. 5000"
+                    placeholder="e.g. 50000"
                     class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
                 >
             </div>
@@ -117,6 +86,21 @@
                 </select>
             </div>
 
+            {{-- PTA Status Select --}}
+            <div>
+                <label for="filter-pta" class="block text-xs font-medium text-slate-500 mb-1">PTA Status</label>
+                <select
+                    id="filter-pta"
+                    name="pta_status"
+                    class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                >
+                    <option value="">All PTA Tiers</option>
+                    <option value="pta_approved" @selected($activePtaStatus === 'pta_approved')>PTA Approved</option>
+                    <option value="non_pta" @selected($activePtaStatus === 'non_pta')>Non-PTA</option>
+                    <option value="jv" @selected($activePtaStatus === 'jv')>JV Locked</option>
+                </select>
+            </div>
+
             {{-- Sort Select --}}
             <div>
                 <label for="filter-sort" class="block text-xs font-medium text-slate-500 mb-1">Sort By</label>
@@ -146,9 +130,9 @@
         <div class="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-medium text-slate-500 mr-1">Quick budget:</span>
-                @foreach ([2000 => '≤ 2,000', 5000 => '≤ 5,000', 10000 => '≤ 10,000'] as $limit => $label)
+                @foreach ([5000 => '≤ 5,000', 25000 => '≤ 25,000', 100000 => '≤ 100,000'] as $limit => $label)
                     <a
-                        href="{{ route('search', array_filter(['q' => $keywords !== '' ? $keywords : null, 'category' => $activeCategory, 'brand' => $activeBrand, 'store' => $activeStore, 'multi_store' => $onlyMultiStore ? '1' : null, 'sort' => $sort !== 'price_asc' ? $sort : null, 'max_price' => $limit])) }}"
+                        href="{{ route('search', array_filter(['q' => $keywords !== '' ? $keywords : null, 'department' => $activeDepartment, 'category' => $activeCategory, 'brand' => $activeBrand, 'store' => $activeStore, 'pta_status' => $activePtaStatus, 'multi_store' => $onlyMultiStore ? '1' : null, 'sort' => $sort !== 'price_asc' ? $sort : null, 'max_price' => $limit])) }}"
                         class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border transition {{ $activeMaxPrice !== null && (int) round($activeMaxPrice) === $limit ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300 hover:text-emerald-700' }}"
                     >
                         {{ $label }}
@@ -200,7 +184,7 @@
     @elseif ($products === null)
         {{-- Empty Criteria Prompt --}}
         <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center">
-            <h1 class="text-lg font-semibold text-slate-900">What accessory are you looking for?</h1>
+            <h1 class="text-lg font-semibold text-slate-900">What tech product are you looking for?</h1>
             <p class="mt-2 text-sm text-slate-600">
                 Type a product, budget (like <span class="font-medium text-slate-800">headset under 5000</span>), or choose a filter above.
             </p>
@@ -282,7 +266,7 @@
             </h1>
 
             <p class="mt-2 text-sm text-slate-600 max-w-lg mx-auto">
-                Try broadening your budget, removing a filter, or browsing one of the categories below.
+                Try broadening your budget, removing a filter, or browsing one of our 5 tech departments below.
             </p>
 
             {{-- Context-Aware Recovery Actions --}}
@@ -313,26 +297,14 @@
                 </a>
             </div>
 
-            {{-- Category & Popular Search Chips --}}
-            <div class="mt-8 pt-6 border-t border-slate-100 space-y-4">
+            {{-- Popular Searches --}}
+            <div class="mt-8 pt-6 border-t border-slate-100">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-3">Popular Searches</p>
                 <div class="flex flex-wrap items-center justify-center gap-2">
-                    <span class="text-xs font-medium text-slate-500 mr-1">Categories:</span>
-                    @foreach ($categories as $slug => $meta)
-                        <a
-                            href="{{ route('search', ['category' => $slug]) }}"
-                            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition"
-                        >
-                            {{ $meta['label'] }}
-                        </a>
-                    @endforeach
-                </div>
-
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                    <span class="text-xs font-medium text-slate-500 mr-1">Popular searches:</span>
                     @foreach ($quickSearches as $suggestion)
                         <a
                             href="{{ route('search', ['q' => $suggestion]) }}"
-                            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-indigo-50/70 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
+                            class="inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition"
                         >
                             {{ $suggestion }}
                         </a>

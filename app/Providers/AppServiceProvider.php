@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\CatalogNavigationService;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer('layouts.app', function ($view): void {
+            $nav = app(CatalogNavigationService::class);
+
+            try {
+                $headerDepartments = $nav->getDepartmentMenuData();
+            } catch (\Throwable) {
+                $headerDepartments = $nav->getStaticFallback();
+            }
+
+            $view->with('headerDepartments', $headerDepartments);
+        });
     }
 }

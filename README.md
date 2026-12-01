@@ -1,23 +1,37 @@
 # PriceScout
 
-**PriceScout** is a minimalist, search-first price comparison engine for computer accessories across Pakistani and international online stores. Visitors type a product name and immediately compare prices sorted lowest-to-highest, with a direct **Visit Store / Buy** button for each offer—no accounts, no login, no clutter.
+**PriceScout** is a minimalist, search-first price comparison engine for consumer tech and computing products (**PC Components, Laptops, Mobile Phones, Tablets, and Accessories**) across **12 active Pakistani & international online stores**. Visitors search or browse any department and immediately compare sorted PKR prices—with variant/PTA tier separation, live autocomplete, SEO product comparison pages, and direct **Visit Store / Buy** links. Zero accounts, zero login, zero clutter.
 
 ---
 
-## Supported Stores (8 Active)
+## Supported Stores (12 Active)
 
 | Store | Region | Native Currency | Scraping Source |
 |---|---|---|---|
-| **Czone** (`czone`) | Pakistan | PKR | Server-rendered HTML |
+| **Czone** (`czone`) | Pakistan | PKR | WebX SSR HTML |
 | **ZAH Computers** (`zah-computers`) | Pakistan | PKR | JSON-LD `ItemList` |
-| **JunaidTech** (`junaidtech`) | Pakistan | PKR | Server-rendered HTML |
-| **RB Tech & Games** (`rb-tech-games`) | Pakistan | PKR | WooCommerce HTML cards |
+| **JunaidTech** (`junaidtech`) | Pakistan | PKR | WebX SSR HTML |
+| **RB Tech & Games** (`rb-tech-games`) | Pakistan | PKR | Flatsome WooCommerce HTML |
+| **Overclockers UK** (`overclockers-uk`) | UK | GBP | JSON-LD `ItemList` |
 | **TechArc** (`techarc`) | Pakistan | PKR | WoodMart WooCommerce HTML |
 | **EezePC** (`eezepc`) | Pakistan | PKR | WoodMart WooCommerce HTML |
-| **XcessoriesHub** (`xcessorieshub`) | Pakistan | PKR | WooCommerce HTML cards |
-| **Overclockers UK** (`overclockers-uk`) | UK | GBP | JSON-LD `ItemList` |
+| **XcessoriesHub** (`xcessorieshub`) | Pakistan | PKR | WooCommerce HTML |
+| **PriceOye** (`priceoye`) | Pakistan | PKR | SSR HTML (`.productBox`) |
+| **Mega.pk** (`mega-pk`) | Pakistan | PKR | SSR HTML (`.lap_thu_box`) |
+| **Paklap** (`paklap`) | Pakistan | PKR | Magento 2 HTML (`.product-item`) |
+| **Shophive** (`shophive`) | Pakistan | PKR | Magento 2 HTML (`.product-item`) |
 
-> **Multi-Currency Normalization:** Native prices (`original_price` + `currency`) are converted into `normalized_price_pkr` using manually configured rates in `config/currency.php` (`GBP => 350.0`, `PKR => 1.0`). Search results display both the normalized PKR price and the native price for international stores.
+> **Multi-Currency Normalization:** Native prices (`original_price` + `currency`) are converted into `normalized_price_pkr` using manually configured rates in `config/currency.php` (`GBP => 350.0`, `PKR => 1.0`). Product cards and SEO product pages show both normalized PKR prices and native GBP values side by side.
+
+---
+
+## Departments & 23 Categories
+
+- **PC Components (`/department/pc-components`):** CPUs, Graphics Cards, RAM, SSDs, Motherboards, Power Supplies, PC Cases, CPU Coolers, Monitors
+- **Laptops (`/department/laptops`):** Laptops (with top brand dropdown & CPU/GPU/RAM/SSD variant matching)
+- **Mobile Phones (`/department/mobiles`):** Mobile Phones (with top brand dropdown, storage variant splitting & `PTA Approved` / `Non-PTA` / `JV` tier separation)
+- **Tablets (`/department/tablets`):** Tablets (with top brand dropdown, storage variant & PTA tier filtering)
+- **Accessories (`/department/accessories`):** Keyboards, Mice, Headsets, Mousepads, Controllers, Webcams, Microphones, Speakers, Laptop Accessories, Mobile Accessories, Cables & Hubs
 
 ---
 
@@ -27,14 +41,14 @@
 # 1. Start PHP 8.4 and MySQL 8.0 containers
 docker compose up -d
 
-# 2. Run database migrations and seed the 5 stores
+# 2. Run database migrations and seed all 12 stores
 docker exec pricescout-app php artisan migrate --seed
 
 # 3. Scrape live product listings (automatically runs matching afterward)
 docker exec pricescout-app php artisan pricescout:scrape
 
 # (Optional) Scrape a single store by slug or run matching standalone
-docker exec pricescout-app php artisan pricescout:scrape --store=czone
+docker exec pricescout-app php artisan pricescout:scrape --store=priceoye
 docker exec pricescout-app php artisan pricescout:match
 
 # 4. Run the PHPUnit test suite
@@ -43,7 +57,7 @@ docker exec -e HOME=/tmp pricescout-app php artisan test
 
 Open **http://localhost:8000** in your browser once containers are running.
 
-To rebuild Tailwind CSS assets after frontend changes:
+To rebuild Tailwind CSS / JS assets after frontend changes:
 
 ```bash
 docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD":/app -w /app node:20-alpine npm run build
@@ -61,30 +75,28 @@ Schedule::command('pricescout:scrape')
     ->withoutOverlapping();
 ```
 
-- Each store scraper runs inside an isolated `try/catch` boundary (`ScrapeOrchestrator`), logging status and counts to `scrape_logs` so one failing store never interrupts the others.
-- After scraping finishes, `ProductMatcherService` automatically normalizes titles and groups identical brand + model products (pass `--no-match` to skip).
+- Each store scraper runs inside an isolated `try/catch` boundary (`ScrapeOrchestrator`), filtering out-of-stock cards and logging counts/errors in `scrape_logs` so one failing store never blocks others.
+- After scraping finishes, `ProductMatcherService` normalizes titles, extracts canonical `brand`, `model_number`, `variant_key`, `pta_status`, `department`, and unique `slug`, and groups identical store offers together.
 - Verify the registered schedule anytime with:
 
 ```bash
 docker exec pricescout-app php artisan schedule:list
 ```
 
-In production, run Laravel's scheduler via cron (`* * * * * php artisan schedule:run >> /dev/null 2>&1`) or `php artisan schedule:work`.
-
 ---
 
-## Sample Demo Queries
+## Key Routes & Demo URLs
 
-Try these queries at **http://localhost:8000** to showcase multi-store grouping and cross-currency comparisons:
-
-| Query | What It Demonstrates |
+| Route | Description |
 |---|---|
-| `Razer DeathAdder` | Cross-currency comparison (**Overclockers UK** `£14.99 GBP` / `Rs. 5,247` vs **RB Tech & Games** `Rs. 5,999`) |
-| `headset under 5000` | Natural-language budget + category extraction (`Category: Headsets`, `Budget: Under Rs. 5,000`) |
-| `Logitech H111` | 5-store headset comparison (**EezePC**, **Czone**, **RB Tech & Games**, **JunaidTech**, **XcessoriesHub**) |
-| `8BitDo Ultimate 2C` | 5-store controller comparison across Pakistani stores |
-| `Corsair VOID` | Cross-currency headset comparison (**ZAH Computers** vs **Overclockers UK**) + variant separation (`VOID V2` vs `VOID V2 MAX`) |
-| `A4Tech OP-750S` | 4-store mouse comparison with tied lowest prices |
+| `/` | Hero search with live autocomplete, 1-row cross-department budget strip, 5 parent department showcases (8 cards each), and 12 active stores strip |
+| `/department/pc-components` | Department landing page with subcategory bar, budget presets, brand/store/multi-store filters |
+| `/department/mobiles` | Mobile Phones page with top brands bar and PTA status filter (`PTA Approved` / `Non-PTA` / `JV`) |
+| `/department/laptops` | Laptops page with top brands bar and laptop-tuned PKR budget presets |
+| `/product/{slug}` | Canonical SEO product comparison page with savings banner, `"Updated X ago"` freshness, related items & JSON-LD `AggregateOffer` |
+| `/search?q=headset+under+5000` | Smart natural-language search across departments, budgets, brands, PTA tiers & stores |
+| `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
+| `/out/{listing}` | Outbound click tracker (`store_listings.outbound_clicks`) + 302 redirect to merchant URL |
 
 ---
 
@@ -93,5 +105,5 @@ Try these queries at **http://localhost:8000** to showcase multi-store grouping 
 - [`AGENTS.md`](AGENTS.md) — Scope guardrails and operating rules
 - [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — Functional/non-functional requirements & store list
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture, DB schema, and multi-currency design
-- [`docs/UI_UX.md`](docs/UI_UX.md) — Search-first UI specification and responsiveness rules
+- [`docs/UI_UX.md`](docs/UI_UX.md) — Production header, department browse, autocomplete & SEO page UX spec
 - [`docs/PLAN.md`](docs/PLAN.md) — Phase-by-phase development roadmap

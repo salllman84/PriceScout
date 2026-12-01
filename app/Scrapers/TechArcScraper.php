@@ -11,6 +11,21 @@ class TechArcScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/cpu-processors/',
+        'gpus' => '/graphics-cards/',
+        'ram' => '/ram-memory-modules/',
+        'ssds' => [
+            '/storage/solid-state-drives/m-2-nvmes/',
+            '/storage/solid-state-drives/sata-ssds/',
+        ],
+        'motherboards' => '/motherboards/',
+        'psus' => '/power-supplies/',
+        'cases' => '/cases/',
+        'coolers' => [
+            '/cpu-coolers/air-coolers/',
+            '/cpu-coolers/aio-liquid-coolers/',
+        ],
+        'monitors' => '/monitors/',
         'keyboards' => '/keyboards/',
         'mice' => '/mouse/',
         'headsets' => '/audio-video-devices/headsets/',
@@ -40,7 +55,7 @@ class TechArcScraper extends BaseStoreScraper
                 '.wd-entities-title a',
                 $category,
             ),
-            maxPages: 5,
+            maxPages: 3,
         );
     }
 }

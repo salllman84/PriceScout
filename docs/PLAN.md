@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 6B — Budget Search, Rich Homepage & Polished 404/Empty UI |
+| **Active Phase** | Phase 7B — Production Header, Department Pages, Autocomplete & SEO Product Pages |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-01 |
-| **Next Step** | Review Phase 6B in browser at http://localhost:8000 |
+| **Next Step** | Review Phase 7 in browser at http://localhost:8000 |
 
 ---
 
@@ -144,6 +144,34 @@
 - [x] Enhance home page with live catalog stats, 9-category grid, Shop by Budget cards, Top Multi-Store Comparisons, and 8-store strip
 - [x] Polish no-results empty state (context-aware budget/filter recovery) and create custom `errors/404.blade.php`
 - [x] Add PHPUnit tests and verify all Phase 6B features end-to-end (`21 passed`, live HTTP verified)
+
+---
+
+## Phase 7A: Multi-Department Expansion & Variant/PTA Matching
+> _Deliverables: 12 active stores across 5 departments & 23 categories, Magento/PriceOye/Mega.pk/Shophive scrapers, out-of-stock filtering, `variant_key`/`pta_status`/`slug` schema & matching._
+
+- [x] Verify clean Git v1.0 checkpoint (`47031e5` on `master`) and `.gitignore` exclusions
+- [x] Implement 2-level category taxonomy (`department` + 23 `items`) in `config/categories.php` and add `department`, `variant_key`, `pta_status`, and unique `slug` migration
+- [x] Probe candidate stores (`PriceOye`, `Mega.pk`, `Paklap`, `Shophive`, `Techroid`, `Tejar.pk`) and select + seed 4 new scrape-friendly stores (12 active stores total)
+- [x] Update `BaseStoreScraper` (Magento 2 card parser, out-of-stock filtering, 0.35–0.60s polite delay), create 4 new scrapers, and expand existing 8 scrapers across PC components, laptops, mobiles, tablets, and accessories
+- [x] Register new scrapers and sync `department` in `ScrapeOrchestrator`
+- [x] Upgrade `ProductMatcherService` with expanded brand aliases, CPU/GPU/laptop/mobile/tablet patterns, `variant_key`, `pta_status`, and unique `slug` generation
+- [x] Execute full live scrape + match across all 12 stores (`7,402` active listings, `5,916` canonical products, `757` multi-store comparisons across all 5 departments)
+- [x] Add PHPUnit tests for 12-store pipeline, PTA/storage/VRAM/wattage/laptop variant separation, and unique slugs (`24 passed, 172 assertions`)
+- [x] Sync `AGENTS.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, and `docs/PLAN.md`
+
+---
+
+## Phase 7B: Production Header, Department Pages, Autocomplete & SEO Product Pages
+> _Deliverables: Sticky 5-department header & dropdowns, redesigned multi-department homepage, `/department/{slug}`, `/product/{slug}` + JSON-LD, `/out/{listing}` tracking, `/api/suggest` live autocomplete._
+
+- [x] Implement sticky 5-department header (`layouts/app.blade.php`) with hover/mobile dropdowns (`CatalogNavigationService` + `AppServiceProvider` view composer) and inner-page compact search
+- [x] Redesign `/` (`home.blade.php`) with autocomplete hero search, 5-item cross-department budget strip, 5 parent department showcases (`8` cards each via `<x-showcase-card>`), and 12 active stores strip
+- [x] Build dedicated `/department/{department}` pages (`DepartmentController` + `department.blade.php`) with Subcategory/Brand bars, department budget presets, PTA status filters (`mobiles`/`tablets`), 15/page pagination, and 404 handling
+- [x] Add `outbound_clicks` migration, `/out/{listing}` click-tracking redirect (`OutboundClickController`), dedicated `/product/{slug}` SEO pages (`ProductController` + `product.blade.php` with schema.org `Product`/`AggregateOffer` JSON-LD), and upgraded `<x-product-card>`
+- [x] Implement `/api/suggest?q=...` endpoint (`SearchSuggestController`), vanilla-JS live keyboard autocomplete (`resources/js/app.js`), multi-department `/search` filter upgrades, and updated `errors/404.blade.php`
+- [x] Rebuild Vite/Tailwind bundle (`npm run build`), expand feature tests (`27 passed, 227 assertions`), and verify live HTTP responses across `/`, all 5 departments, `/product/<slug>`, and `/api/suggest`
+- [x] Update `docs/UI_UX.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md`, and `README.md`, and commit Phase 7 changes to Git
 
 ---
 

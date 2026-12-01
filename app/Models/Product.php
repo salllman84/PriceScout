@@ -4,22 +4,64 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
- * Represents a canonical computer accessory grouped by brand and model number.
+ * Represents a canonical consumer tech product grouped by brand, model, variant, and PTA status.
  */
 class Product extends Model
 {
+    /**
+     * Ensure every created product automatically receives a unique URL slug if omitted.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product): void {
+            if (($product->department === null || $product->department === '') && $product->category !== null) {
+                $mappedDepartment = config("categories.items.{$product->category}.department");
+                if (is_string($mappedDepartment) && $mappedDepartment !== '') {
+                    $product->department = $mappedDepartment;
+                }
+            }
+
+            if ($product->slug !== null && $product->slug !== '') {
+                return;
+            }
+
+            $base = trim(implode(' ', array_filter([
+                $product->brand,
+                $product->model_number,
+                $product->variant_key,
+                $product->pta_status ? str_replace('_', ' ', $product->pta_status) : null,
+            ])));
+
+            $slug = trim(Str::slug(Str::limit($base !== '' ? $base : $product->normalized_title, 120, '')), '-');
+            $slug = $slug !== '' ? $slug : 'product';
+            $candidate = $slug;
+            $suffix = 2;
+
+            while (static::query()->where('slug', $candidate)->exists()) {
+                $candidate = Str::limit($slug, 240, '').'-'.$suffix;
+                $suffix++;
+            }
+
+            $product->slug = $candidate;
+        });
+    }
     /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
      */
     protected $fillable = [
+        'slug',
         'normalized_title',
         'brand',
         'model_number',
+        'variant_key',
+        'pta_status',
         'category',
+        'department',
         'image_url',
     ];
 
@@ -73,12 +115,86 @@ class Product extends Model
             'he' => 'HE',
             'pro' => 'Pro',
             'max' => 'Max',
+            'ultra' => 'Ultra',
+            'plus' => 'Plus',
+            'mini' => 'Mini',
+            'air' => 'Air',
+            'lite' => 'Lite',
             'v2' => 'V2',
             'v3' => 'V3',
             'v4' => 'V4',
             'ii' => 'II',
             'iii' => 'III',
             '3.5mm' => '3.5mm',
+            'amd' => 'AMD',
+            'rtx' => 'RTX',
+            'gtx' => 'GTX',
+            'rx' => 'RX',
+            'ssd' => 'SSD',
+            'hdd' => 'HDD',
+            'nvme' => 'NVMe',
+            'ram' => 'RAM',
+            'psu' => 'PSU',
+            'ddr4' => 'DDR4',
+            'ddr5' => 'DDR5',
+            'pta' => 'PTA',
+            'oled' => 'OLED',
+            'ips' => 'IPS',
+            'fhd' => 'FHD',
+            'qhd' => 'QHD',
+            'uhd' => 'UHD',
+            'zotac' => 'ZOTAC',
+            'pny' => 'PNY',
+            'galax' => 'GALAX',
+            'xfx' => 'XFX',
+            'asrock' => 'ASRock',
+            'adata' => 'ADATA',
+            'wd' => 'WD',
+            'lg' => 'LG',
+            'aoc' => 'AOC',
+            'oppo' => 'OPPO',
+            'poco' => 'POCO',
+            'cpu' => 'CPU',
+            'gpu' => 'GPU',
+            'iphone' => 'iPhone',
+            'ipad' => 'iPad',
+            'macbook' => 'MacBook',
+            'airpods' => 'AirPods',
+            'imac' => 'iMac',
+            'wifi' => 'Wi-Fi',
+            'wi-fi' => 'Wi-Fi',
+            'oneplus' => 'OnePlus',
+            'deepcool' => 'DeepCool',
+            'soundpeats' => 'SoundPEATS',
+            'coolermaster' => 'CoolerMaster',
+            'geforce' => 'GeForce',
+            'radeon' => 'Radeon',
+            'thinkpad' => 'ThinkPad',
+            'thinkbook' => 'ThinkBook',
+            'ideapad' => 'IdeaPad',
+            'probook' => 'ProBook',
+            'elitebook' => 'EliteBook',
+            'vivobook' => 'VivoBook',
+            'galaxy' => 'Galaxy',
+            'pixel' => 'Pixel',
+            'redmi' => 'Redmi',
+            'ryzen' => 'Ryzen',
+            'core' => 'Core',
+            'tab' => 'Tab',
+            'note' => 'Note',
+            'fold' => 'Fold',
+            'flip' => 'Flip',
+            'edge' => 'Edge',
+            'nitro' => 'Nitro',
+            'victus' => 'Victus',
+            'legion' => 'Legion',
+            'essential' => 'Essential',
+            'deathadder' => 'DeathAdder',
+            'blackshark' => 'BlackShark',
+            'blackwidow' => 'BlackWidow',
+            'arctis' => 'Arctis',
+            'nova' => 'Nova',
+            'stinger' => 'Stinger',
         ];
 
         $modelTokens = $this->model_number
@@ -102,5 +218,31 @@ class Product extends Model
         }, $words);
 
         return implode(' ', $formatted);
+    }
+
+    /**
+     * Format the canonical PTA approval tier as a human-readable badge label.
+     */
+    public function ptaLabel(): ?string
+    {
+        return match ($this->pta_status) {
+            'pta_approved' => 'PTA Approved',
+            'non_pta' => 'Non-PTA',
+            'jv' => 'JV Locked',
+            default => null,
+        };
+    }
+
+    /**
+     * Return Tailwind badge classes appropriate for the product's PTA status.
+     */
+    public function ptaBadgeClasses(): string
+    {
+        return match ($this->pta_status) {
+            'pta_approved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            'non_pta' => 'bg-amber-50 text-amber-800 border border-amber-200',
+            'jv' => 'bg-rose-50 text-rose-700 border border-rose-200',
+            default => 'bg-slate-100 text-slate-700',
+        };
     }
 }

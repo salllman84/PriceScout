@@ -3,7 +3,7 @@
 namespace App\Scrapers;
 
 /**
- * Scraper for RB Tech & Games (https://rbtechngames.com) across peripheral categories.
+ * Scraper for RB Tech & Games (https://rbtechngames.com) across components, laptops, and peripherals.
  */
 class RbTechScraper extends BaseStoreScraper
 {
@@ -11,6 +11,20 @@ class RbTechScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/product-category/computers/processors/',
+        'gpus' => '/product-category/computers/graphics-card/',
+        'ram' => '/product-category/computers/rams/',
+        'ssds' => '/product-category/computers/storage/',
+        'motherboards' => '/product-category/computers/motherboards/',
+        'psus' => '/product-category/computers/power-supplies/',
+        'cases' => '/product-category/computers/casings/',
+        'coolers' => '/product-category/computers/cpu-coolers/',
+        'monitors' => '/product-category/computers/monitors/',
+        'laptops' => [
+            '/product-category/laptops/gaming-laptops/',
+            '/product-category/laptops/office-laptops/',
+            '/product-category/laptops/workstation-laptops/',
+        ],
         'keyboards' => [
             '/product-category/gaming-gear-peripherals/keyboards/',
             '/product-category/gaming-gear-peripherals/gaming-combos/',
@@ -46,7 +60,7 @@ class RbTechScraper extends BaseStoreScraper
                 '.product-title a',
                 $category,
             ),
-            maxPages: 4,
+            maxPages: 3,
         );
     }
 }

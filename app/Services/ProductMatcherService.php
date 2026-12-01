@@ -23,74 +23,147 @@ class ProductMatcherService
         'attack shark' => 'Attack Shark',
         'audio-technica' => 'Audio-Technica',
         'cooler master' => 'Cooler Master',
+        'western digital' => 'Western Digital',
+        'silicon power' => 'Silicon Power',
         'endgame gear' => 'Endgame Gear',
         'kinera celest' => 'Kinera Celest',
         'royal kludge' => 'Royal Kludge',
         'turtle beach' => 'Turtle Beach',
+        'super flower' => 'Super Flower',
         'be quiet!' => 'be quiet!',
         'be quiet' => 'be quiet!',
         'benq zowie' => 'BenQ Zowie',
+        'titan army' => 'Titan Army',
+        'black shark' => 'Black Shark',
+        'team group' => 'TeamGroup',
+        'id-cooling' => 'ID-Cooling',
+        'sk hynix' => 'SK Hynix',
+        '1st player' => '1stPlayer',
+        'teamgroup' => 'TeamGroup',
+        't-force' => 'TeamGroup',
+        '1stplayer' => '1stPlayer',
         'a4 tech' => 'A4Tech',
         'a4tech' => 'A4Tech',
-        'logitech' => 'Logitech',
+        'superflower' => 'Super Flower',
+        'thermalright' => 'Thermalright',
+        'silverstone' => 'SilverStone',
+        'powercolor' => 'PowerColor',
+        'thermaltake' => 'Thermaltake',
         'steelseries' => 'SteelSeries',
         'beyerdynamic' => 'Beyerdynamic',
         'sennheiser' => 'Sennheiser',
-        'thermaltake' => 'Thermaltake',
-        'redragon' => 'Redragon',
-        'hyperx' => 'HyperX',
-        'corsair' => 'Corsair',
-        'razer' => 'Razer',
-        'bloody' => 'Bloody',
-        'rapoo' => 'Rapoo',
-        'fantech' => 'Fantech',
-        'gravastar' => 'GravaStar',
-        'glorious' => 'Glorious',
-        'micropack' => 'Micropack',
-        'tanchjim' => 'TANCHJIM',
-        'x-raypad' => 'X-Raypad',
-        'mountain' => 'Mountain',
-        'lenovo' => 'Lenovo',
-        'mchose' => 'MCHOSE',
-        'genius' => 'Genius',
-        'xiaomi' => 'Xiaomi',
-        'fnatic' => 'Fnatic',
-        'fractal' => 'Fractal',
-        'gamiac' => 'GAMIAC',
-        'ugreen' => 'UGREEN',
-        'clipper' => 'CLIPPER',
-        'ajazz' => 'AJAZZ',
-        'jabra' => 'Jabra',
-        'maono' => 'Maono',
-        'ducky' => 'Ducky',
-        'edifier' => 'Edifier',
-        'keychron' => 'Keychron',
-        'epomaker' => 'Epomaker',
-        'tronsmart' => 'Tronsmart',
+        'viewsonic' => 'ViewSonic',
+        'remarkable' => 'reMarkable',
+        'darkflash' => 'DarkFlash',
+        'alienware' => 'Alienware',
         'soundpeats' => 'SoundPEATS',
-        'creative' => 'Creative',
-        'gigabyte' => 'Gigabyte',
+        'logitech' => 'Logitech',
+        'redragon' => 'Redragon',
+        'kingston' => 'Kingston',
+        'transcend' => 'Transcend',
+        'motorola' => 'Motorola',
+        'sapphire' => 'Sapphire',
+        'phanteks' => 'Phanteks',
+        'tronsmart' => 'Tronsmart',
+        'gravastar' => 'GravaStar',
+        'micropack' => 'Micropack',
+        'glorious' => 'Glorious',
         'deepcool' => 'DeepCool',
         'marshall' => 'Marshall',
+        'ninjutso' => 'Ninjutso',
+        'mountain' => 'Mountain',
+        'epomaker' => 'Epomaker',
+        'keychron' => 'Keychron',
+        'creative' => 'Creative',
+        'gigabyte' => 'Gigabyte',
+        'tanchjim' => 'TANCHJIM',
+        'x-raypad' => 'X-Raypad',
+        'seasonic' => 'Seasonic',
+        'kingspec' => 'KingSpec',
+        'colorful' => 'Colorful',
+        'gainward' => 'Gainward',
+        'xigmatek' => 'Xigmatek',
+        'zentality' => 'Zentality',
+        'hyperx' => 'HyperX',
+        'corsair' => 'Corsair',
+        'crucial' => 'Crucial',
+        'seagate' => 'Seagate',
+        'samsung' => 'Samsung',
+        'sandisk' => 'SanDisk',
+        'hiksemi' => 'HikSemi',
+        'hikvision' => 'Hikvision',
+        'oneplus' => 'OnePlus',
+        'infinix' => 'Infinix',
+        'nothing' => 'Nothing',
+        'biostar' => 'Biostar',
+        'gamdias' => 'Gamdias',
+        'montech' => 'Montech',
+        'toshiba' => 'Toshiba',
+        'sabrent' => 'Sabrent',
+        'addlink' => 'Addlink',
+        'philips' => 'Philips',
         'onikuma' => 'Onikuma',
         'meetion' => 'Meetion',
         'joyroom' => 'Joyroom',
         'easysmx' => 'EasySMX',
         'gamesir' => 'GameSir',
         'wooting' => 'Wooting',
-        'ninjutso' => 'Ninjutso',
         'tp-link' => 'TP-Link',
         'vention' => 'Vention',
+        'edifier' => 'Edifier',
+        'clipper' => 'CLIPPER',
+        'noctua' => 'Noctua',
+        'arctic' => 'ARCTIC',
+        'patriot' => 'Patriot',
+        'kioxia' => 'Kioxia',
+        'g.skill' => 'G.Skill',
+        'gskill' => 'G.Skill',
+        'lenovo' => 'Lenovo',
+        'mchose' => 'MCHOSE',
+        'genius' => 'Genius',
+        'xiaomi' => 'Xiaomi',
+        'huawei' => 'Huawei',
+        'realme' => 'Realme',
+        'google' => 'Google',
+        'nvidia' => 'NVIDIA',
+        'asrock' => 'ASRock',
+        'inno3d' => 'Inno3D',
+        'apacer' => 'Apacer',
+        'mcdodo' => 'Mcdodo',
+        'haylou' => 'Haylou',
         'baseus' => 'Baseus',
         'elgato' => 'Elgato',
         'fifine' => 'Fifine',
         '8bitdo' => '8BitDo',
         'cougar' => 'Cougar',
         'pulsar' => 'Pulsar',
-        'mcdodo' => 'Mcdodo',
-        'haylou' => 'Haylou',
-        'nothing' => 'Nothing',
+        'ugreen' => 'UGREEN',
+        'fnatic' => 'Fnatic',
+        'fractal' => 'Fractal',
+        'gamiac' => 'GAMIAC',
+        'evesky' => 'Evesky',
+        'thunder' => 'Thunder',
+        'microsoft' => 'Microsoft',
+        'apple' => 'Apple',
+        'redmi' => 'Xiaomi',
+        'tecno' => 'Tecno',
+        'honor' => 'Honor',
+        'nokia' => 'Nokia',
+        'sparx' => 'Sparx',
+        'zotac' => 'ZOTAC',
+        'galax' => 'GALAX',
+        'palit' => 'Palit',
+        'lexar' => 'Lexar',
+        'adata' => 'ADATA',
+        'lian li' => 'Lian Li',
+        'antec' => 'Antec',
+        'inwin' => 'InWin',
+        'ninja' => 'Ninja',
+        'dahua' => 'Dahua',
+        'chuwi' => 'Chuwi',
+        'intel' => 'Intel',
         'zowie' => 'BenQ Zowie',
+        'benq' => 'BenQ',
         'anker' => 'Anker',
         'orico' => 'Orico',
         'dareu' => 'Dareu',
@@ -105,6 +178,7 @@ class ProductMatcherService
         'rode' => 'Rode',
         'wiwu' => 'WiWU',
         'asus' => 'ASUS',
+        'acer' => 'Acer',
         'aula' => 'Aula',
         'boost' => 'Boost',
         'dell' => 'Dell',
@@ -114,6 +188,32 @@ class ProductMatcherService
         'sony' => 'Sony',
         'ocuk' => 'OcUK',
         'koss' => 'Koss',
+        'ajazz' => 'AJAZZ',
+        'jabra' => 'Jabra',
+        'maono' => 'Maono',
+        'ducky' => 'Ducky',
+        'oppo' => 'OPPO',
+        'vivo' => 'Vivo',
+        'poco' => 'POCO',
+        'itel' => 'Itel',
+        'sego' => 'Sego',
+        'evga' => 'EVGA',
+        'netac' => 'Netac',
+        'aigo' => 'Aigo',
+        'ocpc' => 'OCPC',
+        'meizu' => 'Meizu',
+        'bloody' => 'Bloody',
+        'rapoo' => 'Rapoo',
+        'fantech' => 'Fantech',
+        'razer' => 'Razer',
+        'amd' => 'AMD',
+        'xfx' => 'XFX',
+        'pny' => 'PNY',
+        'aoc' => 'AOC',
+        'ktc' => 'KTC',
+        'dji' => 'DJI',
+        'tcl' => 'TCL',
+        'zte' => 'ZTE',
         'pxn' => 'PXN',
         'vgn' => 'VGN',
         'xpg' => 'XPG',
@@ -121,6 +221,8 @@ class ProductMatcherService
         'msi' => 'MSI',
         'jbl' => 'JBL',
         'atk' => 'ATK',
+        'wd' => 'Western Digital',
+        'lg' => 'LG',
         'hp' => 'HP',
     ];
 
@@ -142,7 +244,8 @@ class ProductMatcherService
         'sandstone', 'graphite', 'glacial', 'frost', 'ink', 'smoke', 'ocean', 'ash',
         'glossy', 'matte', 'dark', 'light', 'contour', 'contours', 'comics', 'comic',
         'version', 'edition', 'series', 'layout', 'design', 'technology', 'for', 'with', 'and',
-        'lot', 'item', 'open', 'box', 'new', 'original',
+        'lot', 'item', 'open', 'box', 'new', 'original', 'warranty', 'official', 'brand', 'local',
+        'direct', 'cosmetic', 'marks', 'refurbished', 'brown', 'storage',
     ];
 
     /**
@@ -151,15 +254,17 @@ class ProductMatcherService
      * @var list<string>
      */
     private const SPEC_TOKENS = [
-        'RGB', 'ARGB', 'LED', 'LCD', 'TFT', 'OLED', 'ANC', 'DSP', 'ENC', 'THX', 'LDAC',
-        'AAC', 'FPS', 'MMO', 'USB', 'USBC', 'HDMI', 'VGA', 'AUX', 'PC', 'MAC', 'PS4',
-        'PS5', 'XBOX', 'IOS', 'LOT', 'ISO', 'ANSI', 'TKL', 'PBT', 'ABS', 'DIY', 'UK',
-        'US', 'EU', 'DPI', 'CPI', 'HZ', 'KHZ', 'MAH', 'BT', 'HE', 'PRO', 'MAX', 'ULTRA',
-        'PLUS', 'LITE', 'CORE', 'MINI', 'AIR', 'SE', 'XT', 'V2', 'V3', 'V4', 'GEN',
-        'GEN2', '24G', '24GHZ', 'WIN10', 'WIN11', 'IPX4', '3IN1', '4IN1', '8IN1',
+        'RGB', 'ARGB', 'LED', 'LCD', 'TFT', 'OLED', 'QDOLED', 'WOLED', 'IPS', 'VA', 'WVA', 'TN',
+        'HDR', 'HDR10', 'FHD', 'QHD', 'WQHD', 'UHD', '4K', '8K', 'ANC', 'DSP', 'ENC', 'THX', 'LDAC',
+        'AAC', 'FPS', 'MMO', 'USB', 'USBC', 'HDMI', 'VGA', 'DP', 'AUX', 'PC', 'MAC', 'PS4',
+        'PS5', 'XBOX', 'IOS', 'DOS', 'FREEDOS', 'WIN10', 'WIN11', 'W11', 'LOT', 'ISO', 'ANSI', 'TKL',
+        'PBT', 'ABS', 'DIY', 'UK', 'US', 'EU', 'DPI', 'CPI', 'HZ', 'KHZ', 'MHZ', 'GHZ', 'MAH', 'BT',
+        'HE', 'PRO', 'MAX', 'ULTRA', 'PLUS', 'LITE', 'CORE', 'MINI', 'AIR', 'SE', 'XT', 'V2', 'V3', 'V4',
+        'GEN', 'GEN2', 'GEN3', 'GEN4', 'GEN5', '24G', '24GHZ', 'IPX4', '3IN1', '4IN1', '8IN1',
         'TYPEC', 'CHROMA', 'HYPERSPEED', 'LIGHTSYNC', 'LIGHTSPEED', 'SUPERLIGHT',
-        'WIRELESS', 'WIRED', 'GAMING', 'OPTICAL', 'MECHANICAL', 'MAGNETIC', 'BLACK',
-        'WHITE', 'GREY', 'GRAY', 'BLUE', 'RED', 'PINK', 'PURPLE', 'SILVER', 'GREEN',
+        'WIRELESS', 'WIRED', 'GAMING', 'OPTICAL', 'MECHANICAL', 'MAGNETIC', 'BLACK', 'MIDNIGHT',
+        'STARLIGHT', 'SKY', 'ARCTIC', 'WHITE', 'GREY', 'GRAY', 'BLUE', 'RED', 'PINK', 'PURPLE',
+        'SILVER', 'GREEN', 'SPACE', 'NATURAL', 'CARBON', 'QUIET',
         'KEYBOARD', 'MOUSE', 'HEADSET', 'HEADPHONE', 'HEADPHONES', 'EARPHONES',
         'EARBUDS', 'COMBO', 'KEYPAD', 'SWITCH', 'SWITCHES', 'KEYCAPS', 'DRIVER',
         'DRIVERS', 'BATTERY', 'POLLING', 'SENSOR', 'SURROUND', 'AUDIO', 'SOUND',
@@ -182,8 +287,19 @@ class ProductMatcherService
         'DYNAMIC', 'BONE', 'CONDUCTION', 'BALANCE', 'BALANCED', 'ARMATURE',
         'CAT5', 'CAT5E', 'CAT6', 'CAT6A', 'CAT7', 'CAT8', 'RJ45', 'RJ11',
         'UTP', 'STP', 'USB2', 'USB3', 'USB4', 'PD3', 'QC3', 'QC4', '1080P',
-        '720P', '1440P', '2160P', '3MODE', '2MODE', '4MODE', '26AWG', '28AWG',
+        '720P', '1200P', '1440P', '2160P', '3MODE', '2MODE', '4MODE', '26AWG', '28AWG',
         '24AWG', '30AWG',
+        'DDR3', 'DDR4', 'DDR5', 'LPDDR4', 'LPDDR5', 'LPDDR5X', 'GDDR5', 'GDDR6', 'GDDR6X', 'GDDR7',
+        'SODIMM', 'UDIMM', 'DIMM', 'NVME', 'SATA', 'SATA3', 'SATAIII', 'SATA6', 'PCIE', 'PCIE3',
+        'PCIE4', 'PCIE5', 'M2', '2280', '2230', 'AM4', 'AM5', 'LGA1200', 'LGA1700', 'LGA1851',
+        'ATX', 'MATX', 'ITX', 'EATX', 'BRONZE', 'GOLD', 'PLATINUM', 'TITANIUM', 'MODULAR',
+        'TRAY', 'RETAIL', 'BULK', 'REFURBISHED', 'WARRANTY', 'UNLOCKED', 'DIRECT', 'LOCAL',
+        'PTA', 'NONPTA', 'APPROVED', 'OFFICIAL', 'ESIM', 'UFS', 'EMMC', 'ROM', 'RAM', 'SSD',
+        'HDD', 'CPU', 'GPU', 'PSU', 'LAPTOP', 'NOTEBOOK', 'DESKTOP', 'PROCESSOR', 'GRAPHICS',
+        'VIDEO', 'CARD', 'MONITOR', 'DISPLAY', 'SCREEN', 'TABLET', 'PHONE', 'SMARTPHONE',
+        'MOBILE', 'WIFI', 'WIFI6', 'WIFI6E', 'WIFI7', '5G', '4G', '3G', 'LTE', 'NFC',
+        'RTX', 'GTX', 'RX', 'RYZEN', 'CORE', 'GEFORCE', 'RADEON', 'WINDFORCE', 'MICROEDGE',
+        'ANTIGLARE', 'BACKLIT', 'FINGERPRINT', 'TPM', 'VPRO', 'USB30', 'USB32', 'TYPE',
     ];
 
     /**
@@ -248,6 +364,89 @@ class ProductMatcherService
             '/\b(K\d+(?:\s+CORE)?(?:\s+TKL)?(?:\s+RGB\s+AIR)?)\b/i',
             '/\b(VOID\s+(?:(?:WIRELESS|WL)\s+)?(?:V2|2\.0)(?:\s+MAX)?)\b/i',
             '/\b((?:Nightsword|Sabre|Scimitar|Harpoon|Void)(?:\s+v\d+)?(?:\s+(?:Pro|Max|Elite|SE))?)\b/i',
+            '/\b(Vengeance(?:\s+(?:RGB|LPX|Pro))?)\b/i',
+            '/\b((?:RM|CX|HX|AX|SF|CV)\d{3,4}[exi]*)\b/i',
+        ],
+        'AMD' => [
+            '/\b(Ryzen\s+(?:[3579]|AI\s+[3579]|Threadripper(?:\s+PRO)?)\s+\d{4}[A-Z0-9]*(?:\s+(?:XT|PRO))?)\b/i',
+        ],
+        'Intel' => [
+            '/\b(Core\s+Ultra\s+[579](?:\s+Processor)?\s+\d{3}[A-Z]{0,2}(?:\s+Plus)?)\b/i',
+            '/\b(Core\s+i[3579][-\s]+\d{4,5}[A-Z]{0,2})\b/i',
+            '/\b(Core\s+[3579](?:\s+Processor)?\s+\d{3}[A-Z]{1,2})\b/i',
+        ],
+        'Apple' => [
+            '/\b(iPhone\s+(?:\d{1,2}[A-Za-z]?|X[RS]?|SE|Air)(?:\s+(?:Pro\s+Max|Pro|Plus|Max|Mini|Air|SE))?)\b/i',
+            '/\b(iPad\s+(?:Pro|Air)\s+(?:\d{2}(?:\s*(?:M\d))?|M\d(?:\s+Chip)?(?:\s+\d{2})?))\b/i',
+            '/\b(iPad\s+Mini(?:\s+\d+)?)\b/i',
+            '/\b(iPad\s+\d{1,2}(?:th)?(?:\s+Gen(?:eration)?)?(?:\s*\(?A\d{2}\)?)?)\b/i',
+            '/\b(MacBook\s+(?:Air|Pro)(?:\s+1[3456](?:[-\s]?Inch)?)?(?:.*?\bM[1-6](?:\s+(?:Pro|Max))?)?)\b/i',
+        ],
+        'Samsung' => [
+            '/\b(Galaxy\s+(?:Z\s+(?:Fold|Flip)\s*\d+|S\d{2}(?:\s+(?:Ultra|Plus|\+|FE|Edge))?|A\d{2}[A-Z]?(?:\s+(?:Lite|Ultra|Plus))?|M\d{2}[A-Z]?|F\d{2}[A-Z]?))\b/i',
+            '/\b(Galaxy\s+Tab\s+(?:S\d{1,2}|A\d{1,2})(?:\s+(?:Ultra|Plus|\+|FE|Lite))?)\b/i',
+            '/\b(Galaxy\s+(?:A|S)\d{1,2}(?:\s+(?:Ultra|Plus|FE|Lite))?)(?=\s+(?:Wifi\s+)?Tab\b)/i',
+            '/\b((?:990|980|970|870)\s*(?:PRO|EVO(?:\s+Plus)?|QVO))\b/i',
+        ],
+        'Google' => [
+            '/\b(Pixel\s+\d{1,2}[A-Za-z]?(?:\s+(?:Pro\s+XL|Pro\s+Fold|Pro|XL|Fold|a))?)\b/i',
+        ],
+        'OnePlus' => [
+            '/\b(OnePlus\s+(?:\d{1,2}[RT]?|Nord\s+(?:CE\s*)?\d+[A-Za-z]?(?:\s+Lite)?|Pad\s+\d+(?:\s+(?:Go|Pro))?))\b/i',
+        ],
+        'Xiaomi' => [
+            '/\b(Redmi\s+(?:Note\s+\d{1,2}(?:\s+(?:Pro\s*\+|Pro\s+Max|Pro|Plus|S|C))?|Pad\s+(?:SE|\d+)(?:\s+Pro)?|\d{1,2}[AC]?))\b/i',
+            '/\b(Xiaomi\s+(?:\d{2}[TU]?(?:\s+(?:Pro|Ultra))?|Pad\s+\d+(?:\s+Pro)?))\b/i',
+        ],
+        'POCO' => [
+            '/\b(POCO\s+[A-Z]\d+(?:\s+(?:Pro|GT|Ultra))?)\b/i',
+        ],
+        'Infinix' => [
+            '/\b((?:Note|Hot|Smart|Zero|GT)\s+\d{1,2}(?:\s+(?:Pro\s*\+|Pro|Plus|Edge|Flip))?)\b/i',
+        ],
+        'Tecno' => [
+            '/\b((?:Camon|Spark|Pova|Phantom)\s+(?:Go\s+)?\d{1,2}(?:\s+(?:Pro\s*\+|Pro|Premier|Fold))?)\b/i',
+        ],
+        'Motorola' => [
+            '/\b((?:Edge|Moto\s+[GE]|Razr)\s+\d{1,3}(?:\s+(?:Ultra|Pro|Fusion|Neo|Plus|Play|Power))?)\b/i',
+        ],
+        'OPPO' => [
+            '/\b((?:Reno|Find\s+[XN]|F|A)\s*\d{1,3}[A-Z]?(?:\s+(?:Pro|Ultra|Plus|F))?)\b/i',
+        ],
+        'Vivo' => [
+            '/\b((?:X|V|Y|T|S)\d{2,3}[A-Za-z]?(?:\s+(?:Pro|Lite|e))?)\b/i',
+        ],
+        'Honor' => [
+            '/\b((?:Magic|X)\s*[V]?\d{1,3}[A-Za-z]?(?:\s+(?:Pro|Lite|Ultra))?)\b/i',
+        ],
+        'Nothing' => [
+            '/\b(CMF\s+Phone\s+\d+(?:\s+Pro)?|Phone\s*\(\s*\d+[a-z]?\s*\)(?:\s+(?:Plus|Pro))?)\b/i',
+        ],
+        'HP' => [
+            '/\b((?:ProBook|EliteBook|ZBook)\s+\d{3}\s+G\d{1,2})\b/i',
+            '/\b(1[3456][-\s][A-Z]{2}\d{4}[A-Z]{2,4})\b/i',
+            '/\b(\d{3}[A-Z]?\s+G\d{1,2})\b/i',
+            '/\b(Victus\s+\d{2})\b/i',
+        ],
+        'Lenovo' => [
+            '/\b((?:ThinkPad|ThinkBook)\s+[A-Z]\d{2}\s+(?:Gen\s*\d{1,2}|G\d{1,2}))\b/i',
+            '/\b((?:IdeaPad\s+Slim|LOQ|Legion|V\d{2})\s+(?:\d{1,2}|[A-Z]\d+)(?:\s+G\d{1,2})?)\b/i',
+            '/\b(Tab\s+[MP]\d{1,2}(?:\s+(?:Pro|Plus))?)\b/i',
+        ],
+        'Kingston' => [
+            '/\b(FURY\s+(?:Beast|Renegade)(?:\s+RGB)?)\b/i',
+            '/\b(ValueRAM)\b/i',
+            '/\b(NV[23]|KC3000|A400)\b/i',
+        ],
+        'Crucial' => [
+            '/\b(P3\s+Plus|P310|P3|P5\s+Plus|T500|T700|BX500|MX500)\b/i',
+        ],
+        'Western Digital' => [
+            '/\b((?:WD\s+)?(?:Black|Blue|Green|Red)\s+SN\d{3,4}X?)\b/i',
+            '/\b(SN\d{3,4}X?|SA510)\b/i',
+        ],
+        'Super Flower' => [
+            '/\b(Zillion|Leadex(?:\s+(?:III|VII|VI|V|II))?(?:\s+Gold|\s+Platinum)?|Combat\s+FG)\b/i',
         ],
     ];
 
@@ -316,33 +515,72 @@ class ProductMatcherService
     public function matchListing(StoreListing $listing): bool
     {
         $rawTitle = $listing->raw_title;
+        $category = $listing->category;
+        $department = $listing->department ?? ($category ? config("categories.items.{$category}.department") : null);
         $brand = $this->extractBrand($rawTitle);
-        $modelNumber = $this->extractModelNumber($rawTitle, $brand);
+        $modelNumber = $this->extractModelNumber($rawTitle, $brand, $category);
+        $variantKey = $this->extractVariantKey($rawTitle, $category);
+        $ptaStatus = $this->extractPtaStatus($rawTitle, $category);
         $normalizedTitle = $this->normalizeTitle($rawTitle);
 
         if ($brand !== null && $modelNumber !== null) {
             $product = Product::query()
                 ->where('brand', $brand)
                 ->where('model_number', $modelNumber)
+                ->when(
+                    $variantKey === null,
+                    fn ($q) => $q->whereNull('variant_key'),
+                    fn ($q) => $q->where('variant_key', $variantKey)
+                )
+                ->when(
+                    $ptaStatus === null,
+                    fn ($q) => $q->whereNull('pta_status'),
+                    fn ($q) => $q->where('pta_status', $ptaStatus)
+                )
                 ->first();
 
             if ($product === null) {
+                $slugSeed = trim(implode(' ', array_filter([
+                    $brand,
+                    $modelNumber,
+                    $variantKey,
+                    $ptaStatus ? str_replace('_', ' ', $ptaStatus) : null,
+                ])));
+
                 $product = Product::create([
+                    'slug' => $this->generateUniqueSlug($slugSeed !== '' ? $slugSeed : $normalizedTitle),
                     'normalized_title' => $normalizedTitle,
                     'brand' => $brand,
                     'model_number' => $modelNumber,
-                    'category' => $listing->category,
+                    'variant_key' => $variantKey,
+                    'pta_status' => $ptaStatus,
+                    'category' => $category,
+                    'department' => is_string($department) ? $department : null,
                     'image_url' => $listing->image_url,
                 ]);
             } else {
                 $updates = [];
 
+                if ($product->slug === null) {
+                    $slugSeed = trim(implode(' ', array_filter([
+                        $brand,
+                        $modelNumber,
+                        $variantKey,
+                        $ptaStatus ? str_replace('_', ' ', $ptaStatus) : null,
+                    ])));
+                    $updates['slug'] = $this->generateUniqueSlug($slugSeed !== '' ? $slugSeed : $normalizedTitle, $product->id);
+                }
+
                 if ($product->image_url === null && $listing->image_url !== null) {
                     $updates['image_url'] = $listing->image_url;
                 }
 
-                if ($product->category === null && $listing->category !== null) {
-                    $updates['category'] = $listing->category;
+                if ($product->category === null && $category !== null) {
+                    $updates['category'] = $category;
+                }
+
+                if ($product->department === null && is_string($department)) {
+                    $updates['department'] = $department;
                 }
 
                 // Prefer a shorter, cleaner canonical title when multiple stores match.
@@ -359,9 +597,7 @@ class ProductMatcherService
                 }
             }
 
-            if ($listing->product_id !== $product->id) {
-                $listing->update(['product_id' => $product->id]);
-            }
+            $this->syncListingMetadata($listing, $product->id, $department, $variantKey, $ptaStatus);
 
             return true;
         }
@@ -374,22 +610,36 @@ class ProductMatcherService
             && $existingProduct->model_number === null
             && ! $existingProduct->listings()->where('id', '!=', $listing->id)->exists()
         ) {
-            $existingProduct->update([
+            $standaloneUpdates = [
                 'normalized_title' => $normalizedTitle,
                 'brand' => $brand,
-                'category' => $listing->category ?? $existingProduct->category,
+                'variant_key' => $variantKey,
+                'pta_status' => $ptaStatus,
+                'category' => $category ?? $existingProduct->category,
+                'department' => is_string($department) ? $department : $existingProduct->department,
                 'image_url' => $existingProduct->image_url ?? $listing->image_url,
-            ]);
+            ];
+
+            if ($existingProduct->slug === null) {
+                $standaloneUpdates['slug'] = $this->generateUniqueSlug($normalizedTitle, $existingProduct->id);
+            }
+
+            $existingProduct->update($standaloneUpdates);
+            $this->syncListingMetadata($listing, $existingProduct->id, $department, $variantKey, $ptaStatus);
         } else {
             $standaloneProduct = Product::create([
+                'slug' => $this->generateUniqueSlug($normalizedTitle),
                 'normalized_title' => $normalizedTitle,
                 'brand' => $brand,
                 'model_number' => null,
-                'category' => $listing->category,
+                'variant_key' => $variantKey,
+                'pta_status' => $ptaStatus,
+                'category' => $category,
+                'department' => is_string($department) ? $department : null,
                 'image_url' => $listing->image_url,
             ]);
 
-            $listing->update(['product_id' => $standaloneProduct->id]);
+            $this->syncListingMetadata($listing, $standaloneProduct->id, $department, $variantKey, $ptaStatus);
         }
 
         return false;
@@ -471,7 +721,7 @@ class ProductMatcherService
      * Extract a normalized canonical model number from a raw title.
      * Returns null when no reliable model identifier can be found.
      */
-    public function extractModelNumber(string $rawTitle, ?string $brand = null): ?string
+    public function extractModelNumber(string $rawTitle, ?string $brand = null, ?string $category = null): ?string
     {
         // Do not group replacement parts/accessories (feet, skates, switch sets, keycaps)
         // under the main mouse/keyboard product model.
@@ -481,11 +731,35 @@ class ProductMatcherService
 
         $clean = $this->prepareTitleForModelExtraction($rawTitle);
 
-        // 1. Check named product lines first (e.g. Razer DeathAdder Essential, SteelSeries Arctis Nova 7).
+        // 0. Dedicated GPU chipset matching so "RTX 5060 Ti 8GB" vs "16GB" share a clean model key.
+        if ($category === 'gpus' || (
+            $category !== 'laptops'
+            && preg_match('/\b(?:GeForce|Radeon|Graphics\s+Card|Video\s+Card)\b/i', $clean) === 1
+        )) {
+            if (preg_match('/\b((?:RTX|GTX)\s*\d{4}(?:\s*(?:Ti(?:\s+SUPER)?|SUPER))?|GT\s*\d{3,4}|RX\s*\d{4}(?:\s*(?:XTX|XT|GRE))?|Arc\s*[AB]\d{3})\b/i', $clean, $gpuMatch) === 1) {
+                $gpu = strtoupper(trim(preg_replace('/\s+/', ' ', $gpuMatch[1]) ?? $gpuMatch[1]));
+
+                return preg_replace('/^(RTX|GTX|GT|RX)(\d{3,4})/', '$1 $2', $gpu) ?? $gpu;
+            }
+        }
+
+        // 1. Check named product lines first (e.g. Razer DeathAdder Essential, Apple iPhone 17 Pro, AMD Ryzen 7 9800X3D).
         if ($brand !== null && isset(self::NAMED_MODEL_PATTERNS[$brand])) {
             foreach (self::NAMED_MODEL_PATTERNS[$brand] as $pattern) {
                 if (preg_match($pattern, $clean, $match) === 1) {
-                    return $this->normalizeModelToken($match[1], preserveSpaces: true);
+                    $model = $this->normalizeModelToken($match[1], preserveSpaces: true, rawTitle: $clean, brand: $brand);
+
+                    // For series-named laptops (ProBook 460 G11, IdeaPad Slim 3, etc.), append CPU/GPU tier so differing CPUs stay separate.
+                    if ($category === 'laptops' && ! preg_match('/^(?:MACBOOK|.*\b\d{4}[A-Z]{2,}|[A-Z]{2}\d{2}[A-Z]{2,})/', $model)) {
+                        $cpuTier = $this->extractLaptopCpuTier($clean);
+                        $gpuTag = $this->extractLaptopGpuTag($clean);
+                        $suffixes = array_filter([$cpuTier, $gpuTag]);
+                        if ($suffixes !== []) {
+                            $model .= ' '.implode(' ', $suffixes);
+                        }
+                    }
+
+                    return $model;
                 }
             }
         }
@@ -568,6 +842,150 @@ class ProductMatcherService
     }
 
     /**
+     * Extract a normalized variant key (e.g. "8GB-256GB", "16GB-512GB", "8GB", "750W", "1TB")
+     * so products differing by storage, RAM, VRAM, or wattage stay cleanly separated.
+     */
+    public function extractVariantKey(string $rawTitle, ?string $category = null): ?string
+    {
+        $title = $this->sanitizeTitle($rawTitle);
+
+        // Normalize Paklap hyphenated forms like "8-GB" -> "8GB", "1-TB" -> "1TB", "8G" (GPU).
+        $title = preg_replace('/\b(\d+)\s*-\s*(GB|TB)\b/i', '$1$2', $title) ?? $title;
+
+        // 1. Power supplies differentiate primarily by wattage (e.g. 650W vs 750W vs 850W).
+        if ($category === 'psus' || preg_match('/\b(?:power\s+supply|psu|80\s*\+?\s*plus)\b/i', $title) === 1) {
+            if (preg_match('/\b([3-9]\d{2}|1\d{3}|2\d{3})\s*W\b/i', $title, $m) === 1) {
+                return $m[1].'W';
+            }
+        }
+
+        // 2. GPUs differentiate primarily by VRAM capacity (e.g. 8GB vs 16GB).
+        if ($category === 'gpus' || (
+            $category !== 'laptops'
+            && preg_match('/\b(?:GeForce|Radeon|GDDR[567]X?|Graphics\s+Card|Video\s+Card)\b/i', $title) === 1
+        )) {
+            if (preg_match('/\b0?(\d{1,2})\s*GB?\s*(?=GDDR|\b)/i', $title, $m) === 1) {
+                $vram = (int) $m[1];
+                if (in_array($vram, [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48], true)) {
+                    return $vram.'GB';
+                }
+            }
+
+            if (preg_match('/\b0?(4|6|8|10|12|16|20|24|32|48)\s*GB?\b/i', $title, $m) === 1) {
+                return ((int) $m[1]).'GB';
+            }
+
+            return null;
+        }
+
+        // 3. RAM kits differentiate by capacity + DDR generation + speed + laptop SODIMM form factor.
+        if ($category === 'ram') {
+            $parts = [];
+
+            if (preg_match('/\b(4|8|12|16|24|32|48|64|96|128)\s*GB\b/i', $title, $m) === 1) {
+                $parts[] = ((int) $m[1]).'GB';
+            }
+
+            if (preg_match('/\b(DDR[345])\b/i', $title, $m) === 1) {
+                $parts[] = strtoupper($m[1]);
+            }
+
+            if (preg_match('/\b([2-8]\d{3})\s*(?:MHz|MT\/s)?\b/i', $title, $m) === 1) {
+                $speed = (int) $m[1];
+                if ($speed >= 1600 && $speed <= 9200) {
+                    $parts[] = (string) $speed;
+                }
+            }
+
+            if (preg_match('/\b(?:SO-?DIMM|Laptop\s+(?:RAM|Memory))\b/i', $title) === 1) {
+                $parts[] = 'SODIMM';
+            }
+
+            return $parts !== [] ? implode('-', $parts) : null;
+        }
+
+        // 4. SSDs & storage drives differentiate by capacity (e.g. 256GB, 512GB, 1TB, 2TB).
+        if ($category === 'ssds') {
+            if (preg_match('/\b(\d+(?:\.\d+)?)\s*(TB|GB)\b/i', $title, $m) === 1) {
+                return strtoupper($m[1].$m[2]);
+            }
+
+            return null;
+        }
+
+        // 5. Mobiles, tablets, and laptops differentiate by RAM + Storage or Storage alone (ignoring dedicated GPU VRAM).
+        if (in_array($category, ['mobiles', 'tablets', 'laptops', null], true)) {
+            $clean = preg_replace('/\b(?:RTX|GTX|RX|Arc)\s+\d{4}(?:\s+(?:Ti|Super|XT))?(?:\s+\d{1,2}\s*GB?)?/i', ' ', $title) ?? $title;
+            $clean = preg_replace('/\b\d{1,2}\s*GB?\s*(?:GDDR\d+X?|GC\b|VRAM\b)/i', ' ', $clean) ?? $clean;
+
+            // Match explicit paired RAM/Storage forms first: "8GB/256GB", "(16GB-512GB SSD)", "8GB - 512GB".
+            if (preg_match('/\b(3|4|6|8|12|16|18|24|32|36|48|64|96|128)\s*GB?\s*(?:RAM\s*)?(?:\/|-|\+)\s*(\d{2,4}\s*GB|\d+\s*TB)(?=\b|\s|$|\))/i', $clean, $m) === 1) {
+                $ram = ((int) $m[1]).'GB';
+                $storage = strtoupper(preg_replace('/\s+/', '', $m[2]) ?? $m[2]);
+
+                return "{$ram}-{$storage}";
+            }
+
+            $ram = null;
+            $storage = null;
+
+            if (preg_match('/\b0?(3|4|6|8|12|16|18|24|32|36|48|64)\s*GB\s*(?:RAM|DDR\d?[A-Z]?|LPDDR\d?[A-Z]?|Memory|Unified)/i', $clean, $m) === 1) {
+                $ram = ((int) $m[1]).'GB';
+            }
+
+            if (preg_match('/\b(\d+\s*TB|(?:32|64|128|256|500|512|1000|1024)\s*GB)(?:\s*(?:NVMe|M\.2|PCIe|UFS|eMMC|SSD|HDD|ROM|Storage))?/i', $clean, $m) === 1) {
+                $candidate = strtoupper(preg_replace('/\s+/', '', $m[1]) ?? $m[1]);
+                // Do not mistake 32GB/64GB labeled explicitly as RAM for storage.
+                if (preg_match('/\b'.preg_quote($m[1], '/').'\s*(?:RAM|DDR\d|LPDDR\d|Memory)/i', $clean) !== 1) {
+                    $storage = $candidate;
+                }
+            }
+
+            // Fallback RAM lookup when storage is already present (e.g. Paklap "8GB 512GB SSD").
+            if ($ram === null && $storage !== null) {
+                $withoutStorage = preg_replace('/\b'.preg_quote($storage, '/').'\b/i', ' ', $clean, 1) ?? $clean;
+                if (preg_match('/\b0?(3|4|6|8|12|16|18|24|32|48|64)\s*GB\b/i', $withoutStorage, $m) === 1) {
+                    $ram = ((int) $m[1]).'GB';
+                }
+            }
+
+            if ($ram !== null && $storage !== null) {
+                return "{$ram}-{$storage}";
+            }
+
+            return $storage;
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract PTA approval status from phone/tablet listing titles so PTA Approved,
+     * Non-PTA, and JV tiers never merge under the same canonical product.
+     */
+    public function extractPtaStatus(string $rawTitle, ?string $category = null): ?string
+    {
+        $title = $this->sanitizeTitle($rawTitle);
+
+        if (preg_match('/\b(?:non[\s-]*pta|without\s+pta)\b/i', $title) === 1) {
+            return 'non_pta';
+        }
+
+        if (
+            in_array($category, ['mobiles', 'tablets', null], true)
+            && preg_match('/\b(?:jv(?:\s+(?:sim|locked|chip))?|sim\s+locked)\b/i', $title) === 1
+        ) {
+            return 'jv';
+        }
+
+        if (preg_match('/\b(?:official\s+pta|pta\s*(?:approved|verified)?)\b/i', $title) === 1) {
+            return 'pta_approved';
+        }
+
+        return null;
+    }
+
+    /**
      * Sanitize encoding artifacts, HTML entities, and dash characters.
      */
     private function sanitizeTitle(string $rawTitle): string
@@ -628,10 +1046,19 @@ class ProductMatcherService
         $patterns = [
             '/\b\d[\d,]*\s*dpi\b/i',
             '/\b\d+(?:\.\d+)?\s*(?:k?hz|mhz|ghz)\b/i',
-            '/\b\d+(?:\.\d+)?\s*(?:gbps|mbps|kbps)\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:gbps|mbps|kbps|mt\/s)\b/i',
             '/\b\d+(?:\.\d+)?\s*(?:watts?|w)\b/i',
             '/\b\d{3,4}p\b/i',
-            '/\b\d+(?:\.\d+)?\s*(?:v|amp|a|tb|gb|mb|fps|awg)\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:v|amp|a|tb|gb|mb|fps|awg|nits)\b/i',
+            '/\b\d+\s*-?\s*(?:gb|tb)\b/i',
+            '/\b\d+-?bit\b/i',
+            '/\b(?:gddr[567]x?|lpddr[45]x?|ddr[345])\b/i',
+            '/\b(?:lga|socket)\s*\d{3,4}\b/i',
+            '/\bpcie\s*\d+(?:\.\d+)?(?:\s*x\d+)?\b/i',
+            '/\bcl\d{2}\b/i',
+            '/\b\d{1,2}(?:th|st|nd|rd|h)\s+gen(?:eration)?\b/i',
+            '/\b\d+\s*-?\s*(?:cores?|threads?)\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:-?inch(?:es)?|"|\'\')\b/i',
             '/\b[1-9]\d?k(?:@\d+hz)?\b/i',
             '/\b\d+\s*mah\b/i',
             '/\b\d+(?:\.\d+)?\s*(?:mm|cm|m|g|kg|ml|ft|ms)\b/i',
@@ -701,24 +1128,146 @@ class ProductMatcherService
     }
 
     /**
+     * Extract coarse CPU family tier (e.g. I3, I5, I7, I9, U5, U7, R3, R5, R7) from laptop titles.
+     */
+    private function extractLaptopCpuTier(string $title): ?string
+    {
+        if (preg_match('/\b(?:Core\s+)?Ultra\s+([579])\b/i', $title, $m) === 1) {
+            return 'U'.$m[1];
+        }
+
+        if (preg_match('/\b(?:Core\s+i|Ci)([3579])\b/i', $title, $m) === 1) {
+            return 'I'.$m[1];
+        }
+
+        if (preg_match('/\bRyzen\s+([3579])\b/i', $title, $m) === 1) {
+            return 'R'.$m[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract dedicated GPU chipset tag (e.g. RTX 5050) from laptop titles so differing GPUs stay separate.
+     */
+    private function extractLaptopGpuTag(string $title): ?string
+    {
+        if (preg_match('/\b((?:RTX|GTX|RX)\s*\d{4}(?:\s*Ti)?)\b/i', $title, $m) === 1) {
+            return strtoupper(trim(preg_replace('/\s+/', ' ', $m[1]) ?? $m[1]));
+        }
+
+        return null;
+    }
+
+    /**
+     * Sync matched listing metadata and foreign key in a single update when changed.
+     */
+    private function syncListingMetadata(
+        StoreListing $listing,
+        int $productId,
+        mixed $department,
+        ?string $variantKey,
+        ?string $ptaStatus,
+    ): void {
+        $updates = [];
+
+        if ($listing->product_id !== $productId) {
+            $updates['product_id'] = $productId;
+        }
+
+        if (is_string($department) && $listing->department !== $department) {
+            $updates['department'] = $department;
+        }
+
+        if ($listing->variant_key !== $variantKey) {
+            $updates['variant_key'] = $variantKey;
+        }
+
+        if ($listing->pta_status !== $ptaStatus) {
+            $updates['pta_status'] = $ptaStatus;
+        }
+
+        if ($updates !== []) {
+            $listing->update($updates);
+        }
+    }
+
+    /**
+     * Generate a URL-friendly, guaranteed-unique slug for a canonical product.
+     */
+    private function generateUniqueSlug(string $baseText, ?int $ignoreProductId = null): string
+    {
+        $baseSlug = trim(Str::slug(Str::limit($baseText, 120, '')), '-');
+        if ($baseSlug === '') {
+            $baseSlug = 'product';
+        }
+
+        $candidate = $baseSlug;
+        $suffix = 2;
+
+        while (
+            Product::query()
+                ->where('slug', $candidate)
+                ->when($ignoreProductId !== null, fn ($q) => $q->where('id', '!=', $ignoreProductId))
+                ->exists()
+        ) {
+            $candidate = Str::limit($baseSlug, 240, '').'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
+    }
+
+    /**
      * Normalize a matched named model string into uppercase canonical form.
      */
-    private function normalizeModelToken(string $model, bool $preserveSpaces = false): string
-    {
+    private function normalizeModelToken(
+        string $model,
+        bool $preserveSpaces = false,
+        string $rawTitle = '',
+        ?string $brand = null,
+    ): string {
         $upper = strtoupper(trim(preg_replace('/\s+/', ' ', $model) ?? $model));
-        $upper = str_replace('%', '', $upper);
+        $upper = str_replace(['%', '+'], ['', ' PLUS'], $upper);
+        $upper = trim(preg_replace('/\s+/', ' ', $upper) ?? $upper);
+
+        // Normalize Intel CPU spacing & drop optional "PROCESSOR" word inside Core Ultra names.
+        $upper = preg_replace('/^CORE\s+ULTRA\s+([579])\s+PROCESSOR\s+/', 'CORE ULTRA $1 ', $upper) ?? $upper;
+        $upper = preg_replace('/^CORE\s+([3579])\s+PROCESSOR\s+/', 'CORE $1 ', $upper) ?? $upper;
+        $upper = preg_replace('/^CORE\s+(I[3579])[-\s]+(\d{4,5}[A-Z]{0,2})$/', 'CORE $1-$2', $upper) ?? $upper;
+
+        // Normalize Apple iPad Pro / Air / 11th Gen & MacBook strings cleanly across stores.
+        if ($brand === 'Apple') {
+            if (preg_match('/^IPAD\s+(PRO|AIR)\s+(?:(1[13])\s+)?M(\d)(?:\s+CHIP)?(?:\s+(1[13]))?$/', $upper, $m) === 1) {
+                $size = $m[2] !== '' ? $m[2] : ($m[4] ?? '');
+                $upper = trim("IPAD {$m[1]} {$size} M{$m[3]}");
+                $upper = preg_replace('/\s+/', ' ', $upper) ?? $upper;
+            } elseif (preg_match('/^IPAD\s+(\d{1,2})(?:TH)?(?:\s+GEN(?:ERATION)?)?(?:\s*\(?(A\d{2})\)?)?$/', $upper, $m) === 1) {
+                $upper = isset($m[2]) && $m[2] !== '' ? "IPAD {$m[1]} {$m[2]}" : "IPAD {$m[1]}";
+            } elseif (preg_match('/^MACBOOK\s+(AIR|PRO)\b.*\b(M[1-6](?:\s+(?:PRO|MAX))?)$/', $upper, $m) === 1) {
+                $size = preg_match('/\b(1[3456])\b/', $upper, $s) === 1 ? $s[1].' ' : '';
+                $upper = "MACBOOK {$m[1]} {$size}{$m[2]}";
+            }
+        }
+
+        // Normalize Samsung "Galaxy A11 Wifi Tab" -> "GALAXY TAB A11".
+        if ($brand === 'Samsung' && preg_match('/^GALAXY\s+([AS]\d{1,2}(?:\s+PLUS)?)$/', $upper, $m) === 1 && preg_match('/\bTab\b/i', $rawTitle) === 1) {
+            $upper = 'GALAXY TAB '.$m[1];
+        }
+
+        // Normalize Lenovo ThinkPad "Gen 4" <-> "G4".
+        $upper = preg_replace('/\bGEN\s*(\d{1,2})\b/', 'G$1', $upper) ?? $upper;
 
         // Normalize Corsair Void Wireless v2 / WL 2.0 variants to VOID V2 (preserving MAX).
         $upper = preg_replace('/^VOID\s+(?:(?:WIRELESS|WL)\s+)?(?:V2|2\.0)(\s+MAX)?$/', 'VOID V2$1', $upper) ?? $upper;
 
-        // Normalize SteelSeries "ARCTIS NOVA 7 WIRELESS GEN 2" -> "ARCTIS NOVA 7 GEN 2"
-        // only when "WIRELESS" sits between model and generation, keeping both consistent.
+        // Normalize SteelSeries "ARCTIS NOVA 7 WIRELESS GEN 2" -> "ARCTIS NOVA 7 GEN 2".
         $upper = preg_replace('/\s+WIRELESS(?=\s+GEN\s*\d+)/', '', $upper) ?? $upper;
 
         if (! $preserveSpaces) {
             $upper = str_replace('-', '', $upper);
-        } else {
-            // Remove hyphens in codes like KBD-H75 -> KBDH75 while keeping trailing "MODEL D-".
+        } elseif (! preg_match('/^(?:CORE\s+I[3579]-|1[3456]-)/', $upper)) {
+            // Remove hyphens in codes like KBD-H75 -> KBDH75 while keeping trailing "MODEL D-" and Intel/HP laptop hyphens.
             $upper = preg_replace('/(?<=[A-Z0-9])-(?=[A-Z0-9])/', '', $upper) ?? $upper;
         }
 
@@ -741,7 +1290,7 @@ class ProductMatcherService
         Product::query()
             ->whereNotNull('model_number')
             ->with(['listings' => function ($q): void {
-                $q->where('is_active', true)->select('id', 'product_id', 'raw_title', 'category');
+                $q->where('is_active', true)->select('id', 'product_id', 'raw_title', 'category', 'department');
             }])
             ->chunkById(100, function ($products): void {
                 foreach ($products as $product) {
@@ -776,6 +1325,24 @@ class ProductMatcherService
 
                     if ($bestCategory !== null && $bestCategory !== $product->category) {
                         $updates['category'] = $bestCategory;
+                    }
+
+                    $resolvedDepartment = $bestCategory
+                        ? config("categories.items.{$bestCategory}.department")
+                        : $product->listings->pluck('department')->filter()->first();
+
+                    if (is_string($resolvedDepartment) && $resolvedDepartment !== $product->department) {
+                        $updates['department'] = $resolvedDepartment;
+                    }
+
+                    if ($product->slug === null) {
+                        $slugSeed = trim(implode(' ', array_filter([
+                            $product->brand,
+                            $product->model_number,
+                            $product->variant_key,
+                            $product->pta_status ? str_replace('_', ' ', $product->pta_status) : null,
+                        ])));
+                        $updates['slug'] = $this->generateUniqueSlug($slugSeed !== '' ? $slugSeed : ($updates['normalized_title'] ?? $product->normalized_title), $product->id);
                     }
 
                     if ($updates !== []) {

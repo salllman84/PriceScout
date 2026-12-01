@@ -20,46 +20,62 @@ PriceScout is not a marketplace, not a blog, not a social platform. It is a **pr
 
 ## 2. Core Pages / Views
 
-### 2.1 Home Page (Search & Discovery)
+### 2.1 Production Sticky Header & Navigation (`layouts/app.blade.php`)
+- **Left:** PriceScout logo + wordmark linking to `/`.
+- **Center (Desktop & Mobile Accordion):** Strictly the **5 parent departments** (`PC Components`, `Laptops`, `Mobile Phones`, `Tablets`, `Accessories`), each linking to `/department/{slug}`. Hover/focus (desktop) or expandable drawer (mobile) reveals:
+  - Subcategories with icons & live counts for `PC Components` and `Accessories`.
+  - Top brands from the DB with live counts for `Laptops`, `Mobile Phones`, and `Tablets`.
+- **Right:** Compact live-autocomplete search bar on inner pages (hidden on `/` where the hero search bar is centered) + responsive mobile menu button.
 
-The landing page keeps the search bar front-and-center while surfacing category shortcuts, budget presets, and live multi-store deals—with zero login or promotional clutter.
+### 2.2 Home Page (`/` — Search & Multi-Department Discovery)
+
+The landing page keeps the search bar front-and-center while showcasing all 5 tech departments cleanly—with zero login or promotional clutter.
 
 **Elements:**
-- **Logo / Brand name** — "PriceScout" centered in the hero.
-- **Tagline** — One line: *"Compare computer accessory prices across Pakistani & international stores—sorted lowest first."*
-- **Search bar** — Large, prominent, centered. Auto-focus on page load. Supports natural-language budgets (e.g. *"Search products or budgets… e.g., headset under 5000, Logitech H111, 8BitDo"*).
-- **Quick-search chips & live catalog counter** — Instant clickable queries and live count of listings, canonical products, stores, and multi-store comparisons.
-- **Browse by Category grid** — All 9 computer accessory categories (`Mice`, `Keyboards`, `Headsets`, `Cables & Hubs`, `Controllers`, `Speakers`, `Mousepads`, `Microphones`, `Webcams`) with live item counts.
-- **Shop by Budget** — Curated quick-launch cards (`Headsets under Rs. 5,000`, `Mice under Rs. 3,000`, `Keyboards under Rs. 5,000`, `Controllers under Rs. 8,000`, `All Accessories under Rs. 2,000`).
-- **Top Multi-Store Comparisons** — Up to 8 real products available at 3+ stores showing lowest PKR price, store count, and savings spread.
-- **8 Active Stores Strip & Minimal Footer** — Clickable store links with native currency tags (`PKR` / `GBP → PKR`).
+- **Hero Section:** Heading (*"Compare Tech Prices Across 12 Stores"*), multi-department tagline, prominent search bar with **live autocomplete** (`/api/suggest`), multi-department quick-search chips (`headset under 5000`, `RTX 4060`, `iPhone 16`, `MacBook Air`, `Logitech H111`), and live catalog stats (`listings · products · stores · multi-store comparisons`).
+- **Shop by Budget Strip:** Compact 1-row quick budget cards spanning departments (`Mobiles under Rs. 50,000`, `Laptops under Rs. 150,000`, `GPUs under Rs. 100,000`, `Headsets under Rs. 5,000`, `Mice under Rs. 3,000`).
+- **5 Parent Category Showcase Sections:** Ordered `PC Components`, `Laptops`, `Mobile Phones`, `Tablets`, `Accessories`. Each section displays its live product count, inline clickable subcategory/brand pills, `"View all [Department] →"` link, and up to **8 compact product cards** (`<x-showcase-card>`) prioritizing multi-store comparisons & valid images, showing variant/PTA badges, store count, lowest PKR price, savings badge, and linking to `/product/{slug}`.
+- **12 Active Stores Footer Strip & Minimal Footer:** Clickable store links with native currency tags (`PKR` / `GBP → PKR`).
 
 **What is NOT on this page:** Login/signup buttons, user profiles, watchlists, ads, reviews, or checkout/cart controls.
 
 ---
 
-### 2.2 Search Results / Comparison View
+### 2.3 Dedicated Department Pages (`/department/{department}`)
+
+Clean landing pages for each parent department (`pc-components`, `laptops`, `mobiles`, `tablets`, `accessories`; 404 on invalid slugs).
+
+- **Header & Sub-Navigation:** Breadcrumb (`Home / Department`), live product count, and horizontal Subcategory Bar (for `PC Components` & `Accessories`) or Top Brands Bar (for `Laptops`, `Mobile Phones`, `Tablets`).
+- **Filter & Sort Bar:** Max Budget (PKR) + department-tuned quick budget presets, Brand select, Store select, **PTA Status filter** (shown on `mobiles` & `tablets`: All / PTA Approved / Non-PTA / JV Locked), `Compare 2+ stores only` toggle, and Sort (`Price: Low to High`, `Price: High to Low`, `Most Compared`).
+- **Comparison Cards:** Paginated (`15` per page) using `<x-product-card>` with variant/PTA pills, `"Updated X ago"` freshness, and `/out/{listing}` Buy buttons.
+
+---
+
+### 2.4 Search Results (`/search`) & Live Autocomplete (`/api/suggest`)
 
 Displayed after submitting a search query, clicking a category/budget shortcut, or applying filters.
 
 **Layout:**
-- **Sticky search bar** — Persists at the top with the current query.
-- **Responsive Filter Bar** — Category select, Max Budget (PKR) input + quick budget presets (`≤ 2,000`, `≤ 5,000`, `≤ 10,000`), Brand select, Store select, Sort selector (`Price: Low to High`, `Price: High to Low`, `Most Compared Stores`), and `Compare 2+ stores only` toggle.
-- **Removable Active Filter Chips** — Clear chips (e.g. `Category: Headsets ×`, `Budget: Under Rs. 5,000 ×`) with a one-click `Reset Filters` link.
-- **Result count & Sort toggle** — Shows matched product count + segmented sort controls (`Price: Low to High`, `Price: High to Low`, `Most Compared`).
-- **Product comparison cards** — Canonical products with brand/category/model/savings badges and lowest-to-highest store offers.
-- **Empty / No-Results state** — Context-aware recovery actions (e.g., `Remove Rs. X budget limit`, `Clear all filters`) plus category & popular search chips.
-
-**Grouped product display:** Each canonical product (matched by brand + model) is a card. Inside the card, individual store listings are shown in price-sorted order.
+- **Global sticky header search** with **vanilla-JS live autocomplete** (`GET /api/suggest?q=...`, returning up to 6 matching products with keyboard navigation + `"Search all results"` link).
+- **Responsive Filter Bar:** Department select, Category select, Max Budget (PKR) + quick presets, Brand select, Store select, PTA Status select, Sort selector, and `Compare 2+ stores only` toggle.
+- **Removable Active Filter Chips** (`Department:`, `Category:`, `Budget:`, `Brand:`, `Store:`, `PTA:`) + one-click `Reset Filters`.
+- **Product Comparison Cards** & **Context-Aware Empty State**.
 
 ---
 
-### 2.3 Empty & Error States
+### 2.5 Dedicated SEO Product Page (`/product/{slug}`) & Outbound Redirect (`/out/{listing}`)
+
+- **SEO Product Page:** Breadcrumb (`Home / Department / Category / Product`), large product image, brand/model/variant/PTA badges, savings callout, full store-by-store comparison list ordered lowest-to-highest with `"Updated X ago"` freshness, related category products, and schema.org `Product` + `AggregateOffer` JSON-LD in `<head>`.
+- **Outbound Tracking (`/out/{listing}`):** All **Visit Store / Buy** buttons route through `GET /out/{listing}`, atomically incrementing `outbound_clicks` and issuing a `302` redirect to `store_listings.product_url`.
+
+---
+
+### 2.6 Empty & Error States
 
 | State | What the Visitor Sees |
 |-------|----------------------|
-| **No results** | Clean SVG empty state, *"No products found for '[query]'"*, one-click recovery buttons (`Remove Rs. X budget limit`, `Clear all filters`), and clickable category & popular search chips. |
-| **404 Page Not Found** | Custom branded `404` page (`errors/404.blade.php`) with an embedded search bar, quick category links, and a "Back to Home" button. |
+| **No results** | Clean SVG empty state, *"No products found for '[query]'"*, one-click recovery buttons (`Remove Rs. X budget limit`, `Clear all filters`), and popular search chips. |
+| **404 Page Not Found** | Custom branded `404` page (`errors/404.blade.php`) with the global sticky header, autocomplete search bar, links to the **5 parent departments**, and a "Back to Home" button. |
 | **Store temporarily unavailable** | The store's listings are simply absent from results. Data from other stores displays normally. |
 | **All stores down / empty DB** | Graceful fallback: *"We're updating our price data. Please try again shortly."* |
 

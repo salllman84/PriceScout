@@ -14,15 +14,18 @@
         </h1>
 
         <p class="mt-2 text-sm sm:text-base text-slate-600">
-            Search for a computer accessory below or jump straight into a category to compare prices across 8 stores.
+            Search for a tech product below or jump straight into any department to compare prices across 12 stores.
         </p>
 
-        {{-- Embedded Search Bar --}}
-        <form action="{{ route('search') }}" method="GET" role="search" class="mt-6">
+        {{-- Embedded Search Bar with Autocomplete --}}
+        <form action="{{ route('search') }}" method="GET" role="search" data-autocomplete-form class="mt-6 relative">
             <div class="flex flex-col sm:flex-row gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-200 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
                 <input
                     type="search"
                     name="q"
+                    autocomplete="off"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
                     placeholder="Search products or budgets… e.g., headset under 5000"
                     aria-label="Search products or budgets"
                     class="flex-1 min-h-[44px] px-3 py-1.5 text-base text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
@@ -34,14 +37,19 @@
                     Search
                 </button>
             </div>
+            <div
+                data-autocomplete-dropdown
+                role="listbox"
+                class="hidden text-left absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden z-40"
+            ></div>
         </form>
 
-        {{-- Top Categories Quick Links --}}
+        {{-- 5 Parent Departments Quick Links --}}
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
-            @foreach (array_slice(config('categories.items', []), 0, 6, true) as $slug => $meta)
+            @foreach (config('categories.departments', []) as $slug => $meta)
                 <a
-                    href="{{ route('search', ['category' => $slug]) }}"
-                    class="inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition"
+                    href="{{ route('department.show', ['department' => $slug]) }}"
+                    class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition"
                 >
                     {{ $meta['label'] }}
                 </a>

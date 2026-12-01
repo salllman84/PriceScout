@@ -207,4 +207,270 @@ class ProductMatcherServiceTest extends TestCase
         $this->assertSame(2, $secondRun['total_products']);
         $this->assertSame($firstIds, $secondIds);
     }
+
+    public function test_mobile_storage_variants_and_pta_statuses_never_merge(): void
+    {
+        $this->seed(StoreSeeder::class);
+
+        $priceoye = Store::where('slug', 'priceoye')->firstOrFail();
+        $megapk = Store::where('slug', 'mega-pk')->firstOrFail();
+        $shophive = Store::where('slug', 'shophive')->firstOrFail();
+
+        $pta256A = StoreListing::create([
+            'store_id' => $shophive->id,
+            'department' => 'mobiles',
+            'category' => 'mobiles',
+            'raw_title' => 'Apple iPhone 17 Pro Max 256GB PTA Approved',
+            'original_price' => 549999,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 549999,
+            'product_url' => 'https://www.shophive.com/ip17pm-256-pta',
+            'is_active' => true,
+        ]);
+
+        $pta256B = StoreListing::create([
+            'store_id' => $priceoye->id,
+            'department' => 'mobiles',
+            'category' => 'mobiles',
+            'raw_title' => 'Apple iPhone 17 Pro Max 256GB Official PTA Approved',
+            'original_price' => 539999,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 539999,
+            'product_url' => 'https://priceoye.pk/ip17pm-256-pta',
+            'is_active' => true,
+        ]);
+
+        $nonPta256 = StoreListing::create([
+            'store_id' => $megapk->id,
+            'department' => 'mobiles',
+            'category' => 'mobiles',
+            'raw_title' => 'Apple iPhone 17 Pro Max 256GB Storage NON PTA',
+            'original_price' => 369999,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 369999,
+            'product_url' => 'https://www.mega.pk/ip17pm-256-nonpta',
+            'is_active' => true,
+        ]);
+
+        $jv256 = StoreListing::create([
+            'store_id' => $megapk->id,
+            'department' => 'mobiles',
+            'category' => 'mobiles',
+            'raw_title' => 'Apple iPhone 17 Pro Max 256GB JV Sim Locked',
+            'original_price' => 329999,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 329999,
+            'product_url' => 'https://www.mega.pk/ip17pm-256-jv',
+            'is_active' => true,
+        ]);
+
+        $pta512 = StoreListing::create([
+            'store_id' => $shophive->id,
+            'department' => 'mobiles',
+            'category' => 'mobiles',
+            'raw_title' => 'Apple iPhone 17 Pro Max 512GB PTA Approved',
+            'original_price' => 599999,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 599999,
+            'product_url' => 'https://www.shophive.com/ip17pm-512-pta',
+            'is_active' => true,
+        ]);
+
+        $summary = app(ProductMatcherService::class)->matchAll();
+
+        $this->assertSame(4, $summary['total_products']);
+
+        $pta256A->refresh();
+        $pta256B->refresh();
+        $nonPta256->refresh();
+        $jv256->refresh();
+        $pta512->refresh();
+
+        $this->assertSame($pta256A->product_id, $pta256B->product_id);
+        $this->assertSame('256GB', $pta256A->product->variant_key);
+        $this->assertSame('pta_approved', $pta256A->product->pta_status);
+        $this->assertSame('mobiles', $pta256A->product->department);
+
+        $this->assertCount(4, array_unique([
+            $pta256A->product_id,
+            $nonPta256->product_id,
+            $jv256->product_id,
+            $pta512->product_id,
+        ]));
+
+        $this->assertSame('non_pta', $nonPta256->product->pta_status);
+        $this->assertSame('jv', $jv256->product->pta_status);
+        $this->assertSame('512GB', $pta512->product->variant_key);
+        $this->assertCount(4, Product::distinct('slug')->pluck('slug'));
+    }
+
+    public function test_gpu_vram_psu_wattage_ssd_and_laptop_configs_stay_separated(): void
+    {
+        $this->seed(StoreSeeder::class);
+
+        $czone = Store::where('slug', 'czone')->firstOrFail();
+        $paklap = Store::where('slug', 'paklap')->firstOrFail();
+        $priceoye = Store::where('slug', 'priceoye')->firstOrFail();
+        $shophive = Store::where('slug', 'shophive')->firstOrFail();
+
+        $rx8A = StoreListing::create([
+            'store_id' => $paklap->id,
+            'department' => 'pc-components',
+            'category' => 'gpus',
+            'raw_title' => 'Gigabyte Radeon RX 9060 XT 8GB GDDR6 Graphics Card',
+            'original_price' => 161000,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 161000,
+            'product_url' => 'https://www.paklap.pk/rx9060xt-8g',
+            'is_active' => true,
+        ]);
+
+        $rx8B = StoreListing::create([
+            'store_id' => $czone->id,
+            'department' => 'pc-components',
+            'category' => 'gpus',
+            'raw_title' => 'Gigabyte Radeon RX 9060 XT GAMING OC 8G Graphics Card',
+            'original_price' => 159800,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 159800,
+            'product_url' => 'https://www.czone.com.pk/rx9060xt-8g',
+            'is_active' => true,
+        ]);
+
+        $rx16 = StoreListing::create([
+            'store_id' => $paklap->id,
+            'department' => 'pc-components',
+            'category' => 'gpus',
+            'raw_title' => 'Gigabyte Radeon RX 9060 XT 16GB GDDR6 Graphics Card',
+            'original_price' => 231000,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 231000,
+            'product_url' => 'https://www.paklap.pk/rx9060xt-16g',
+            'is_active' => true,
+        ]);
+
+        $psu650 = StoreListing::create([
+            'store_id' => $czone->id,
+            'department' => 'pc-components',
+            'category' => 'psus',
+            'raw_title' => 'Super Flower Zillion 650W 80 Plus Bronze Power Supply',
+            'original_price' => 14500,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 14500,
+            'product_url' => 'https://www.czone.com.pk/zillion-650w',
+            'is_active' => true,
+        ]);
+
+        $psu750 = StoreListing::create([
+            'store_id' => $czone->id,
+            'department' => 'pc-components',
+            'category' => 'psus',
+            'raw_title' => 'Super Flower Zillion 750W 80 Plus Bronze Power Supply',
+            'original_price' => 17500,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 17500,
+            'product_url' => 'https://www.czone.com.pk/zillion-750w',
+            'is_active' => true,
+        ]);
+
+        $lap8A = StoreListing::create([
+            'store_id' => $shophive->id,
+            'department' => 'laptops',
+            'category' => 'laptops',
+            'raw_title' => 'HP ProBook 460 G11 Intel Core Ultra 7 155U 8GB RAM 512GB SSD',
+            'original_price' => 299000,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 299000,
+            'product_url' => 'https://www.shophive.com/probook-460-g11-8-512',
+            'is_active' => true,
+        ]);
+
+        $lap8B = StoreListing::create([
+            'store_id' => $priceoye->id,
+            'department' => 'laptops',
+            'category' => 'laptops',
+            'raw_title' => 'HP ProBook 460 G11 Notebook PC Intel Core Ultra 7 Processor 155U (8GB-512GB)',
+            'original_price' => 289000,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 289000,
+            'product_url' => 'https://priceoye.pk/probook-460-g11-8-512',
+            'is_active' => true,
+        ]);
+
+        $lap16 = StoreListing::create([
+            'store_id' => $shophive->id,
+            'department' => 'laptops',
+            'category' => 'laptops',
+            'raw_title' => 'HP ProBook 460 G11 Intel Core Ultra 7 155U 16GB RAM 512GB SSD',
+            'original_price' => 329000,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 329000,
+            'product_url' => 'https://www.shophive.com/probook-460-g11-16-512',
+            'is_active' => true,
+        ]);
+
+        app(ProductMatcherService::class)->matchAll();
+
+        $rx8A->refresh();
+        $rx8B->refresh();
+        $rx16->refresh();
+        $psu650->refresh();
+        $psu750->refresh();
+        $lap8A->refresh();
+        $lap8B->refresh();
+        $lap16->refresh();
+
+        $this->assertSame($rx8A->product_id, $rx8B->product_id);
+        $this->assertNotSame($rx8A->product_id, $rx16->product_id);
+        $this->assertSame('8GB', $rx8A->product->variant_key);
+        $this->assertSame('16GB', $rx16->product->variant_key);
+
+        $this->assertNotSame($psu650->product_id, $psu750->product_id);
+        $this->assertSame('650W', $psu650->product->variant_key);
+        $this->assertSame('750W', $psu750->product->variant_key);
+
+        $this->assertSame($lap8A->product_id, $lap8B->product_id);
+        $this->assertNotSame($lap8A->product_id, $lap16->product_id);
+        $this->assertSame('8GB-512GB', $lap8A->product->variant_key);
+        $this->assertSame('16GB-512GB', $lap16->product->variant_key);
+    }
+
+    public function test_unique_slugs_are_generated_for_colliding_standalone_products(): void
+    {
+        $this->seed(StoreSeeder::class);
+        $czone = Store::where('slug', 'czone')->firstOrFail();
+
+        $first = StoreListing::create([
+            'store_id' => $czone->id,
+            'department' => 'accessories',
+            'category' => 'cables-hubs',
+            'raw_title' => 'Generic Braided USB-C Cable Black',
+            'original_price' => 800,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 800,
+            'product_url' => 'https://www.czone.com.pk/cable-1',
+            'is_active' => true,
+        ]);
+
+        $second = StoreListing::create([
+            'store_id' => $czone->id,
+            'department' => 'accessories',
+            'category' => 'cables-hubs',
+            'raw_title' => 'Generic Braided USB-C Cable White',
+            'original_price' => 850,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 850,
+            'product_url' => 'https://www.czone.com.pk/cable-2',
+            'is_active' => true,
+        ]);
+
+        app(ProductMatcherService::class)->matchAll();
+
+        $first->refresh();
+        $second->refresh();
+
+        $this->assertNotNull($first->product->slug);
+        $this->assertNotNull($second->product->slug);
+        $this->assertNotSame($first->product->slug, $second->product->slug);
+    }
 }

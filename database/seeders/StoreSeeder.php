@@ -72,6 +72,34 @@ class StoreSeeder extends Seeder
                 'currency' => 'PKR',
                 'is_active' => true,
             ],
+            [
+                'name' => 'PriceOye',
+                'slug' => 'priceoye',
+                'base_url' => 'https://priceoye.pk',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Mega.pk',
+                'slug' => 'mega-pk',
+                'base_url' => 'https://www.mega.pk',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Paklap',
+                'slug' => 'paklap',
+                'base_url' => 'https://www.paklap.pk',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Shophive',
+                'slug' => 'shophive',
+                'base_url' => 'https://www.shophive.com',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($stores as $store) {

@@ -1,0 +1,70 @@
+@props(['deal'])
+
+@php
+    $product = $deal['product'];
+    $title = $product->displayTitle();
+    $ptaLabel = $product->ptaLabel();
+    $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
+@endphp
+
+<a
+    href="{{ $deal['url'] }}"
+    class="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm overflow-hidden transition"
+>
+    <div class="h-36 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden relative">
+        @if ($deal['image_url'])
+            <img
+                src="{{ $deal['image_url'] }}"
+                alt="{{ $title }}"
+                loading="lazy"
+                class="max-h-full max-w-full object-contain group-hover:scale-105 transition"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+            >
+        @endif
+        <div class="{{ $deal['image_url'] ? 'hidden' : '' }} text-slate-300" aria-hidden="true">
+            <x-category-icon :category="$product->category" class="w-10 h-10" />
+        </div>
+
+        <span class="absolute top-2.5 left-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $deal['store_count'] >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white' }}">
+            {{ $deal['store_count'] }} {{ \Illuminate\Support\Str::plural('store', $deal['store_count']) }}
+        </span>
+
+        @if ($deal['store_count'] >= 2 && $savingsPkr > 0)
+            <span class="absolute top-2.5 right-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Save Rs. {{ number_format($savingsPkr, 0) }}
+            </span>
+        @endif
+    </div>
+
+    <div class="p-4 flex-1 flex flex-col justify-between gap-2.5">
+        <div>
+            <h3 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2 leading-snug">
+                {{ $title }}
+            </h3>
+
+            @if ($product->variant_key || $ptaLabel)
+                <div class="mt-2 flex flex-wrap items-center gap-1">
+                    @if ($product->variant_key)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
+                            {{ $product->variant_key }}
+                        </span>
+                    @endif
+                    @if ($ptaLabel)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold {{ $product->ptaBadgeClasses() }}">
+                            {{ $ptaLabel }}
+                        </span>
+                    @endif
+                </div>
+            @endif
+        </div>
+
+        <div>
+            <div class="text-base font-bold text-emerald-700 tabular-nums">
+                Rs. {{ number_format($deal['min_pkr'], 0) }}
+            </div>
+            <div class="text-xs text-slate-500 truncate">
+                Lowest at {{ $deal['cheapest_store'] }}
+            </div>
+        </div>
+    </div>
+</a>

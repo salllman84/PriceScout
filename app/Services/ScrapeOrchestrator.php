@@ -9,8 +9,12 @@ use App\Models\StoreListing;
 use App\Scrapers\CzoneScraper;
 use App\Scrapers\EezePcScraper;
 use App\Scrapers\JunaidTechScraper;
+use App\Scrapers\MegaPkScraper;
 use App\Scrapers\OverclockersUkScraper;
+use App\Scrapers\PaklapScraper;
+use App\Scrapers\PriceOyeScraper;
 use App\Scrapers\RbTechScraper;
+use App\Scrapers\ShophiveScraper;
 use App\Scrapers\TechArcScraper;
 use App\Scrapers\XcessoriesHubScraper;
 use App\Scrapers\ZahComputersScraper;
@@ -38,6 +42,10 @@ class ScrapeOrchestrator
         'techarc' => TechArcScraper::class,
         'eezepc' => EezePcScraper::class,
         'xcessorieshub' => XcessoriesHubScraper::class,
+        'priceoye' => PriceOyeScraper::class,
+        'mega-pk' => MegaPkScraper::class,
+        'paklap' => PaklapScraper::class,
+        'shophive' => ShophiveScraper::class,
     ];
 
     public function __construct(
@@ -147,6 +155,9 @@ class ScrapeOrchestrator
         $category = isset($item['category']) && is_string($item['category']) && $item['category'] !== ''
             ? Str::limit(trim($item['category']), 50, '')
             : null;
+        $department = $category !== null
+            ? config("categories.items.{$category}.department")
+            : null;
         $imageUrl = isset($item['image_url']) && is_string($item['image_url']) && $item['image_url'] !== ''
             ? Str::limit(trim($item['image_url']), 1000, '')
             : null;
@@ -158,6 +169,7 @@ class ScrapeOrchestrator
             ],
             [
                 'raw_title' => Str::limit($title, 500, ''),
+                'department' => is_string($department) ? $department : null,
                 'category' => $category,
                 'original_price' => round($originalPrice, 2),
                 'currency' => $currency,

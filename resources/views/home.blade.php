@@ -1,35 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'PriceScout — Compare Computer Accessory Prices')
+@section('title', 'PriceScout — Compare Tech Prices Across 12 Stores')
 
 @section('content')
 <div class="flex-1 flex flex-col">
     {{-- Hero Section --}}
-    <section class="bg-white border-b border-slate-200/80 px-4 pt-12 pb-10 sm:pt-16 sm:pb-12">
+    <section class="bg-white border-b border-slate-200/80 px-4 pt-10 pb-10 sm:pt-14 sm:pb-12">
         <div class="w-full max-w-3xl mx-auto text-center">
-            <div class="inline-flex items-center justify-center gap-2.5 mb-3">
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-600 text-white shadow-xs" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
-                    </svg>
-                </span>
-                <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                    Price<span class="text-indigo-600">Scout</span>
-                </h1>
-            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+                Compare Tech Prices Across <span class="text-indigo-600">{{ $stats['stores'] }} Stores</span>
+            </h1>
 
-            <p class="text-base sm:text-lg text-slate-600 mb-6">
-                Compare computer accessory prices across Pakistani &amp; international stores—sorted lowest first.
+            <p class="mt-3 text-base sm:text-lg text-slate-600">
+                Compare tech prices across 12 Pakistani &amp; international stores — PC parts, laptops, mobiles, tablets &amp; accessories
             </p>
 
             @if (! $hasPriceData)
-                <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                     We're updating our price data. Please try again shortly.
                 </div>
             @endif
 
-            {{-- Prominent Centered Search Bar --}}
-            <form action="{{ route('search') }}" method="GET" role="search" class="w-full">
+            {{-- Prominent Centered Search Bar with Live Autocomplete --}}
+            <form action="{{ route('search') }}" method="GET" role="search" data-autocomplete-form class="mt-6 w-full relative">
                 <div class="flex flex-col sm:flex-row gap-2.5 bg-slate-50 p-2 rounded-2xl border border-slate-200 shadow-sm focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
                     <div class="relative flex-1 flex items-center">
                         <span class="pl-3 pr-2 text-slate-400 pointer-events-none" aria-hidden="true">
@@ -41,7 +34,10 @@
                             type="search"
                             name="q"
                             autofocus
-                            placeholder="Search products or budgets… e.g., headset under 5000, Logitech H111, 8BitDo"
+                            autocomplete="off"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                            placeholder="Search products or budgets… e.g., RTX 4060, iPhone 16, headset under 5000"
                             aria-label="Search products or budgets"
                             class="w-full min-h-[44px] py-2 pr-3 text-base text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                         >
@@ -53,6 +49,12 @@
                         Search
                     </button>
                 </div>
+
+                <div
+                    data-autocomplete-dropdown
+                    role="listbox"
+                    class="hidden text-left absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden z-40"
+                ></div>
             </form>
 
             {{-- Quick-Search Chips --}}
@@ -81,41 +83,8 @@
         </div>
     </section>
 
-    <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
-        {{-- Browse by Category Grid --}}
-        <section aria-labelledby="categories-heading">
-            <div class="flex items-center justify-between mb-4">
-                <h2 id="categories-heading" class="text-lg sm:text-xl font-bold text-slate-900">
-                    Browse by Category
-                </h2>
-                <a href="{{ route('search', ['multi_store' => '1']) }}" class="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-                    View all comparisons →
-                </a>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                @foreach ($categories as $category)
-                    <a
-                        href="{{ $category['url'] }}"
-                        class="group flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-xs transition"
-                    >
-                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition shrink-0">
-                            <x-category-icon :category="$category['slug']" class="w-5 h-5" />
-                        </span>
-                        <div class="min-w-0">
-                            <div class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 truncate">
-                                {{ $category['label'] }}
-                            </div>
-                            <div class="text-xs text-slate-500 tabular-nums">
-                                {{ number_format($category['count']) }} items
-                            </div>
-                        </div>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-
-        {{-- Shop by Budget --}}
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-12">
+        {{-- Shop by Budget Strip --}}
         <section aria-labelledby="budget-heading">
             <h2 id="budget-heading" class="text-lg sm:text-xl font-bold text-slate-900 mb-4">
                 Shop by Budget
@@ -139,77 +108,59 @@
             </div>
         </section>
 
-        {{-- Top Multi-Store Deals --}}
-        @if ($topDeals->isNotEmpty())
-            <section aria-labelledby="deals-heading">
-                <div class="flex items-center justify-between mb-4">
+        {{-- 5 Parent Category Showcase Sections --}}
+        @foreach ($departments as $dept)
+            <section aria-labelledby="dept-{{ $dept['slug'] }}">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
                     <div>
-                        <h2 id="deals-heading" class="text-lg sm:text-xl font-bold text-slate-900">
-                            Top Multi-Store Comparisons
-                        </h2>
-                        <p class="text-xs sm:text-sm text-slate-500">
-                            Products sold across 3 or more stores with the biggest price differences.
-                        </p>
+                        <div class="flex items-center gap-2.5">
+                            <h2 id="dept-{{ $dept['slug'] }}" class="text-xl sm:text-2xl font-bold text-slate-900">
+                                {{ $dept['label'] }}
+                            </h2>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">
+                                {{ number_format($dept['product_count']) }} products
+                            </span>
+                        </div>
+
+                        @if (! empty($dept['items']))
+                            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                @foreach (array_slice($dept['items'], 0, 7) as $pill)
+                                    <a
+                                        href="{{ $pill['url'] }}"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/50 transition"
+                                    >
+                                        <span>{{ $pill['label'] }}</span>
+                                        <span class="text-[11px] text-slate-400 tabular-nums">{{ number_format($pill['count']) }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
-                    <a href="{{ route('search', ['multi_store' => '1', 'sort' => 'stores_desc']) }}" class="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700 shrink-0">
-                        Most compared →
+
+                    <a
+                        href="{{ $dept['url'] }}"
+                        class="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 shrink-0 self-start md:self-auto"
+                    >
+                        <span>View all {{ $dept['label'] }}</span>
+                        <span aria-hidden="true">→</span>
                     </a>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    @foreach ($topDeals as $deal)
-                        @php
-                            $product = $deal['product'];
-                            $title = $product->displayTitle();
-                        @endphp
-                        <a
-                            href="{{ $deal['url'] }}"
-                            class="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm overflow-hidden transition"
-                        >
-                            <div class="h-36 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden relative">
-                                @if ($deal['image_url'])
-                                    <img
-                                        src="{{ $deal['image_url'] }}"
-                                        alt="{{ $title }}"
-                                        loading="lazy"
-                                        class="max-h-full max-w-full object-contain group-hover:scale-105 transition"
-                                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
-                                    >
-                                @endif
-                                <div class="{{ $deal['image_url'] ? 'hidden' : '' }} text-slate-300" aria-hidden="true">
-                                    <x-category-icon :category="$product->category" class="w-10 h-10" />
-                                </div>
-
-                                <span class="absolute top-2.5 left-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-600 text-white">
-                                    {{ $deal['store_count'] }} stores
-                                </span>
-
-                                <span class="absolute top-2.5 right-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                    Save Rs. {{ number_format($deal['savings_pkr'], 0) }}
-                                </span>
-                            </div>
-
-                            <div class="p-4 flex-1 flex flex-col justify-between gap-2">
-                                <h3 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 line-clamp-2 leading-snug">
-                                    {{ $title }}
-                                </h3>
-
-                                <div>
-                                    <div class="text-base font-bold text-emerald-700 tabular-nums">
-                                        Rs. {{ number_format($deal['min_pkr'], 0) }}
-                                    </div>
-                                    <div class="text-xs text-slate-500 truncate">
-                                        Lowest at {{ $deal['cheapest_store'] }}
-                                    </div>
-                                </div>
-                            </div>
-                        </a>
-                    @endforeach
-                </div>
+                @if ($dept['products']->isNotEmpty())
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        @foreach ($dept['products'] as $deal)
+                            <x-showcase-card :deal="$deal" />
+                        @endforeach
+                    </div>
+                @else
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+                        No products currently listed under {{ $dept['label'] }}.
+                    </div>
+                @endif
             </section>
-        @endif
+        @endforeach
 
-        {{-- 8 Active Stores Strip --}}
+        {{-- 12 Active Stores Strip --}}
         @if ($stores->isNotEmpty())
             <section class="pt-6 border-t border-slate-200/80 text-center" aria-label="Supported stores">
                 <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-3">

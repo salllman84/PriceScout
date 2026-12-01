@@ -4,37 +4,41 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Store;
-use App\Models\StoreListing;
+use App\Services\CatalogNavigationService;
+use App\Services\ProductSearchService;
 use App\Services\SearchQueryParser;
-use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * Handles the rich home page, smart natural-language budget search,
- * multi-filter browsing, and price comparison cards.
+ * Handles the production multi-department home page and smart natural-language search.
  */
 class SearchController extends Controller
 {
     /**
-     * Quick-search chips corresponding to real multi-store products in the catalog.
+     * Multi-department quick-search chips matching real live products & budgets.
      *
      * @var list<string>
      */
     private const QUICK_SEARCHES = [
         'headset under 5000',
+        'RTX 4060',
+        'iPhone 16',
+        'MacBook Air',
         'Logitech H111',
-        '8BitDo Ultimate 2C',
-        'Razer DeathAdder',
-        'Aula F75',
     ];
 
     private const PER_PAGE = 12;
 
+    public function __construct(
+        private readonly ProductSearchService $searchService,
+        private readonly CatalogNavigationService $navigationService,
+    ) {}
+
     /**
-     * Render the production home page with live catalog stats, 9 categories,
-     * budget shortcuts, top multi-store deals, and the 8 active stores.
+     * Render the production home page with hero search, 1-row cross-department
+     * budget strip, 5 parent category showcases (8 products each), and 12 active stores.
      */
     public function home(): View
     {
@@ -43,63 +47,45 @@ class SearchController extends Controller
             ->orderBy('id')
             ->get(['id', 'name', 'slug', 'currency']);
 
-        $listingsCount = StoreListing::query()
-            ->where('is_active', true)
-            ->whereHas('store', fn (Builder $s) => $s->where('is_active', true))
-            ->count();
-
-        $productsCount = Product::query()
-            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
-            ->count();
-
-        $multiStoreCount = $this->countMultiStoreProducts();
-
-        // Single GROUP BY query to populate live counts across all 9 categories.
-        $categoryCounts = Product::query()
-            ->selectRaw('category, COUNT(*) as aggregate')
-            ->whereNotNull('category')
-            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
-            ->groupBy('category')
-            ->pluck('aggregate', 'category');
-
-        $categories = collect(config('categories.items', []))->map(function (array $meta, string $slug) use ($categoryCounts): array {
-            return [
-                'slug' => $slug,
-                'label' => $meta['label'],
-                'count' => (int) ($categoryCounts[$slug] ?? 0),
-                'url' => route('search', ['category' => $slug]),
-            ];
-        })->values()->all();
+        $listingsCount = $this->searchService->countListings();
+        $productsCount = $this->searchService->countProducts();
+        $multiStoreCount = $this->searchService->countMultiStoreProducts();
 
         $budgetPresets = [
             [
+                'label' => 'Mobiles under Rs. 50,000',
+                'sub' => 'Budget & mid-range phones',
+                'url' => route('department.show', ['department' => 'mobiles', 'max_price' => 50000]),
+            ],
+            [
+                'label' => 'Laptops under Rs. 150,000',
+                'sub' => 'Work, study & everyday',
+                'url' => route('department.show', ['department' => 'laptops', 'max_price' => 150000]),
+            ],
+            [
+                'label' => 'GPUs under Rs. 100,000',
+                'sub' => 'RTX & Radeon cards',
+                'url' => route('department.show', ['department' => 'pc-components', 'category' => 'gpus', 'max_price' => 100000]),
+            ],
+            [
                 'label' => 'Headsets under Rs. 5,000',
                 'sub' => 'Gaming & office audio',
-                'url' => route('search', ['category' => 'headsets', 'max_price' => 5000]),
+                'url' => route('department.show', ['department' => 'accessories', 'category' => 'headsets', 'max_price' => 5000]),
             ],
             [
                 'label' => 'Mice under Rs. 3,000',
                 'sub' => 'Wired & wireless picks',
-                'url' => route('search', ['category' => 'mice', 'max_price' => 3000]),
-            ],
-            [
-                'label' => 'Keyboards under Rs. 5,000',
-                'sub' => 'Mechanical & everyday',
-                'url' => route('search', ['category' => 'keyboards', 'max_price' => 5000]),
-            ],
-            [
-                'label' => 'Controllers under Rs. 8,000',
-                'sub' => 'PC & console gamepads',
-                'url' => route('search', ['category' => 'controllers', 'max_price' => 8000]),
-            ],
-            [
-                'label' => 'All Accessories under Rs. 2,000',
-                'sub' => 'Best value across 8 stores',
-                'url' => route('search', ['max_price' => 2000]),
+                'url' => route('department.show', ['department' => 'accessories', 'category' => 'mice', 'max_price' => 3000]),
             ],
         ];
 
-        $topDeals = $this->fetchTopMultiStoreDeals(8);
+        $departments = collect($this->navigationService->getDepartmentMenuData())
+            ->map(function (array $dept): array {
+                $dept['products'] = $this->searchService->fetchDepartmentShowcase($dept['slug'], 8);
+
+                return $dept;
+            })
+            ->all();
 
         return view('home', [
             'stores' => $stores,
@@ -111,26 +97,41 @@ class SearchController extends Controller
                 'stores' => $stores->count(),
                 'multi_store' => $multiStoreCount,
             ],
-            'categories' => $categories,
             'budgetPresets' => $budgetPresets,
-            'topDeals' => $topDeals,
+            'departments' => $departments,
         ]);
     }
 
     /**
      * Search and filter grouped products across natural-language budgets,
-     * categories, brands, stores, and multi-store comparisons.
+     * departments, categories, brands, PTA tiers, stores, and multi-store comparisons.
      */
     public function search(Request $request, SearchQueryParser $parser): View
     {
         $rawQuery = trim((string) $request->query('q', ''));
         $parsed = $parser->parse($rawQuery);
 
+        $departmentConfig = config('categories.departments', []);
         $categoryConfig = config('categories.items', []);
+
+        $explicitDepartment = trim((string) $request->query('department', ''));
+        $department = array_key_exists($explicitDepartment, $departmentConfig)
+            ? $explicitDepartment
+            : null;
+
         $explicitCategory = trim((string) $request->query('category', ''));
         $category = array_key_exists($explicitCategory, $categoryConfig)
             ? $explicitCategory
             : $parsed['category'];
+
+        if ($category !== null && $department === null) {
+            $department = $categoryConfig[$category]['department'] ?? null;
+        }
+
+        $ptaParam = trim((string) $request->query('pta_status', ''));
+        $ptaStatus = in_array($ptaParam, ['pta_approved', 'non_pta', 'jv'], true)
+            ? $ptaParam
+            : null;
 
         $minPrice = $this->parseNumericFilter($request->query('min_price')) ?? $parsed['min_price'];
         $maxPrice = $this->parseNumericFilter($request->query('max_price')) ?? $parsed['max_price'];
@@ -157,40 +158,42 @@ class SearchController extends Controller
 
         $brands = Product::query()
             ->whereNotNull('brand')
-            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
+            ->whereHas('listings', fn (Builder $q) => $this->searchService->scopeActiveListings($q))
             ->distinct()
             ->orderBy('brand')
             ->pluck('brand');
 
-        $hasPriceData = StoreListing::query()
-            ->where('is_active', true)
-            ->whereHas('store', fn (Builder $s) => $s->where('is_active', true))
-            ->exists();
+        $hasPriceData = $this->searchService->countListings() > 0;
 
         $hasAnyCriteria = $keywords !== ''
+            || $department !== null
             || $category !== null
             || $minPrice !== null
             || $maxPrice !== null
             || $brand !== null
             || $storeSlug !== null
+            || $ptaStatus !== null
             || $onlyMultiStore;
 
         $activeFilters = $this->buildActiveFilters(
             rawQuery: $rawQuery,
             parsed: $parsed,
+            department: $department,
             category: $category,
             minPrice: $minPrice,
             maxPrice: $maxPrice,
             brand: $brand,
             storeSlug: $storeSlug,
+            ptaStatus: $ptaStatus,
             onlyMultiStore: $onlyMultiStore,
             sort: $sort,
             stores: $stores,
+            departmentConfig: $departmentConfig,
             categoryConfig: $categoryConfig,
             parser: $parser,
         );
 
-        $removeBudgetUrl = $this->buildUrlWithoutBudget($parsed, $category, $brand, $storeSlug, $onlyMultiStore, $sort);
+        $removeBudgetUrl = $this->buildUrlWithoutBudget($parsed, $department, $category, $brand, $storeSlug, $ptaStatus, $onlyMultiStore, $sort);
         $resetUrl = route('search');
 
         if (! $hasAnyCriteria) {
@@ -199,14 +202,17 @@ class SearchController extends Controller
                 'keywords' => '',
                 'sort' => $sort,
                 'products' => null,
+                'departments' => $departmentConfig,
                 'categories' => $categoryConfig,
                 'brands' => $brands,
                 'stores' => $stores,
+                'activeDepartment' => null,
                 'activeCategory' => null,
                 'activeMinPrice' => null,
                 'activeMaxPrice' => null,
                 'activeBrand' => null,
                 'activeStore' => null,
+                'activePtaStatus' => null,
                 'onlyMultiStore' => false,
                 'activeFilters' => [],
                 'removeBudgetUrl' => $resetUrl,
@@ -216,99 +222,35 @@ class SearchController extends Controller
             ]);
         }
 
-        $storeCountSubquery = StoreListing::query()
-            ->selectRaw('COUNT(DISTINCT store_listings.store_id)')
-            ->join('stores', 'stores.id', '=', 'store_listings.store_id')
-            ->whereColumn('store_listings.product_id', 'products.id')
-            ->where('store_listings.is_active', true)
-            ->where('stores.is_active', true);
-
-        $productsQuery = Product::query()
-            ->whereHas('listings', function (Builder $listingQuery) use ($minPrice, $maxPrice, $storeSlug): void {
-                $this->scopeActiveListings($listingQuery);
-
-                if ($minPrice !== null) {
-                    $listingQuery->where('normalized_price_pkr', '>=', $minPrice);
-                }
-
-                if ($maxPrice !== null) {
-                    $listingQuery->where('normalized_price_pkr', '<=', $maxPrice);
-                }
-
-                if ($storeSlug !== null) {
-                    $listingQuery->whereHas('store', fn (Builder $s) => $s->where('is_active', true)->where('slug', $storeSlug));
-                }
-            })
-            ->withMin(['listings as min_price_pkr' => fn (Builder $q) => $this->scopeActiveListings($q)], 'normalized_price_pkr')
-            ->with(['listings' => function ($listingQuery): void {
-                $this->scopeActiveListings($listingQuery);
-                $listingQuery->with('store:id,name,slug,currency')
-                    ->orderBy('normalized_price_pkr', 'asc');
-            }]);
-
-        if ($category !== null) {
-            $productsQuery->where('category', $category);
-        }
-
-        if ($brand !== null) {
-            $productsQuery->where('brand', $brand);
-        }
-
-        if ($onlyMultiStore) {
-            $productsQuery->whereRaw(
-                '(SELECT COUNT(DISTINCT sl.store_id) FROM store_listings sl INNER JOIN stores st ON st.id = sl.store_id WHERE sl.product_id = products.id AND sl.is_active = 1 AND st.is_active = 1) >= 2'
-            );
-        }
-
-        if ($keywords !== '') {
-            $this->applyKeywordFilter($productsQuery, $keywords);
-        }
-
-        if ($sort === 'stores_desc') {
-            $productsQuery->orderByDesc($storeCountSubquery)->orderBy('min_price_pkr', 'asc');
-        } elseif ($sort === 'price_desc') {
-            $productsQuery->orderBy('min_price_pkr', 'desc');
-        } else {
-            $productsQuery->orderBy('min_price_pkr', 'asc');
-        }
-
-        $products = $productsQuery
-            ->orderBy('id', 'asc')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
-
-        // Mark cheapest offers and budget matches inside each product card.
-        $products->getCollection()->transform(function (Product $product) use ($minPrice, $maxPrice): Product {
-            $listings = $product->listings;
-            if ($listings->isNotEmpty()) {
-                $cardMinPrice = (float) $listings->min('normalized_price_pkr');
-
-                foreach ($listings as $listing) {
-                    $price = (float) $listing->normalized_price_pkr;
-                    $listing->setAttribute('lowest_price', $price <= $cardMinPrice + 0.001);
-
-                    $matchesMin = $minPrice === null || $price >= $minPrice;
-                    $matchesMax = $maxPrice === null || $price <= $maxPrice;
-                    $listing->setAttribute('within_budget', $matchesMin && $matchesMax);
-                }
-            }
-
-            return $product;
-        });
+        $products = $this->searchService->queryFilteredProducts([
+            'keywords' => $keywords,
+            'department' => $department,
+            'category' => $category,
+            'brand' => $brand,
+            'storeSlug' => $storeSlug,
+            'ptaStatus' => $ptaStatus,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
+            'onlyMultiStore' => $onlyMultiStore,
+            'sort' => $sort,
+        ], self::PER_PAGE);
 
         return view('search', [
             'query' => $rawQuery,
             'keywords' => $keywords,
             'sort' => $sort,
             'products' => $products,
+            'departments' => $departmentConfig,
             'categories' => $categoryConfig,
             'brands' => $brands,
             'stores' => $stores,
+            'activeDepartment' => $department,
             'activeCategory' => $category,
             'activeMinPrice' => $minPrice,
             'activeMaxPrice' => $maxPrice,
             'activeBrand' => $brand,
             'activeStore' => $storeSlug,
+            'activePtaStatus' => $ptaStatus,
             'onlyMultiStore' => $onlyMultiStore,
             'activeFilters' => $activeFilters,
             'removeBudgetUrl' => $removeBudgetUrl,
@@ -319,139 +261,40 @@ class SearchController extends Controller
     }
 
     /**
-     * Fetch top multi-store products (3+ stores) ordered by store count and price spread.
-     *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
-     */
-    private function fetchTopMultiStoreDeals(int $limit)
-    {
-        $candidates = Product::query()
-            ->whereNotNull('model_number')
-            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
-            ->with(['listings' => function ($q): void {
-                $this->scopeActiveListings($q);
-                $q->with('store:id,name,slug,currency')
-                    ->orderBy('normalized_price_pkr', 'asc');
-            }])
-            ->get()
-            ->map(function (Product $product): ?array {
-                $listings = $product->listings;
-                $storeCount = $listings->pluck('store_id')->unique()->count();
-                if ($storeCount < 3) {
-                    return null;
-                }
-
-                $cheapest = $listings->first();
-                $minPrice = (float) $listings->min('normalized_price_pkr');
-                $maxPrice = (float) $listings->max('normalized_price_pkr');
-                $savings = round($maxPrice - $minPrice, 0);
-
-                if ($savings <= 0 || $cheapest === null) {
-                    return null;
-                }
-
-                return [
-                    'product' => $product,
-                    'store_count' => $storeCount,
-                    'min_pkr' => $minPrice,
-                    'savings_pkr' => $savings,
-                    'cheapest_store' => $cheapest->store->name,
-                    'image_url' => $product->image_url ?: $cheapest->image_url,
-                    'url' => route('search', [
-                        'q' => trim(($product->brand ?? '').' '.($product->model_number ?? '')),
-                        'multi_store' => '1',
-                    ]),
-                ];
-            })
-            ->filter()
-            ->sort(function (array $a, array $b): int {
-                return [$b['store_count'], $b['savings_pkr']] <=> [$a['store_count'], $a['savings_pkr']];
-            })
-            ->take($limit)
-            ->values();
-
-        return $candidates;
-    }
-
-    /**
-     * Count products available across 2 or more active stores.
-     */
-    private function countMultiStoreProducts(): int
-    {
-        return Product::query()
-            ->whereRaw(
-                '(SELECT COUNT(DISTINCT sl.store_id) FROM store_listings sl INNER JOIN stores st ON st.id = sl.store_id WHERE sl.product_id = products.id AND sl.is_active = 1 AND st.is_active = 1) >= 2'
-            )
-            ->count();
-    }
-
-    /**
-     * Apply the shared active-listing + active-store constraint.
-     */
-    private function scopeActiveListings(BuilderContract $query): void
-    {
-        $query->where('is_active', true)
-            ->whereHas('store', fn (Builder $s) => $s->where('is_active', true));
-    }
-
-    /**
-     * Apply tokenized keyword matching across canonical product columns and active raw titles.
-     */
-    private function applyKeywordFilter(Builder $productsQuery, string $query): void
-    {
-        $tokens = array_slice(
-            array_values(array_filter(preg_split('/\s+/u', $query) ?: [])),
-            0,
-            12
-        );
-
-        foreach ($tokens as $token) {
-            $like = '%'.$this->escapeLike($token).'%';
-            $compact = str_replace('-', '', $token);
-            $compactLike = '%'.$this->escapeLike($compact).'%';
-
-            $productsQuery->where(function (Builder $sub) use ($like, $compactLike): void {
-                $sub->where('normalized_title', 'like', $like)
-                    ->orWhere('brand', 'like', $like)
-                    ->orWhere('model_number', 'like', $like)
-                    ->orWhere('model_number', 'like', $compactLike)
-                    ->orWhereHas('listings', function (Builder $listingQuery) use ($like): void {
-                        $this->scopeActiveListings($listingQuery);
-                        $listingQuery->where('raw_title', 'like', $like);
-                    });
-            });
-        }
-    }
-
-    /**
      * Build removable active filter chips with accurate removal URLs.
      *
      * @param  array<string, mixed>  $parsed
+     * @param  array<string, array<string, mixed>>  $departmentConfig
      * @param  array<string, array<string, mixed>>  $categoryConfig
      * @return list<array{label: string, remove_url: string}>
      */
     private function buildActiveFilters(
         string $rawQuery,
         array $parsed,
+        ?string $department,
         ?string $category,
         ?float $minPrice,
         ?float $maxPrice,
         ?string $brand,
         ?string $storeSlug,
+        ?string $ptaStatus,
         bool $onlyMultiStore,
         string $sort,
         $stores,
+        array $departmentConfig,
         array $categoryConfig,
         SearchQueryParser $parser,
     ): array {
         $filters = [];
         $baseParams = array_filter([
             'q' => $rawQuery !== '' ? $rawQuery : null,
+            'department' => $department,
             'category' => $category,
             'min_price' => $minPrice !== null ? (int) round($minPrice) : null,
             'max_price' => $maxPrice !== null ? (int) round($maxPrice) : null,
             'brand' => $brand,
             'store' => $storeSlug,
+            'pta_status' => $ptaStatus,
             'multi_store' => $onlyMultiStore ? '1' : null,
             'sort' => $sort !== 'price_asc' ? $sort : null,
         ], fn ($v) => $v !== null && $v !== '');
@@ -464,6 +307,18 @@ class SearchController extends Controller
             }
             $filters[] = [
                 'label' => 'Keyword: '.$parsed['keywords'],
+                'remove_url' => route('search', $params),
+            ];
+        }
+
+        if ($department !== null && isset($departmentConfig[$department])) {
+            $params = $baseParams;
+            unset($params['department']);
+            if ($category !== null && ($categoryConfig[$category]['department'] ?? null) === $department) {
+                unset($params['category']);
+            }
+            $filters[] = [
+                'label' => 'Department: '.$departmentConfig[$department]['label'],
                 'remove_url' => route('search', $params),
             ];
         }
@@ -487,7 +342,7 @@ class SearchController extends Controller
         if ($budgetLabel !== null) {
             $filters[] = [
                 'label' => 'Budget: '.$budgetLabel,
-                'remove_url' => $this->buildUrlWithoutBudget($parsed, $category, $brand, $storeSlug, $onlyMultiStore, $sort),
+                'remove_url' => $this->buildUrlWithoutBudget($parsed, $department, $category, $brand, $storeSlug, $ptaStatus, $onlyMultiStore, $sort),
             ];
         }
 
@@ -510,6 +365,20 @@ class SearchController extends Controller
             ];
         }
 
+        if ($ptaStatus !== null) {
+            $ptaLabels = [
+                'pta_approved' => 'PTA Approved',
+                'non_pta' => 'Non-PTA',
+                'jv' => 'JV Locked',
+            ];
+            $params = $baseParams;
+            unset($params['pta_status']);
+            $filters[] = [
+                'label' => 'PTA: '.($ptaLabels[$ptaStatus] ?? $ptaStatus),
+                'remove_url' => route('search', $params),
+            ];
+        }
+
         if ($onlyMultiStore) {
             $params = $baseParams;
             unset($params['multi_store']);
@@ -523,15 +392,17 @@ class SearchController extends Controller
     }
 
     /**
-     * Build a search URL with budget bounds removed (and any natural-language budget phrase stripped).
+     * Build a search URL with budget bounds removed.
      *
      * @param  array<string, mixed>  $parsed
      */
     private function buildUrlWithoutBudget(
         array $parsed,
+        ?string $department,
         ?string $category,
         ?string $brand,
         ?string $storeSlug,
+        ?string $ptaStatus,
         bool $onlyMultiStore,
         string $sort,
     ): string {
@@ -541,9 +412,11 @@ class SearchController extends Controller
 
         $params = array_filter([
             'q' => $q !== '' ? $q : null,
+            'department' => $department,
             'category' => ($q === '' || ! $parsed['had_category_phrase']) ? $category : null,
             'brand' => $brand,
             'store' => $storeSlug,
+            'pta_status' => $ptaStatus,
             'multi_store' => $onlyMultiStore ? '1' : null,
             'sort' => $sort !== 'price_asc' ? $sort : null,
         ], fn ($v) => $v !== null && $v !== '');
@@ -568,13 +441,5 @@ class SearchController extends Controller
         $number = (float) $cleaned;
 
         return $number > 0 ? $number : null;
-    }
-
-    /**
-     * Escape SQL LIKE wildcard characters.
-     */
-    private function escapeLike(string $value): string
-    {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 }

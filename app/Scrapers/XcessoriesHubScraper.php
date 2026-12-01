@@ -16,6 +16,11 @@ class XcessoriesHubScraper extends BaseStoreScraper
         'headsets' => '/product-category/headphones/',
         'speakers' => '/product-category/mobile-xcessories/bluetooth-speakers-computer-laptop-xcessories/',
         'cables-hubs' => '/product-category/mobile-xcessories/type-c-adapters/',
+        'mobile-accessories' => [
+            '/product-category/mobile-xcessories/power-banks-power-case/',
+            '/product-category/mobile-xcessories/chargers-power-adapters/',
+        ],
+        'laptop-accessories' => '/product-category/laptop-stands/',
     ];
 
     public function getStoreSlug(): string

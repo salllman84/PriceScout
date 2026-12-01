@@ -197,6 +197,10 @@ abstract class BaseStoreScraper implements StoreScraperInterface
         $items = [];
 
         $crawler->filter('.product-card-2')->each(function (Crawler $card) use (&$items, $baseUrl, $currency, $category): void {
+            if ($this->isOutOfStockCard($card)) {
+                return;
+            }
+
             $titleNode = $card->filter('.product-title')->first();
             $priceNode = $card->filter('.product-price')->first();
             $imgNode = $card->filter('img.media-item')->first();
@@ -248,6 +252,10 @@ abstract class BaseStoreScraper implements StoreScraperInterface
             $linkSelector,
             $category,
         ): void {
+            if ($this->isOutOfStockCard($card)) {
+                return;
+            }
+
             $titleNode = $card->filter($titleSelector)->first();
             $linkNode = $card->filter($linkSelector)->first();
 
@@ -268,6 +276,53 @@ abstract class BaseStoreScraper implements StoreScraperInterface
 
             $price = $priceNode->count() ? $this->parsePrice($priceNode->text()) : 0.0;
             $image = $this->extractImageUrl($card->filter('img')->first());
+
+            $items[] = [
+                'raw_title' => $title,
+                'category' => $category,
+                'original_price' => $price,
+                'currency' => $currency,
+                'product_url' => $productUrl,
+                'image_url' => $image ? $this->resolveUrl($image, $baseUrl) : null,
+            ];
+        });
+
+        return $items;
+    }
+
+    /**
+     * Parse product cards from Magento 2 storefronts (e.g. Paklap, Shophive).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function parseMagentoCards(
+        string $html,
+        string $baseUrl,
+        string $currency,
+        ?string $category = null,
+    ): array {
+        $crawler = new Crawler($html);
+        $items = [];
+
+        $crawler->filter('.product-item')->each(function (Crawler $card) use (&$items, $baseUrl, $currency, $category): void {
+            if ($this->isOutOfStockCard($card)) {
+                return;
+            }
+
+            $linkNode = $card->filter('.product-item-link')->first();
+            if (! $linkNode->count()) {
+                return;
+            }
+
+            $title = trim(preg_replace('/\s+/', ' ', $linkNode->text()) ?? '');
+            $productUrl = $this->resolveUrl((string) $linkNode->attr('href'), $baseUrl);
+            if ($title === '' || $productUrl === '') {
+                return;
+            }
+
+            $priceNode = $card->filter('.special-price .price, .price-final_price .price, .price')->first();
+            $price = $priceNode->count() ? $this->parsePrice($priceNode->text()) : 0.0;
+            $image = $this->extractImageUrl($card->filter('img.product-image-photo, img')->first());
 
             $items[] = [
                 'raw_title' => $title,
@@ -317,6 +372,11 @@ abstract class BaseStoreScraper implements StoreScraperInterface
                         $offers = $offers[0];
                     }
 
+                    $availability = (string) ($offers['availability'] ?? '');
+                    if ($availability !== '' && preg_match('/OutOfStock|SoldOut|Discontinued/i', $availability) === 1) {
+                        continue;
+                    }
+
                     $image = $product['image'] ?? null;
                     if (is_array($image)) {
                         $image = $image[0] ?? ($image['url'] ?? null);
@@ -357,17 +417,38 @@ abstract class BaseStoreScraper implements StoreScraperInterface
     }
 
     /**
+     * Detect common out-of-stock classes, badges, or labels inside a product card.
+     */
+    protected function isOutOfStockCard(Crawler $card): bool
+    {
+        $cardClasses = strtolower((string) $card->attr('class'));
+        if (preg_match('/\b(outofstock|out-of-stock|sold-out|oos)\b/', $cardClasses) === 1) {
+            return true;
+        }
+
+        if ($card->filter('.out-of-stock, .sold-out, .stock.unavailable, .stock-out, .oos, .product-status-out-of-stock')->count() > 0) {
+            return true;
+        }
+
+        return preg_match('/\b(out\s+of\s+stock|sold\s+out)\b/i', $card->text()) === 1;
+    }
+
+    /**
      * Extract a real image URL, skipping lazy-loader placeholder SVGs.
      */
-    private function extractImageUrl(Crawler $imgNode): ?string
+    protected function extractImageUrl(Crawler $imgNode): ?string
     {
         if (! $imgNode->count()) {
             return null;
         }
 
-        foreach (['data-src', 'data-lazy-src', 'src'] as $attr) {
+        foreach (['data-src', 'data-lazy-src', 'data-original', 'src'] as $attr) {
             $candidate = trim((string) $imgNode->attr($attr));
-            if ($candidate !== '' && ! str_contains($candidate, 'lazy.svg') && ! str_starts_with($candidate, 'data:')) {
+            if (
+                $candidate !== ''
+                && ! str_contains($candidate, 'lazy.svg')
+                && ! str_starts_with($candidate, 'data:')
+            ) {
                 return $candidate;
             }
         }
@@ -376,12 +457,12 @@ abstract class BaseStoreScraper implements StoreScraperInterface
     }
 
     /**
-     * Insert a polite 0.7–1.1 second delay between consecutive HTTP requests.
+     * Insert a polite 0.35–0.60 second delay between consecutive HTTP requests.
      */
     private function applyPoliteDelay(): void
     {
         if ($this->hasMadeRequest) {
-            usleep(random_int(700000, 1100000));
+            usleep(random_int(350000, 600000));
         }
 
         $this->hasMadeRequest = true;

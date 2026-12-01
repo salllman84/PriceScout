@@ -3,7 +3,7 @@
 namespace App\Scrapers;
 
 /**
- * Scraper for JunaidTech (https://junaidtech.pk) across computer accessory categories.
+ * Scraper for JunaidTech (https://junaidtech.pk) across components, monitors, and accessories.
  */
 class JunaidTechScraper extends BaseStoreScraper
 {
@@ -11,6 +11,16 @@ class JunaidTechScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/processors-cpu',
+        'gpus' => '/graphics-cards-gpu',
+        'ram' => '/ram-memory',
+        'ssds' => '/solid-state-drives-ssd',
+        'motherboards' => '/motherboards',
+        'psus' => '/power-supplies-psu',
+        'cases' => '/pc-casings',
+        'coolers' => '/cooling-solutions',
+        'monitors' => '/monitors-led-tv',
+        'laptop-accessories' => '/laptops-accessories',
         'keyboards' => ['/keyboards', '/keyboard-mouse-combos'],
         'mice' => '/mouse',
         'headsets' => '/headsets-headphones',
@@ -33,7 +43,7 @@ class JunaidTechScraper extends BaseStoreScraper
             self::CATEGORY_PATHS,
             fn (string $path, int $page): string => self::BASE_URL.$path.($page > 1 ? "?page={$page}" : ''),
             fn (string $html, string $category): array => $this->parseWebxProductCards($html, self::BASE_URL, 'PKR', $category),
-            maxPages: 5,
+            maxPages: 3,
         );
     }
 }

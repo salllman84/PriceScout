@@ -20,13 +20,22 @@ class StoreListing extends Model
         'product_id',
         'raw_title',
         'category',
+        'department',
+        'variant_key',
+        'pta_status',
         'original_price',
         'currency',
         'normalized_price_pkr',
         'product_url',
         'image_url',
         'is_active',
+        'outbound_clicks',
         'last_scraped_at',
+    ];
+
+    protected $attributes = [
+        'is_active' => true,
+        'outbound_clicks' => 0,
     ];
 
     /**
@@ -40,6 +49,7 @@ class StoreListing extends Model
             'original_price' => 'decimal:2',
             'normalized_price_pkr' => 'decimal:2',
             'is_active' => 'boolean',
+            'outbound_clicks' => 'integer',
             'last_scraped_at' => 'datetime',
         ];
     }

@@ -1,0 +1,236 @@
+@extends('layouts.app')
+
+@section('title', $product->displayTitle().' — Compare Prices | PriceScout')
+
+@push('head')
+<script type="application/ld+json">{!! $schemaJsonLd !!}</script>
+@endpush
+
+@section('content')
+@php
+    $displayTitle = $product->displayTitle();
+    $ptaLabel = $product->ptaLabel();
+@endphp
+
+<div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-8">
+    {{-- Breadcrumb --}}
+    <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500" aria-label="Breadcrumb">
+        <a href="{{ route('home') }}" class="hover:text-indigo-600 transition">Home</a>
+
+        @if ($departmentSlug && $departmentLabel)
+            <span aria-hidden="true">/</span>
+            <a href="{{ route('department.show', ['department' => $departmentSlug]) }}" class="hover:text-indigo-600 transition">
+                {{ $departmentLabel }}
+            </a>
+        @endif
+
+        @if ($product->category && $categoryLabel && $product->category !== $departmentSlug)
+            <span aria-hidden="true">/</span>
+            <a
+                href="{{ $departmentSlug ? route('department.show', ['department' => $departmentSlug, 'category' => $product->category]) : route('search', ['category' => $product->category]) }}"
+                class="hover:text-indigo-600 transition"
+            >
+                {{ $categoryLabel }}
+            </a>
+        @endif
+
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-slate-900 truncate max-w-xs sm:max-w-md">{{ $displayTitle }}</span>
+    </nav>
+
+    {{-- Product Hero Overview --}}
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-8">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
+            <div class="md:col-span-4 h-60 sm:h-72 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center p-4 overflow-hidden">
+                @if ($imageUrl)
+                    <img
+                        src="{{ $imageUrl }}"
+                        alt="{{ $displayTitle }}"
+                        class="max-h-full max-w-full object-contain"
+                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                    >
+                @endif
+                <div class="{{ $imageUrl ? 'hidden' : '' }} text-slate-300" aria-hidden="true">
+                    <x-category-icon :category="$product->category" class="w-16 h-16" />
+                </div>
+            </div>
+
+            <div class="md:col-span-8 space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($product->brand)
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800">
+                            {{ $product->brand }}
+                        </span>
+                    @endif
+
+                    @if ($product->model_number)
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700">
+                            Model: {{ $product->model_number }}
+                        </span>
+                    @endif
+
+                    @if ($product->variant_key)
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+                            {{ $product->variant_key }}
+                        </span>
+                    @endif
+
+                    @if ($ptaLabel)
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold {{ $product->ptaBadgeClasses() }}">
+                            {{ $ptaLabel }}
+                        </span>
+                    @endif
+
+                    <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold {{ $storeCount >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700' }}">
+                        Available at {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
+                    </span>
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight break-words">
+                    {{ $displayTitle }}
+                </h1>
+
+                @if ($cheapest)
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
+                        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-3.5">
+                            <div class="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                                Lowest Price
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-bold text-emerald-800 tabular-nums mt-0.5">
+                                {{ $cheapest->formattedNormalizedPricePkr() }}
+                            </div>
+                            <div class="text-xs text-emerald-700 mt-0.5">
+                                at <span class="font-semibold">{{ $cheapest->store->name }}</span>
+                                @if ($cheapest->currency !== 'PKR')
+                                    ({{ $cheapest->formattedOriginalPrice() }} {{ $cheapest->currency }})
+                                @endif
+                            </div>
+                        </div>
+
+                        @if ($storeCount >= 2 && $savings > 0)
+                            <div class="rounded-2xl bg-indigo-50 border border-indigo-200 px-5 py-3.5">
+                                <div class="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                                    Potential Savings
+                                </div>
+                                <div class="text-xl sm:text-2xl font-bold text-indigo-900 tabular-nums mt-0.5">
+                                    Save Rs. {{ number_format($savings, 0) }}
+                                </div>
+                                <div class="text-xs text-indigo-700 mt-0.5">
+                                    {{ $savingsPercent }}% cheaper than highest listing (Rs. {{ number_format($maxPrice, 0) }})
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
+
+    {{-- Store-by-Store Price Comparison Table --}}
+    <section aria-labelledby="offers-heading" class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 sm:px-8 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 id="offers-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+                    Compare Store Prices
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Sorted lowest to highest in PKR. Click Visit Store / Buy to open the seller's page directly.
+                </p>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 tabular-nums">
+                {{ $listings->count() }} {{ \Illuminate\Support\Str::plural('offer', $listings->count()) }}
+            </span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+            @foreach ($listings as $listing)
+                @php
+                    $isLowest = (bool) ($listing->lowest_price ?? false);
+                @endphp
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 sm:px-8 py-4 {{ $isLowest ? 'bg-emerald-50/60' : 'bg-white hover:bg-slate-50/70' }} transition">
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-base font-bold text-slate-900">
+                                {{ $listing->store->name }}
+                            </span>
+
+                            @if ($listing->currency !== 'PKR')
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">
+                                    {{ $listing->currency }} → PKR
+                                </span>
+                            @endif
+
+                            @if ($isLowest)
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    Lowest Price
+                                </span>
+                            @endif
+
+                            @if ($listing->last_scraped_at)
+                                <span class="text-xs text-slate-400">
+                                    Updated {{ $listing->last_scraped_at->diffForHumans() }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-600 break-words">
+                            {{ $listing->raw_title }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between md:justify-end gap-5 shrink-0">
+                        <div class="text-left md:text-right">
+                            <div class="text-lg sm:text-xl font-bold tabular-nums {{ $isLowest ? 'text-emerald-700' : 'text-slate-900' }}">
+                                {{ $listing->formattedNormalizedPricePkr() }}
+                            </div>
+
+                            @if ($listing->currency !== 'PKR')
+                                <div class="text-xs text-slate-500 tabular-nums">
+                                    {{ $listing->formattedOriginalPrice() }} {{ $listing->currency }}
+                                </div>
+                            @endif
+                        </div>
+
+                        <a
+                            href="{{ route('out', $listing) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold transition shrink-0 {{ $isLowest ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white' }}"
+                        >
+                            <span>Visit Store / Buy</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-4.5-6H21m0 0v7.5m0-7.5L10.5 14.5" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </section>
+
+    {{-- Related Products --}}
+    @if ($relatedProducts->isNotEmpty())
+        <section aria-labelledby="related-heading">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="related-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+                    Related {{ $categoryLabel ?? $departmentLabel ?? 'Products' }}
+                </h2>
+                @if ($departmentSlug)
+                    <a
+                        href="{{ $product->category ? route('department.show', ['department' => $departmentSlug, 'category' => $product->category]) : route('department.show', ['department' => $departmentSlug]) }}"
+                        class="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                        Browse all →
+                    </a>
+                @endif
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach ($relatedProducts as $deal)
+                    <x-showcase-card :deal="$deal" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+</div>
+@endsection

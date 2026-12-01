@@ -23,14 +23,22 @@ class SearchControllerTest extends TestCase
         $response->assertSee('Price', false);
         $response->assertSee('Search products or budgets', false);
         $response->assertSee('headset under 5000');
-        $response->assertSee('Razer DeathAdder');
-        $response->assertSee('Browse by Category');
+        $response->assertSee('RTX 4060');
+        $response->assertSee('iPhone 16');
+        $response->assertSee('MacBook Air');
+        $response->assertDontSee('Browse by Category');
+        $response->assertSee('PC Components');
+        $response->assertSee('Laptops');
+        $response->assertSee('Mobile Phones');
+        $response->assertSee('Tablets');
+        $response->assertSee('Accessories');
         $response->assertSee('Shop by Budget');
         $response->assertSee('Headsets under Rs. 5,000');
         $response->assertSee('Czone');
-        $response->assertSee('TechArc');
-        $response->assertSee('EezePC');
-        $response->assertSee('XcessoriesHub');
+        $response->assertSee('PriceOye');
+        $response->assertSee('Mega.pk');
+        $response->assertSee('Paklap');
+        $response->assertSee('Shophive');
         $response->assertSee('Overclockers UK');
         $response->assertDontSee('Login');
         $response->assertDontSee('Sign up');
@@ -202,7 +210,7 @@ class SearchControllerTest extends TestCase
         // Whitespace-only query renders empty prompt cleanly.
         $whitespace = $this->get('/search?q='.urlencode('   '));
         $whitespace->assertStatus(200);
-        $whitespace->assertSee('What accessory are you looking for?');
+        $whitespace->assertSee('What tech product are you looking for?');
 
         // SQL wildcards (%, _) must be escaped so "%" does not match all products.
         $wildcard = $this->get('/search?q='.urlencode('%_%\\'));
@@ -420,10 +428,11 @@ class SearchControllerTest extends TestCase
 
         $response = $this->get('/');
         $response->assertStatus(200);
-        $response->assertSee('Top Multi-Store Comparisons');
+        $response->assertSee('View all Accessories');
         $response->assertSee('3 stores');
         $response->assertSee('Save Rs. 1,019');
         $response->assertSee('Lowest at TechArc');
+        $response->assertSee(route('product.show', $deal->fresh()->slug), false);
     }
 
     public function test_no_results_with_budget_shows_recovery_action_and_404_page_renders(): void

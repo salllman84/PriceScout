@@ -93,10 +93,14 @@ erDiagram
 
     products {
         bigint id PK
+        varchar slug UK "unique SEO-friendly URL slug"
         varchar normalized_title
         varchar brand
         varchar model_number
-        varchar category "keyboards, mice, headsets, etc."
+        varchar variant_key "nullable (8GB-256GB, 16GB, 750W, 1TB, etc.)"
+        varchar pta_status "nullable (pta_approved, non_pta, jv)"
+        varchar category "cpus, gpus, laptops, mobiles, keyboards, etc."
+        varchar department "pc-components, laptops, mobiles, tablets, accessories"
         varchar image_url
         timestamps created_at
         timestamps updated_at
@@ -107,13 +111,17 @@ erDiagram
         bigint store_id FK
         bigint product_id FK "nullable until matched"
         varchar raw_title
-        varchar category "keyboards, mice, headsets, etc."
+        varchar category "cpus, gpus, laptops, mobiles, keyboards, etc."
+        varchar department "pc-components, laptops, mobiles, tablets, accessories"
+        varchar variant_key "nullable variant signature"
+        varchar pta_status "nullable (pta_approved, non_pta, jv)"
         decimal original_price "10,2 — price in store's native currency"
         char currency "PKR, GBP, etc."
         decimal normalized_price_pkr "12,2 — normalized to PKR for sorting"
         varchar product_url
         varchar image_url
         boolean is_active
+        int outbound_clicks "default 0 — tracked via /out/{listing}"
         timestamp last_scraped_at
         timestamps created_at
         timestamps updated_at
@@ -151,10 +159,14 @@ erDiagram
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | BIGINT UNSIGNED, PK, AUTO_INCREMENT | |
+| `slug` | VARCHAR(255), UNIQUE, NULLABLE | Unique SEO-friendly URL identifier |
 | `normalized_title` | VARCHAR(500) | Cleaned, lowercase canonical title |
 | `brand` | VARCHAR(255), INDEX | Extracted brand name |
 | `model_number` | VARCHAR(255), INDEX | Extracted model identifier |
-| `category` | VARCHAR(50), NULLABLE, INDEX | Canonical accessory category (`keyboards`, `mice`, `headsets`, etc.) |
+| `variant_key` | VARCHAR(100), NULLABLE, INDEX | Variant signature (`8GB-256GB`, `8GB`, `750W`, `1TB`, etc.) |
+| `pta_status` | VARCHAR(30), NULLABLE, INDEX | Mobile PTA tier (`pta_approved`, `non_pta`, `jv`, or `null`) |
+| `category` | VARCHAR(50), NULLABLE, INDEX | Leaf category across 23 canonical items |
+| `department` | VARCHAR(50), NULLABLE, INDEX | Top-level department (`pc-components`, `laptops`, `mobiles`, `tablets`, `accessories`) |
 | `image_url` | VARCHAR(1000), NULLABLE | Display image for the grouped product |
 | `created_at` | TIMESTAMP | |
 | `updated_at` | TIMESTAMP | |
@@ -166,13 +178,17 @@ erDiagram
 | `store_id` | BIGINT UNSIGNED, FK → stores.id | |
 | `product_id` | BIGINT UNSIGNED, FK → products.id, NULLABLE | NULL until the matching engine groups it |
 | `raw_title` | VARCHAR(500) | Original title as scraped from the store |
-| `category` | VARCHAR(50), NULLABLE, INDEX | Canonical accessory category scraped from store |
+| `category` | VARCHAR(50), NULLABLE, INDEX | Canonical leaf category scraped from store |
+| `department` | VARCHAR(50), NULLABLE, INDEX | Derived department from `config/categories.php` |
+| `variant_key` | VARCHAR(100), NULLABLE | Extracted variant signature for this listing |
+| `pta_status` | VARCHAR(30), NULLABLE | Extracted PTA status (`pta_approved`, `non_pta`, `jv`, or `null`) |
 | `original_price` | DECIMAL(10,2) | Price in the store's native currency |
 | `currency` | CHAR(3) | ISO 4217 currency code (redundant with store for query convenience) |
 | `normalized_price_pkr` | DECIMAL(12,2) | Normalized price in PKR for cross-currency sorting |
 | `product_url` | VARCHAR(1000) | Direct link to the product on the store |
 | `image_url` | VARCHAR(1000), NULLABLE | Product image from this store |
 | `is_active` | BOOLEAN, DEFAULT true | False if the listing was not found in the latest scrape |
+| `outbound_clicks` | INT UNSIGNED, DEFAULT 0 | Total outbound merchant clicks routed through `/out/{listing}` |
 | `last_scraped_at` | TIMESTAMP | When this listing was last confirmed/updated |
 | `created_at` | TIMESTAMP | |
 | `updated_at` | TIMESTAMP | |
@@ -269,35 +285,53 @@ price_pkr = original_price × exchange_rate[currency_code]
 
 | Store | Strategy | Data Source |
 |-------|----------|-------------|
-| **Czone** | Parse raw HTML | Product name, price (`Rs. X,XXX`), image, URL from server-rendered HTML |
-| **ZAH Computers** | Parse raw HTML + JSON-LD | Prices and product names from both HTML and structured data |
-| **JunaidTech** | Parse raw HTML + JSON-LD | Prices (`Rs. X,XXX`) and product names from HTML + structured data |
-| **RB Tech & Games** | Parse WooCommerce HTML | `.product-small.box` cards with titles, `<bdi>` PKR prices, and images |
-| **Overclockers UK** | Parse JSON-LD structured data | Rich JSON-LD with name, price, image, URL, and `priceCurrency: GBP` |
-| **TechArc** | Parse WoodMart HTML | `.wd-product` cards with titles, `<bdi>` PKR prices, and lazy-loaded images |
-| **EezePC** | Parse WoodMart HTML | `.wd-product` cards (up to 40/page) across all computer peripheral categories |
-| **XcessoriesHub** | Parse WooCommerce HTML | `li.product` cards across keyboards, mice, headsets, speakers, and adapters |
+| **Czone** | Parse WebX HTML | `.product-card-2` cards across components, laptops, monitors, and peripherals |
+| **ZAH Computers** | Parse JSON-LD `ItemList` | Structured data across components, laptops, monitors, and peripherals |
+| **JunaidTech** | Parse WebX HTML | `.product-card-2` cards across components, monitors, laptop accessories, and peripherals |
+| **RB Tech & Games** | Parse WooCommerce HTML | `.product-small.box` cards across components, laptops, monitors, and peripherals |
+| **Overclockers UK** | Parse JSON-LD structured data | Rich JSON-LD with `priceCurrency: GBP` across components, laptops, monitors, and peripherals |
+| **TechArc** | Parse WoodMart HTML | `.wd-product` cards across components, monitors, and peripherals |
+| **EezePC** | Parse WoodMart HTML | `.wd-product` cards across components, laptops, tablets, mobile accessories, and peripherals |
+| **XcessoriesHub** | Parse WooCommerce HTML | `li.product` cards across peripherals, mobile accessories, and laptop stands |
+| **PriceOye** | Parse SSR HTML | `.productBox` cards across mobiles, tablets, laptops, audio, and mobile accessories |
+| **Mega.pk** | Parse SSR HTML | `.lap_thu_box` cards across mobiles, tablets, laptops, monitors, components, and accessories |
+| **Paklap** | Parse Magento 2 HTML | `.product-item` cards across laptops, tablets, GPUs, motherboards, SSDs, RAM, and accessories |
+| **Shophive** | Parse Magento 2 HTML | `.product-item` cards across iPhones, mobiles, tablets, MacBooks, laptops, and accessories |
 
-### 5.4 Class Structure (Planned)
+### 5.4 Class Structure (Implemented)
 
 ```
 app/
 ├── Contracts/
 │   └── StoreScraperInterface.php     # Interface: getStoreSlug(), scrape()
+├── Http/
+│   └── Controllers/
+│       ├── DepartmentController.php  # GET /department/{department} landing & filters
+│       ├── OutboundClickController.php # GET /out/{listing} click tracking & 302 redirect
+│       ├── ProductController.php     # GET /product/{slug} SEO comparison page & JSON-LD
+│       ├── SearchController.php      # GET / & GET /search multi-filter comparison UI
+│       └── SearchSuggestController.php # GET /api/suggest?q=... live autocomplete JSON
 ├── Scrapers/
-│   ├── BaseStoreScraper.php          # Abstract class: Guzzle HTTP, delay, pagination, JSON-LD & WooCommerce helpers
-│   ├── CzoneScraper.php              # HTML parsing with DomCrawler
+│   ├── BaseStoreScraper.php          # Abstract class: Guzzle HTTP, polite delay, out-of-stock filter, WebX/Woo/Magento/JSON-LD helpers
+│   ├── CzoneScraper.php              # WebX HTML parsing
 │   ├── ZahComputersScraper.php       # JSON-LD ItemList parsing
-│   ├── JunaidTechScraper.php         # HTML parsing with DomCrawler
-│   ├── RbTechScraper.php             # WooCommerce card HTML parsing
+│   ├── JunaidTechScraper.php         # WebX HTML parsing
+│   ├── RbTechScraper.php             # Flatsome WooCommerce parsing
 │   ├── OverclockersUkScraper.php     # JSON-LD ItemList parsing (GBP currency)
-│   ├── TechArcScraper.php            # WoodMart WooCommerce card parsing
-│   ├── EezePcScraper.php             # WoodMart WooCommerce card parsing
-│   └── XcessoriesHubScraper.php      # WooCommerce card HTML parsing
+│   ├── TechArcScraper.php            # WoodMart WooCommerce parsing
+│   ├── EezePcScraper.php             # WoodMart WooCommerce parsing
+│   ├── XcessoriesHubScraper.php      # WooCommerce parsing
+│   ├── PriceOyeScraper.php           # PriceOye SSR parsing
+│   ├── MegaPkScraper.php             # Mega.pk SSR parsing
+│   ├── PaklapScraper.php             # Magento 2 card parsing
+│   └── ShophiveScraper.php           # Magento 2 card parsing
 ├── Services/
-│   ├── ScrapeOrchestrator.php        # Runs all active scrapers, handles fault isolation
-│   ├── ProductMatcherService.php     # Title normalization, brand/model extraction & grouping
-│   └── CurrencyNormalizer.php        # Converts original_price → normalized_price_pkr
+│   ├── CatalogNavigationService.php  # Builds 5-department header & showcase counts
+│   ├── CurrencyNormalizer.php        # Converts original_price → normalized_price_pkr
+│   ├── ProductMatcherService.php     # Brand/model/variant_key/pta_status extraction, unique slug & grouping
+│   ├── ProductSearchService.php      # Shared filtering, showcase, suggestion & offer annotation queries
+│   ├── ScrapeOrchestrator.php        # Runs all active scrapers, handles fault isolation & department sync
+│   └── SearchQueryParser.php         # Natural-language budget & singular/plural category query parsing
 └── Console/
     └── Commands/
         ├── ScrapeStoresCommand.php   # Artisan command: pricescout:scrape

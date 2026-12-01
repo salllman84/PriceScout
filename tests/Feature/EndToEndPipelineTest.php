@@ -7,8 +7,12 @@ use App\Models\ScrapeLog;
 use App\Scrapers\CzoneScraper;
 use App\Scrapers\EezePcScraper;
 use App\Scrapers\JunaidTechScraper;
+use App\Scrapers\MegaPkScraper;
 use App\Scrapers\OverclockersUkScraper;
+use App\Scrapers\PaklapScraper;
+use App\Scrapers\PriceOyeScraper;
 use App\Scrapers\RbTechScraper;
+use App\Scrapers\ShophiveScraper;
 use App\Scrapers\TechArcScraper;
 use App\Scrapers\XcessoriesHubScraper;
 use App\Scrapers\ZahComputersScraper;
@@ -95,6 +99,36 @@ class EndToEndPipelineTest extends TestCase
         $xcessorieshub = $this->createMock(XcessoriesHubScraper::class);
         $xcessorieshub->method('scrape')->willReturn([]);
 
+        $priceoye = $this->createMock(PriceOyeScraper::class);
+        $priceoye->method('scrape')->willReturn([
+            [
+                'raw_title' => 'Apple iPhone 17 Pro 256GB PTA Approved',
+                'category' => 'mobiles',
+                'original_price' => 439999.0,
+                'currency' => 'PKR',
+                'product_url' => 'https://priceoye.pk/iphone-17-pro-256-pta',
+                'image_url' => null,
+            ],
+        ]);
+
+        $megapk = $this->createMock(MegaPkScraper::class);
+        $megapk->method('scrape')->willReturn([]);
+
+        $paklap = $this->createMock(PaklapScraper::class);
+        $paklap->method('scrape')->willReturn([]);
+
+        $shophive = $this->createMock(ShophiveScraper::class);
+        $shophive->method('scrape')->willReturn([
+            [
+                'raw_title' => 'Apple iPhone 17 Pro 256GB PTA Approved Official Warranty',
+                'category' => 'mobiles',
+                'original_price' => 449999.0,
+                'currency' => 'PKR',
+                'product_url' => 'https://www.shophive.com/iphone-17-pro-256-pta',
+                'image_url' => null,
+            ],
+        ]);
+
         $this->app->instance(CzoneScraper::class, $czone);
         $this->app->instance(ZahComputersScraper::class, $zah);
         $this->app->instance(JunaidTechScraper::class, $junaid);
@@ -103,13 +137,17 @@ class EndToEndPipelineTest extends TestCase
         $this->app->instance(TechArcScraper::class, $techarc);
         $this->app->instance(EezePcScraper::class, $eezepc);
         $this->app->instance(XcessoriesHubScraper::class, $xcessorieshub);
+        $this->app->instance(PriceOyeScraper::class, $priceoye);
+        $this->app->instance(MegaPkScraper::class, $megapk);
+        $this->app->instance(PaklapScraper::class, $paklap);
+        $this->app->instance(ShophiveScraper::class, $shophive);
 
-        // Expect exit code 1 because ZAH failed, while other 7 stores + matching succeed.
+        // Expect exit code 1 because ZAH failed, while other 11 stores + matching succeed.
         $this->artisan('pricescout:scrape')->assertExitCode(1);
 
-        $this->assertSame(8, ScrapeLog::count());
+        $this->assertSame(12, ScrapeLog::count());
         $this->assertSame(1, ScrapeLog::where('status', 'failed')->count());
-        $this->assertSame(2, Product::count());
+        $this->assertSame(3, Product::count());
 
         $h111Response = $this->get('/search?q=Logitech+H111');
         $h111Response->assertStatus(200);

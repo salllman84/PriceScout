@@ -2,7 +2,7 @@
 
 ## Project Summary
 
-**PriceScout** is a web-based price comparison search engine for computer accessories sold across 4–6 Pakistani online stores. A visitor types a product name, and the system returns that product's price from every available store—sorted lowest to highest—with a direct **Visit Store / Buy** button for each listing. No sign-up, no login, no clutter. Just search → compare → buy at the cheapest store.
+**PriceScout** is a web-based price comparison search engine for consumer tech and computing products (PC Components, Laptops, Mobile Phones, Tablets, and Accessories) sold across 12 active online stores (11 Pakistani + Overclockers UK). A visitor types a product name, and the system returns that product's price from every available store—sorted lowest to highest—with a direct **Visit Store / Buy** button for each listing. No sign-up, no login, no clutter. Just search → compare → buy at the cheapest store.
 
 **Core Mission:** Give shoppers a single, fast, zero-friction place to compare one product's price across multiple local online stores.
 
@@ -22,7 +22,7 @@ The following features are **permanently OUT OF SCOPE**. Do not implement, scaff
 | 6 | Delivery charges, shipping times, or location-based pricing |
 | 7 | Checkout, cart, or payment processing on PriceScout |
 | 8 | Admin panel or dashboard |
-| 9 | Product categories beyond computer accessories |
+| 9 | Product categories beyond consumer tech & computing (PC components, laptops, mobiles, tablets, accessories) |
 | 10 | Native Android / iOS mobile applications |
 | 11 | Live/real-time exchange rate APIs (rates are manually configured) |
 

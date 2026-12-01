@@ -11,6 +11,22 @@ class EezePcScraper extends BaseStoreScraper
 
     /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
+        'cpus' => '/product-category/pc-and-network-accessories/processors/',
+        'gpus' => '/product-category/pc-and-network-accessories/graphics-cards/',
+        'ram' => '/product-category/pc-and-network-accessories/memory-sticks/',
+        'ssds' => '/product-category/computers-accessories/storage-devices/solid-state-drives-ssds/',
+        'motherboards' => '/product-category/pc-and-network-accessories/motherboards/',
+        'psus' => '/product-category/pc-and-network-accessories/powersupplies/',
+        'cases' => '/product-category/pc-and-network-accessories/casings/',
+        'coolers' => '/product-category/pc-and-network-accessories/cpu-cooler-solution/',
+        'monitors' => '/product-category/computers-accessories/gaming-monitors/',
+        'laptops' => '/product-category/computers-accessories/laptops/',
+        'mobiles' => '/product-category/mobile-phones-tablets/mobile-phones/',
+        'tablets' => '/product-category/mobile-phones-tablets/tablets/',
+        'mobile-accessories' => [
+            '/product-category/mobile-phones-tablets/mobile-accessories/chargers-cables/',
+            '/product-category/mobile-phones-tablets/mobile-accessories/power-bank/',
+        ],
         'keyboards' => '/product-category/computers-accessories/computer-peripherals/keyboards/',
         'mice' => '/product-category/computers-accessories/computer-peripherals/mouse/',
         'headsets' => '/product-category/computers-accessories/computer-peripherals/headsets/',
