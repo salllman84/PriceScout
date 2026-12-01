@@ -83,7 +83,7 @@ class DepartmentController extends Controller
         $stores = Store::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'currency']);
+            ->get(['id', 'name', 'slug', 'currency', 'logo_path']);
 
         $brands = Product::query()
             ->whereNotNull('brand')

@@ -4,6 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'PriceScout — Compare Tech Prices Across 12 Stores')</title>
+    <meta name="robots" content="@yield('meta_robots', 'index, follow')">
+    <meta name="description" content="@yield('meta_description', 'Compare consumer tech prices across 12 Pakistani and international online stores — PC components, laptops, mobile phones, tablets, and accessories sorted lowest first in PKR.')">
+    <link rel="canonical" href="@yield('canonical_url', url()->current())">
+    <meta property="og:site_name" content="PriceScout">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="@yield('title', 'PriceScout — Compare Tech Prices Across 12 Stores')">
+    <meta property="og:description" content="@yield('meta_description', 'Compare consumer tech prices across 12 Pakistani and international online stores — PC components, laptops, mobile phones, tablets, and accessories sorted lowest first in PKR.')">
+    <meta property="og:url" content="@yield('canonical_url', url()->current())">
+    @hasSection('og_image')
+        <meta property="og:image" content="@yield('og_image')">
+    @endif
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

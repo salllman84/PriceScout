@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 7B — Production Header, Department Pages, Autocomplete & SEO Product Pages |
+| **Active Phase** | Phase 8 — Store Logos, Performance Caching, Technical SEO & Referral Analytics |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-01 |
-| **Next Step** | Review Phase 7 in browser at http://localhost:8000 |
+| **Next Step** | Inspect live site at http://localhost:8000 and verify GitHub repository |
 
 ---
 
@@ -172,6 +172,18 @@
 - [x] Implement `/api/suggest?q=...` endpoint (`SearchSuggestController`), vanilla-JS live keyboard autocomplete (`resources/js/app.js`), multi-department `/search` filter upgrades, and updated `errors/404.blade.php`
 - [x] Rebuild Vite/Tailwind bundle (`npm run build`), expand feature tests (`27 passed, 227 assertions`), and verify live HTTP responses across `/`, all 5 departments, `/product/<slug>`, and `/api/suggest`
 - [x] Update `docs/UI_UX.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md`, and `README.md`, and commit Phase 7 changes to Git
+
+---
+
+## Phase 8: Store Logos, Performance Caching, Technical SEO & Referral Analytics
+> _Deliverables: Locally hosted logos across all 12 stores (`<x-store-badge>`), 30-min homepage & nav caching, XML sitemaps + robots.txt + canonical/OG tags, UTM attribution & `pricescout:stats` CLI analytics._
+
+- [x] Push `master` cleanly to `origin` (`https://github.com/salllman84/PriceScout.git`)
+- [x] Add `logo_path` migration on `stores`, download all 12 store logos locally into `public/images/stores/`, update `StoreSeeder`, and build reusable `<x-store-badge />` with monogram fallback across homepage, product cards, and SEO product pages
+- [x] Add 30-minute scalar-array `Cache::remember()` in `CatalogNavigationService` and `SearchController::home()` with automatic invalidation inside `pricescout:match` / `ProductMatcherService` (`0.46s` cold → `~0.03s` warm)
+- [x] Implement dynamic XML sitemaps (`/sitemap.xml`, `/sitemaps/pages.xml`, chunked `/sitemaps/products-{page}.xml`), hardened `public/robots.txt`, and dynamic canonical/meta/OpenGraph/noindex tags across layouts and views
+- [x] Append `utm_source=pricescout&utm_medium=referral` in `OutboundClickController` (preserving existing query params) and add `php artisan pricescout:stats` CLI analytics command
+- [x] Rebuild Vite assets, add `SeoAndCachingTest` (`31 passed, 479 assertions`), verify live HTTP 200 across all sitemaps/pages/logos, update docs, commit, and push to GitHub
 
 ---
 

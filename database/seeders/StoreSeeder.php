@@ -6,7 +6,7 @@ use App\Models\Store;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the 5 approved target stores (4 Pakistani + 1 international).
+ * Seeds the 12 approved target stores (11 Pakistani + Overclockers UK) with local store logo paths.
  */
 class StoreSeeder extends Seeder
 {
@@ -21,6 +21,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'czone',
                 'base_url' => 'https://www.czone.com.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/czone.avif',
                 'is_active' => true,
             ],
             [
@@ -28,6 +29,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'zah-computers',
                 'base_url' => 'https://zahcomputers.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/zah-computers.jpg',
                 'is_active' => true,
             ],
             [
@@ -35,6 +37,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'junaidtech',
                 'base_url' => 'https://junaidtech.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/junaidtech.avif',
                 'is_active' => true,
             ],
             [
@@ -42,6 +45,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'rb-tech-games',
                 'base_url' => 'https://rbtechngames.com',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/rb-tech-games.png',
                 'is_active' => true,
             ],
             [
@@ -49,6 +53,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'overclockers-uk',
                 'base_url' => 'https://www.overclockers.co.uk',
                 'currency' => 'GBP',
+                'logo_path' => 'images/stores/overclockers-uk.png',
                 'is_active' => true,
             ],
             [
@@ -56,6 +61,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'techarc',
                 'base_url' => 'https://techarc.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/techarc.png',
                 'is_active' => true,
             ],
             [
@@ -63,6 +69,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'eezepc',
                 'base_url' => 'https://eezepc.com',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/eezepc.webp',
                 'is_active' => true,
             ],
             [
@@ -70,6 +77,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'xcessorieshub',
                 'base_url' => 'https://xcessorieshub.com',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/xcessorieshub.png',
                 'is_active' => true,
             ],
             [
@@ -77,6 +85,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'priceoye',
                 'base_url' => 'https://priceoye.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/priceoye.png',
                 'is_active' => true,
             ],
             [
@@ -84,6 +93,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'mega-pk',
                 'base_url' => 'https://www.mega.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/mega-pk.png',
                 'is_active' => true,
             ],
             [
@@ -91,6 +101,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'paklap',
                 'base_url' => 'https://www.paklap.pk',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/paklap.png',
                 'is_active' => true,
             ],
             [
@@ -98,6 +109,7 @@ class StoreSeeder extends Seeder
                 'slug' => 'shophive',
                 'base_url' => 'https://www.shophive.com',
                 'currency' => 'PKR',
+                'logo_path' => 'images/stores/shophive.ico',
                 'is_active' => true,
             ],
         ];

@@ -1,6 +1,17 @@
 @extends('layouts.app')
 
+@php
+    $deptCanonicalParams = array_filter([
+        'department' => $departmentSlug,
+        'category' => $activeCategory,
+        'brand' => $activeBrand,
+    ]);
+    $deptMetaDescription = "Compare ".strtolower($departmentLabel)." prices across ".number_format($departmentTotalCount)." products from 12 Pakistani and UK online stores — sorted lowest to highest in PKR.";
+@endphp
+
 @section('title', $departmentLabel.' — Compare Prices Across 12 Stores | PriceScout')
+@section('canonical_url', route('department.show', $deptCanonicalParams))
+@section('meta_description', $deptMetaDescription)
 
 @section('content')
 <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">

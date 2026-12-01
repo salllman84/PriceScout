@@ -51,7 +51,10 @@ docker exec pricescout-app php artisan pricescout:scrape
 docker exec pricescout-app php artisan pricescout:scrape --store=priceoye
 docker exec pricescout-app php artisan pricescout:match
 
-# 4. Run the PHPUnit test suite
+# 4. Inspect CLI catalog & outbound referral click stats
+docker exec -e HOME=/tmp pricescout-app php artisan pricescout:stats
+
+# 5. Run the PHPUnit test suite
 docker exec -e HOME=/tmp pricescout-app php artisan test
 ```
 
@@ -96,7 +99,9 @@ docker exec pricescout-app php artisan schedule:list
 | `/product/{slug}` | Canonical SEO product comparison page with savings banner, `"Updated X ago"` freshness, related items & JSON-LD `AggregateOffer` |
 | `/search?q=headset+under+5000` | Smart natural-language search across departments, budgets, brands, PTA tiers & stores |
 | `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
-| `/out/{listing}` | Outbound click tracker (`store_listings.outbound_clicks`) + 302 redirect to merchant URL |
+| `/out/{listing}` | Outbound click tracker (`store_listings.outbound_clicks`) + `utm_source=pricescout` 302 redirect to merchant URL |
+| `/sitemap.xml` | Dynamic XML sitemap index referencing static pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
+| `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/` and disallowing `/out/`, `/api/` |
 
 ---
 

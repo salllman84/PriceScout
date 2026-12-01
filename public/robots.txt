@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /department/
+Allow: /product/
+Disallow: /out/
+Disallow: /api/
+
+Sitemap: /sitemap.xml

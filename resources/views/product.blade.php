@@ -1,17 +1,24 @@
 @extends('layouts.app')
 
-@section('title', $product->displayTitle().' — Compare Prices | PriceScout')
+@php
+    $displayTitle = $product->displayTitle();
+    $ptaLabel = $product->ptaLabel();
+    $productMetaDesc = "Compare {$displayTitle}".($product->variant_key ? " ({$product->variant_key})" : '')." prices across {$storeCount} ".($storeCount === 1 ? 'store' : 'stores')." starting from ".($cheapest ? $cheapest->formattedNormalizedPricePkr() : 'best available PKR price').".";
+@endphp
+
+@section('title', $displayTitle.' — Compare Prices | PriceScout')
+@section('canonical_url', route('product.show', $product->slug))
+@section('meta_description', $productMetaDesc)
+@section('og_type', 'product')
+@if ($imageUrl)
+    @section('og_image', $imageUrl)
+@endif
 
 @push('head')
 <script type="application/ld+json">{!! $schemaJsonLd !!}</script>
 @endpush
 
 @section('content')
-@php
-    $displayTitle = $product->displayTitle();
-    $ptaLabel = $product->ptaLabel();
-@endphp
-
 <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-8">
     {{-- Breadcrumb --}}
     <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500" aria-label="Breadcrumb">
@@ -150,9 +157,7 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 sm:px-8 py-4 {{ $isLowest ? 'bg-emerald-50/60' : 'bg-white hover:bg-slate-50/70' }} transition">
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-base font-bold text-slate-900">
-                                {{ $listing->store->name }}
-                            </span>
+                            <x-store-badge :store="$listing->store" size="md" name-class="text-base font-bold text-slate-900" />
 
                             @if ($listing->currency !== 'PKR')
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">

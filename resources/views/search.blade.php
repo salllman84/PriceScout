@@ -1,6 +1,9 @@
 @extends('layouts.app')
 
 @section('title', ($query !== '' ? $query.' — ' : '').'Compare Prices | PriceScout')
+@section('meta_robots', 'noindex, follow')
+@section('canonical_url', route('search'))
+@section('meta_description', 'Search and compare consumer tech prices across 12 Pakistani and international online stores with instant PKR budget filtering.')
 
 @section('content')
 <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">

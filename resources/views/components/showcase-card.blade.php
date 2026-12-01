@@ -1,9 +1,12 @@
 @props(['deal'])
 
 @php
-    $product = $deal['product'];
-    $title = $product->displayTitle();
-    $ptaLabel = $product->ptaLabel();
+    $product = $deal['product'] ?? null;
+    $title = $deal['title'] ?? ($product ? $product->displayTitle() : '');
+    $category = $deal['category'] ?? $product?->category;
+    $variantKey = $deal['variant_key'] ?? $product?->variant_key;
+    $ptaLabel = $deal['pta_label'] ?? $product?->ptaLabel();
+    $ptaClasses = $deal['pta_classes'] ?? ($product ? $product->ptaBadgeClasses() : 'bg-slate-100 text-slate-700');
     $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
 @endphp
 
@@ -22,7 +25,7 @@
             >
         @endif
         <div class="{{ $deal['image_url'] ? 'hidden' : '' }} text-slate-300" aria-hidden="true">
-            <x-category-icon :category="$product->category" class="w-10 h-10" />
+            <x-category-icon :category="$category" class="w-10 h-10" />
         </div>
 
         <span class="absolute top-2.5 left-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $deal['store_count'] >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white' }}">
@@ -42,15 +45,15 @@
                 {{ $title }}
             </h3>
 
-            @if ($product->variant_key || $ptaLabel)
+            @if ($variantKey || $ptaLabel)
                 <div class="mt-2 flex flex-wrap items-center gap-1">
-                    @if ($product->variant_key)
+                    @if ($variantKey)
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
-                            {{ $product->variant_key }}
+                            {{ $variantKey }}
                         </span>
                     @endif
                     @if ($ptaLabel)
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold {{ $product->ptaBadgeClasses() }}">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold {{ $ptaClasses }}">
                             {{ $ptaLabel }}
                         </span>
                     @endif

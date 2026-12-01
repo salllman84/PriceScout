@@ -499,6 +499,8 @@ class ProductMatcherService
             ->filter(fn (Product $p): bool => $p->listings->pluck('store_id')->unique()->count() >= 2)
             ->count();
 
+        CatalogNavigationService::clearCache();
+
         return [
             'processed' => $listings->count(),
             'matched_by_model' => $matchedByModel,

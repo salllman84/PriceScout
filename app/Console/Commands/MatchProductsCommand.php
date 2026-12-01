@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CatalogNavigationService;
 use App\Services\ProductMatcherService;
 use Illuminate\Console\Command;
 
@@ -32,6 +33,7 @@ class MatchProductsCommand extends Command
     {
         $onlyUnmatched = (bool) $this->option('unmatched');
         $summary = $matcher->matchAll($onlyUnmatched);
+        CatalogNavigationService::clearCache();
 
         $this->info("Processed listings: {$summary['processed']}");
         $this->info("Grouped by brand + model: {$summary['matched_by_model']}");

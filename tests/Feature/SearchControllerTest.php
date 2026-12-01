@@ -329,8 +329,9 @@ class SearchControllerTest extends TestCase
         $response->assertStatus(200);
         $html = $response->getContent();
 
-        // No <img> tag rendered when image_url is null; SVG fallback container is visible.
-        $this->assertStringNotContainsString('<img', $html);
+        // No product thumbnail <img> tag rendered when image_url is null; SVG fallback container is visible, while store logos render.
+        $this->assertStringNotContainsString('alt="A4Tech OP-750S', $html);
+        $this->assertStringContainsString('images/stores/czone.avif', $html);
         // Both tied Rs. 1,000 offers receive the Lowest Price badge.
         $this->assertSame(2, substr_count($html, 'Lowest Price'));
     }

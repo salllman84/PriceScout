@@ -10,6 +10,7 @@ use App\Services\SearchQueryParser;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Handles the production multi-department home page and smart natural-language search.
@@ -42,64 +43,100 @@ class SearchController extends Controller
      */
     public function home(): View
     {
-        $stores = Store::query()
-            ->where('is_active', true)
-            ->orderBy('id')
-            ->get(['id', 'name', 'slug', 'currency']);
+        $payload = Cache::remember(
+            CatalogNavigationService::CACHE_KEY_HOME,
+            now()->addMinutes(CatalogNavigationService::CACHE_TTL_MINUTES),
+            function (): array {
+                $stores = Store::query()
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->get(['id', 'name', 'slug', 'currency', 'logo_path'])
+                    ->map(fn (Store $store): array => [
+                        'name' => $store->name,
+                        'slug' => $store->slug,
+                        'currency' => $store->currency,
+                        'logo_url' => $store->logoUrl(),
+                        'monogram' => $store->monogram(),
+                        'monogram_classes' => $store->monogramColorClasses(),
+                    ])
+                    ->all();
 
-        $listingsCount = $this->searchService->countListings();
-        $productsCount = $this->searchService->countProducts();
-        $multiStoreCount = $this->searchService->countMultiStoreProducts();
+                $listingsCount = $this->searchService->countListings();
+                $productsCount = $this->searchService->countProducts();
+                $multiStoreCount = $this->searchService->countMultiStoreProducts();
 
-        $budgetPresets = [
-            [
-                'label' => 'Mobiles under Rs. 50,000',
-                'sub' => 'Budget & mid-range phones',
-                'url' => route('department.show', ['department' => 'mobiles', 'max_price' => 50000]),
-            ],
-            [
-                'label' => 'Laptops under Rs. 150,000',
-                'sub' => 'Work, study & everyday',
-                'url' => route('department.show', ['department' => 'laptops', 'max_price' => 150000]),
-            ],
-            [
-                'label' => 'GPUs under Rs. 100,000',
-                'sub' => 'RTX & Radeon cards',
-                'url' => route('department.show', ['department' => 'pc-components', 'category' => 'gpus', 'max_price' => 100000]),
-            ],
-            [
-                'label' => 'Headsets under Rs. 5,000',
-                'sub' => 'Gaming & office audio',
-                'url' => route('department.show', ['department' => 'accessories', 'category' => 'headsets', 'max_price' => 5000]),
-            ],
-            [
-                'label' => 'Mice under Rs. 3,000',
-                'sub' => 'Wired & wireless picks',
-                'url' => route('department.show', ['department' => 'accessories', 'category' => 'mice', 'max_price' => 3000]),
-            ],
-        ];
+                $budgetPresets = [
+                    [
+                        'label' => 'Mobiles under Rs. 50,000',
+                        'sub' => 'Budget & mid-range phones',
+                        'url' => route('department.show', ['department' => 'mobiles', 'max_price' => 50000]),
+                    ],
+                    [
+                        'label' => 'Laptops under Rs. 150,000',
+                        'sub' => 'Work, study & everyday',
+                        'url' => route('department.show', ['department' => 'laptops', 'max_price' => 150000]),
+                    ],
+                    [
+                        'label' => 'GPUs under Rs. 100,000',
+                        'sub' => 'RTX & Radeon cards',
+                        'url' => route('department.show', ['department' => 'pc-components', 'category' => 'gpus', 'max_price' => 100000]),
+                    ],
+                    [
+                        'label' => 'Headsets under Rs. 5,000',
+                        'sub' => 'Gaming & office audio',
+                        'url' => route('department.show', ['department' => 'accessories', 'category' => 'headsets', 'max_price' => 5000]),
+                    ],
+                    [
+                        'label' => 'Mice under Rs. 3,000',
+                        'sub' => 'Wired & wireless picks',
+                        'url' => route('department.show', ['department' => 'accessories', 'category' => 'mice', 'max_price' => 3000]),
+                    ],
+                ];
 
-        $departments = collect($this->navigationService->getDepartmentMenuData())
-            ->map(function (array $dept): array {
-                $dept['products'] = $this->searchService->fetchDepartmentShowcase($dept['slug'], 8);
+                $departments = collect($this->navigationService->getDepartmentMenuData())
+                    ->map(function (array $dept): array {
+                        $dept['products'] = $this->searchService->fetchDepartmentShowcase($dept['slug'], 8)
+                            ->map(function (array $deal): array {
+                                /** @var Product $product */
+                                $product = $deal['product'];
 
-                return $dept;
-            })
-            ->all();
+                                return [
+                                    'title' => $product->displayTitle(),
+                                    'category' => $product->category,
+                                    'variant_key' => $product->variant_key,
+                                    'pta_label' => $product->ptaLabel(),
+                                    'pta_classes' => $product->ptaBadgeClasses(),
+                                    'store_count' => $deal['store_count'],
+                                    'min_pkr' => $deal['min_pkr'],
+                                    'savings_pkr' => $deal['savings_pkr'],
+                                    'cheapest_store' => $deal['cheapest_store'],
+                                    'image_url' => $deal['image_url'],
+                                    'url' => $deal['url'],
+                                ];
+                            })
+                            ->all();
 
-        return view('home', [
-            'stores' => $stores,
-            'quickSearches' => self::QUICK_SEARCHES,
-            'hasPriceData' => $listingsCount > 0,
-            'stats' => [
-                'listings' => $listingsCount,
-                'products' => $productsCount,
-                'stores' => $stores->count(),
-                'multi_store' => $multiStoreCount,
-            ],
-            'budgetPresets' => $budgetPresets,
-            'departments' => $departments,
-        ]);
+                        return $dept;
+                    })
+                    ->all();
+
+                return [
+                    'stores' => $stores,
+                    'quickSearches' => self::QUICK_SEARCHES,
+                    'hasPriceData' => $listingsCount > 0,
+                    'stats' => [
+                        'listings' => $listingsCount,
+                        'products' => $productsCount,
+                        'stores' => count($stores),
+                        'multi_store' => $multiStoreCount,
+                    ],
+                    'budgetPresets' => $budgetPresets,
+                    'departments' => $departments,
+                ];
+            }
+        );
+
+        return view('home', $payload);
     }
 
     /**
@@ -154,7 +191,7 @@ class SearchController extends Controller
         $stores = Store::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'currency']);
+            ->get(['id', 'name', 'slug', 'currency', 'logo_path']);
 
         $brands = Product::query()
             ->whereNotNull('brand')

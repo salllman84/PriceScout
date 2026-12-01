@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
 @section('title', 'PriceScout — Compare Tech Prices Across 12 Stores')
+@section('canonical_url', route('home'))
+@section('meta_description', 'Compare consumer tech prices across '.number_format($stats['products']).' products from '.$stats['stores'].' Pakistani and UK stores — PC parts, laptops, mobiles, tablets & accessories sorted lowest first in PKR.')
 
 @section('content')
 <div class="flex-1 flex flex-col">
@@ -146,7 +148,7 @@
                     </a>
                 </div>
 
-                @if ($dept['products']->isNotEmpty())
+                @if (! empty($dept['products']))
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         @foreach ($dept['products'] as $deal)
                             <x-showcase-card :deal="$deal" />
@@ -161,21 +163,18 @@
         @endforeach
 
         {{-- 12 Active Stores Strip --}}
-        @if ($stores->isNotEmpty())
+        @if (! empty($stores))
             <section class="pt-6 border-t border-slate-200/80 text-center" aria-label="Supported stores">
                 <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-3">
-                    Comparing prices across {{ $stores->count() }} active stores
+                    Comparing prices across {{ count($stores) }} active stores
                 </p>
-                <div class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
                     @foreach ($stores as $store)
                         <a
-                            href="{{ route('search', ['store' => $store->slug]) }}"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-indigo-300 text-xs font-medium text-slate-700 transition"
+                            href="{{ route('search', ['store' => $store['slug']]) }}"
+                            class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-xs transition"
                         >
-                            <span>{{ $store->name }}</span>
-                            <span class="text-[11px] font-semibold text-slate-400">
-                                {{ $store->currency === 'PKR' ? 'PKR' : $store->currency.' → PKR' }}
-                            </span>
+                            <x-store-badge :store="$store" size="sm" :show-currency="true" name-class="text-xs font-medium text-slate-700" />
                         </a>
                     @endforeach
                 </div>

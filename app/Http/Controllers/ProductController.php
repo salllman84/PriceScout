@@ -23,7 +23,7 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->with(['listings' => function ($query): void {
                 $this->searchService->scopeActiveListings($query);
-                $query->with('store:id,name,slug,currency')
+                $query->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
             ->firstOrFail();
@@ -94,7 +94,7 @@ class ProductController extends Controller
             ->whereHas('listings', fn (Builder $q) => $this->searchService->scopeActiveListings($q))
             ->with(['listings' => function ($q): void {
                 $this->searchService->scopeActiveListings($q);
-                $q->with('store:id,name,slug,currency')
+                $q->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
             ->orderByDesc('active_store_count')

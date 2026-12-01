@@ -87,7 +87,7 @@ class ProductSearchService
             ->withMin(['listings as min_price_pkr' => fn (Builder $q) => $this->scopeActiveListings($q)], 'normalized_price_pkr')
             ->with(['listings' => function ($listingQuery): void {
                 $this->scopeActiveListings($listingQuery);
-                $listingQuery->with('store:id,name,slug,currency')
+                $listingQuery->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }]);
 
@@ -194,7 +194,7 @@ class ProductSearchService
             ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
             ->with(['listings' => function ($q): void {
                 $this->scopeActiveListings($q);
-                $q->with('store:id,name,slug,currency')
+                $q->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
             ->orderByRaw("CASE WHEN {$storeCountExpr} >= 2 THEN 0 ELSE 1 END ASC")

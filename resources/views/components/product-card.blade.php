@@ -129,9 +129,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 {{ $isLowest ? 'bg-emerald-50/60' : 'bg-white hover:bg-slate-50/70' }} transition">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm sm:text-base font-semibold text-slate-900">
-                            {{ $listing->store->name }}
-                        </span>
+                        <x-store-badge :store="$listing->store" size="sm" name-class="text-sm sm:text-base font-semibold text-slate-900" />
 
                         @if ($listing->currency !== 'PKR')
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">

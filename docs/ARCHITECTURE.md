@@ -86,6 +86,7 @@ erDiagram
         varchar slug
         varchar base_url
         char currency "PKR, GBP, etc."
+        varchar logo_path "nullable local asset under public/images/stores/"
         boolean is_active
         timestamps created_at
         timestamps updated_at
@@ -151,6 +152,7 @@ erDiagram
 | `slug` | VARCHAR(100), UNIQUE | URL-safe identifier |
 | `base_url` | VARCHAR(500) | Store's home/base URL |
 | `currency` | CHAR(3), DEFAULT 'PKR' | ISO 4217 currency code (PKR, GBP, etc.) |
+| `logo_path` | VARCHAR(255), NULLABLE | Local store logo path (e.g., `images/stores/czone.avif`) |
 | `is_active` | BOOLEAN, DEFAULT true | Soft toggle to disable a store |
 | `created_at` | TIMESTAMP | Laravel managed |
 | `updated_at` | TIMESTAMP | Laravel managed |
@@ -309,8 +311,9 @@ app/
 │       ├── DepartmentController.php  # GET /department/{department} landing & filters
 │       ├── OutboundClickController.php # GET /out/{listing} click tracking & 302 redirect
 │       ├── ProductController.php     # GET /product/{slug} SEO comparison page & JSON-LD
-│       ├── SearchController.php      # GET / & GET /search multi-filter comparison UI
-│       └── SearchSuggestController.php # GET /api/suggest?q=... live autocomplete JSON
+│       ├── SearchController.php      # GET / & GET /search multi-filter comparison UI (30-min home cache)
+│       ├── SearchSuggestController.php # GET /api/suggest?q=... live autocomplete JSON
+│       └── SitemapController.php     # GET /sitemap.xml, /sitemaps/pages.xml, /sitemaps/products-{page}.xml
 ├── Scrapers/
 │   ├── BaseStoreScraper.php          # Abstract class: Guzzle HTTP, polite delay, out-of-stock filter, WebX/Woo/Magento/JSON-LD helpers
 │   ├── CzoneScraper.php              # WebX HTML parsing
@@ -334,8 +337,9 @@ app/
 │   └── SearchQueryParser.php         # Natural-language budget & singular/plural category query parsing
 └── Console/
     └── Commands/
+        ├── MatchProductsCommand.php  # Artisan command: pricescout:match (flushes nav/home cache)
         ├── ScrapeStoresCommand.php   # Artisan command: pricescout:scrape
-        └── MatchProductsCommand.php  # Artisan command: pricescout:match
+        └── ShowStatsCommand.php      # Artisan command: pricescout:stats (CLI referral & catalog metrics)
 ```
 
 ### 5.5 Scraping Workflow

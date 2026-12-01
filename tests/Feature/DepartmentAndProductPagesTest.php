@@ -220,11 +220,11 @@ class DepartmentAndProductPagesTest extends TestCase
         $response->assertSee('"lowPrice": 549999', false);
         $response->assertSee(route('out', $cheapListing), false);
 
-        // Outbound click increments counter and returns 302 redirect to merchant URL.
+        // Outbound click increments counter and returns 302 redirect with UTM referral params.
         $this->assertSame(0, $cheapListing->outbound_clicks);
         $outResponse = $this->get('/out/'.$cheapListing->id);
         $outResponse->assertStatus(302);
-        $outResponse->assertRedirect('https://priceoye.pk/apple-iphone-17-pro-max-256gb');
+        $outResponse->assertRedirect('https://priceoye.pk/apple-iphone-17-pro-max-256gb?utm_source=pricescout&utm_medium=referral');
 
         $cheapListing->refresh();
         $expensiveListing->refresh();

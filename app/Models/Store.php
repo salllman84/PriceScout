@@ -20,6 +20,7 @@ class Store extends Model
         'slug',
         'base_url',
         'currency',
+        'logo_path',
         'is_active',
     ];
 
@@ -33,6 +34,53 @@ class Store extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the local asset URL for the store logo, if configured.
+     */
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return asset(ltrim($this->logo_path, '/'));
+    }
+
+    /**
+     * Compute a concise 1–2 character monogram for fallback store badges.
+     */
+    public function monogram(): string
+    {
+        $words = preg_split('/[\s&.-]+/', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (count($words) >= 2) {
+            return strtoupper(mb_substr($words[0], 0, 1).mb_substr($words[1], 0, 1));
+        }
+
+        return strtoupper(mb_substr((string) $this->name, 0, 2));
+    }
+
+    /**
+     * Return consistent color classes for the store's fallback monogram pill.
+     */
+    public function monogramColorClasses(): string
+    {
+        return match ($this->slug) {
+            'czone' => 'bg-sky-100 text-sky-700',
+            'zah-computers' => 'bg-emerald-100 text-emerald-700',
+            'junaidtech' => 'bg-amber-100 text-amber-800',
+            'rb-tech-games' => 'bg-rose-100 text-rose-700',
+            'overclockers-uk' => 'bg-indigo-100 text-indigo-700',
+            'techarc' => 'bg-violet-100 text-violet-700',
+            'eezepc' => 'bg-teal-100 text-teal-700',
+            'xcessorieshub' => 'bg-fuchsia-100 text-fuchsia-700',
+            'priceoye' => 'bg-blue-100 text-blue-700',
+            'mega-pk' => 'bg-red-100 text-red-700',
+            'paklap' => 'bg-cyan-100 text-cyan-700',
+            'shophive' => 'bg-orange-100 text-orange-700',
+            default => 'bg-slate-200 text-slate-700',
+        };
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Builds the 5-department header navigation, homepage showcase metadata,
@@ -11,11 +12,26 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class CatalogNavigationService
 {
+    public const CACHE_KEY_MENU = 'pricescout:nav:departments';
+
+    public const CACHE_KEY_HOME = 'pricescout:home:payload';
+
+    public const CACHE_TTL_MINUTES = 30;
+
     private const BRAND_NAV_DEPARTMENTS = ['laptops', 'mobiles', 'tablets'];
 
     public function __construct(
         private readonly ProductSearchService $searchService,
     ) {}
+
+    /**
+     * Clear cached navigation & homepage payloads after catalog matching updates.
+     */
+    public static function clearCache(): void
+    {
+        Cache::forget(self::CACHE_KEY_MENU);
+        Cache::forget(self::CACHE_KEY_HOME);
+    }
 
     /**
      * Build the 5 parent departments with subcategory counts (for PC Components & Accessories)
@@ -31,6 +47,25 @@ class CatalogNavigationService
      * }>
      */
     public function getDepartmentMenuData(): array
+    {
+        return Cache::remember(self::CACHE_KEY_MENU, now()->addMinutes(self::CACHE_TTL_MINUTES), function (): array {
+            return $this->buildDepartmentMenuData();
+        });
+    }
+
+    /**
+     * Compute live 5-department navigation data directly from the database.
+     *
+     * @return list<array{
+     *     slug: string,
+     *     label: string,
+     *     url: string,
+     *     type: string,
+     *     product_count: int,
+     *     items: list<array{slug: string, label: string, count: int, url: string}>
+     * }>
+     */
+    private function buildDepartmentMenuData(): array
     {
         $departmentsConfig = config('categories.departments', []);
         $categoriesConfig = config('categories.items', []);
