@@ -96,6 +96,7 @@ erDiagram
         varchar normalized_title
         varchar brand
         varchar model_number
+        varchar category "keyboards, mice, headsets, etc."
         varchar image_url
         timestamps created_at
         timestamps updated_at
@@ -106,6 +107,7 @@ erDiagram
         bigint store_id FK
         bigint product_id FK "nullable until matched"
         varchar raw_title
+        varchar category "keyboards, mice, headsets, etc."
         decimal original_price "10,2 — price in store's native currency"
         char currency "PKR, GBP, etc."
         decimal normalized_price_pkr "12,2 — normalized to PKR for sorting"
@@ -152,6 +154,7 @@ erDiagram
 | `normalized_title` | VARCHAR(500) | Cleaned, lowercase canonical title |
 | `brand` | VARCHAR(255), INDEX | Extracted brand name |
 | `model_number` | VARCHAR(255), INDEX | Extracted model identifier |
+| `category` | VARCHAR(50), NULLABLE, INDEX | Canonical accessory category (`keyboards`, `mice`, `headsets`, etc.) |
 | `image_url` | VARCHAR(1000), NULLABLE | Display image for the grouped product |
 | `created_at` | TIMESTAMP | |
 | `updated_at` | TIMESTAMP | |
@@ -163,6 +166,7 @@ erDiagram
 | `store_id` | BIGINT UNSIGNED, FK → stores.id | |
 | `product_id` | BIGINT UNSIGNED, FK → products.id, NULLABLE | NULL until the matching engine groups it |
 | `raw_title` | VARCHAR(500) | Original title as scraped from the store |
+| `category` | VARCHAR(50), NULLABLE, INDEX | Canonical accessory category scraped from store |
 | `original_price` | DECIMAL(10,2) | Price in the store's native currency |
 | `currency` | CHAR(3) | ISO 4217 currency code (redundant with store for query convenience) |
 | `normalized_price_pkr` | DECIMAL(12,2) | Normalized price in PKR for cross-currency sorting |
@@ -193,8 +197,10 @@ erDiagram
 |-------|-------|---------|---------|
 | `products` | `idx_products_brand_model` | `brand`, `model_number` | Fast product matching lookups |
 | `products` | `idx_products_normalized_title` | `normalized_title` | Full-text or LIKE search |
+| `products` | `idx_products_category` | `category` | Category filtering and browse counts |
 | `products` | `FULLTEXT idx_products_search` | `normalized_title`, `brand`, `model_number` | MySQL full-text search for keyword queries |
 | `store_listings` | `idx_listings_product_price` | `product_id`, `normalized_price_pkr` | Fast price-sorted retrieval per product (uses normalized PKR price) |
+| `store_listings` | `idx_listings_category` | `category` | Category filtering on listings |
 | `store_listings` | `idx_listings_store` | `store_id` | Filter listings by store |
 | `store_listings` | `idx_listings_active` | `is_active` | Filter out inactive listings |
 | `scrape_logs` | `idx_scrape_logs_store_date` | `store_id`, `started_at` | Query latest scrape status per store |
@@ -266,8 +272,11 @@ price_pkr = original_price × exchange_rate[currency_code]
 | **Czone** | Parse raw HTML | Product name, price (`Rs. X,XXX`), image, URL from server-rendered HTML |
 | **ZAH Computers** | Parse raw HTML + JSON-LD | Prices and product names from both HTML and structured data |
 | **JunaidTech** | Parse raw HTML + JSON-LD | Prices (`Rs. X,XXX`) and product names from HTML + structured data |
-| **RB Tech & Games** | Parse JSON-LD structured data | WooCommerce HTML price spans are empty; extract prices from JSON-LD (`"price":"16999"`) |
+| **RB Tech & Games** | Parse WooCommerce HTML | `.product-small.box` cards with titles, `<bdi>` PKR prices, and images |
 | **Overclockers UK** | Parse JSON-LD structured data | Rich JSON-LD with name, price, image, URL, and `priceCurrency: GBP` |
+| **TechArc** | Parse WoodMart HTML | `.wd-product` cards with titles, `<bdi>` PKR prices, and lazy-loaded images |
+| **EezePC** | Parse WoodMart HTML | `.wd-product` cards (up to 40/page) across all computer peripheral categories |
+| **XcessoriesHub** | Parse WooCommerce HTML | `li.product` cards across keyboards, mice, headsets, speakers, and adapters |
 
 ### 5.4 Class Structure (Planned)
 
@@ -276,12 +285,15 @@ app/
 ├── Contracts/
 │   └── StoreScraperInterface.php     # Interface: getStoreSlug(), scrape()
 ├── Scrapers/
-│   ├── BaseStoreScraper.php          # Abstract class: Guzzle HTTP, delay, JSON-LD & price helpers
+│   ├── BaseStoreScraper.php          # Abstract class: Guzzle HTTP, delay, pagination, JSON-LD & WooCommerce helpers
 │   ├── CzoneScraper.php              # HTML parsing with DomCrawler
 │   ├── ZahComputersScraper.php       # JSON-LD ItemList parsing
 │   ├── JunaidTechScraper.php         # HTML parsing with DomCrawler
 │   ├── RbTechScraper.php             # WooCommerce card HTML parsing
-│   └── OverclockersUkScraper.php     # JSON-LD ItemList parsing (GBP currency)
+│   ├── OverclockersUkScraper.php     # JSON-LD ItemList parsing (GBP currency)
+│   ├── TechArcScraper.php            # WoodMart WooCommerce card parsing
+│   ├── EezePcScraper.php             # WoodMart WooCommerce card parsing
+│   └── XcessoriesHubScraper.php      # WooCommerce card HTML parsing
 ├── Services/
 │   ├── ScrapeOrchestrator.php        # Runs all active scrapers, handles fault isolation
 │   ├── ProductMatcherService.php     # Title normalization, brand/model extraction & grouping

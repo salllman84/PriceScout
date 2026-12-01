@@ -8,7 +8,8 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Shared base class for all store scrapers providing Guzzle HTTP setup,
- * polite request delays, price parsing, URL resolution, and JSON-LD extraction.
+ * polite request delays, pagination loops, price parsing, URL resolution,
+ * and shared HTML / JSON-LD extraction helpers.
  */
 abstract class BaseStoreScraper implements StoreScraperInterface
 {
@@ -31,18 +32,87 @@ abstract class BaseStoreScraper implements StoreScraperInterface
     }
 
     /**
-     * Fetch raw HTML from a URL with a polite 1-2 second delay between requests.
+     * Fetch raw HTML from a URL with a polite delay between requests.
      */
     protected function fetchHtml(string $url): string
     {
-        if ($this->hasMadeRequest) {
-            usleep(random_int(1000000, 1800000));
-        }
+        $this->applyPoliteDelay();
 
-        $this->hasMadeRequest = true;
         $response = $this->httpClient->get($url);
 
         return (string) $response->getBody();
+    }
+
+    /**
+     * Fetch optional paginated HTML (page > 1), returning null if the store
+     * returns a non-2xx status (e.g. 404 at the end of pagination).
+     */
+    protected function fetchOptionalHtml(string $url): ?string
+    {
+        $this->applyPoliteDelay();
+
+        $response = $this->httpClient->get($url, ['http_errors' => false]);
+        if ($response->getStatusCode() >= 400) {
+            return null;
+        }
+
+        return (string) $response->getBody();
+    }
+
+    /**
+     * Scrape a map of canonical categories -> paths across up to $maxPages pages each.
+     *
+     * @param  array<string, string|list<string>>  $categoryPaths
+     * @param  callable(string, int): string  $urlBuilder
+     * @param  callable(string, string): array<int, array<string, mixed>>  $pageParser
+     * @return array<int, array<string, mixed>>
+     */
+    protected function scrapePaginatedCategories(
+        array $categoryPaths,
+        callable $urlBuilder,
+        callable $pageParser,
+        int $maxPages = 4,
+    ): array {
+        $allItems = [];
+
+        foreach ($categoryPaths as $category => $paths) {
+            foreach ((array) $paths as $path) {
+                $seenInPath = [];
+
+                for ($page = 1; $page <= $maxPages; $page++) {
+                    $url = $urlBuilder($path, $page);
+                    $html = $page === 1
+                        ? $this->fetchHtml($url)
+                        : $this->fetchOptionalHtml($url);
+
+                    if ($html === null) {
+                        break;
+                    }
+
+                    $pageItems = $pageParser($html, $category);
+                    if ($pageItems === []) {
+                        break;
+                    }
+
+                    $newInPage = 0;
+                    foreach ($pageItems as $item) {
+                        $itemUrl = $item['product_url'] ?? '';
+                        if ($itemUrl !== '' && ! isset($seenInPath[$itemUrl])) {
+                            $seenInPath[$itemUrl] = true;
+                            $allItems[] = $item;
+                            $newInPage++;
+                        }
+                    }
+
+                    // Stop if the store returned duplicate page-1 items on ?page=N.
+                    if ($newInPage === 0) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $this->deduplicateByUrl($allItems);
     }
 
     /**
@@ -115,20 +185,18 @@ abstract class BaseStoreScraper implements StoreScraperInterface
     /**
      * Parse product cards from Webx-powered storefronts (e.g. Czone, JunaidTech).
      *
-     * @return array<int, array{
-     *     raw_title: string,
-     *     original_price: float,
-     *     currency: string,
-     *     product_url: string,
-     *     image_url: ?string
-     * }>
+     * @return array<int, array<string, mixed>>
      */
-    protected function parseWebxProductCards(string $html, string $baseUrl, string $currency): array
-    {
+    protected function parseWebxProductCards(
+        string $html,
+        string $baseUrl,
+        string $currency,
+        ?string $category = null,
+    ): array {
         $crawler = new Crawler($html);
         $items = [];
 
-        $crawler->filter('.product-card-2')->each(function (Crawler $card) use (&$items, $baseUrl, $currency): void {
+        $crawler->filter('.product-card-2')->each(function (Crawler $card) use (&$items, $baseUrl, $currency, $category): void {
             $titleNode = $card->filter('.product-title')->first();
             $priceNode = $card->filter('.product-price')->first();
             $imgNode = $card->filter('img.media-item')->first();
@@ -140,10 +208,11 @@ abstract class BaseStoreScraper implements StoreScraperInterface
             $title = trim($titleNode->text());
             $href = (string) $titleNode->attr('href');
             $price = $this->parsePrice($priceNode->text());
-            $image = $imgNode->count() ? ($imgNode->attr('data-src') ?: $imgNode->attr('src')) : null;
+            $image = $this->extractImageUrl($imgNode);
 
             $items[] = [
                 'raw_title' => $title,
+                'category' => $category,
                 'original_price' => $price,
                 'currency' => $currency,
                 'product_url' => $this->resolveUrl($href, $baseUrl),
@@ -155,18 +224,75 @@ abstract class BaseStoreScraper implements StoreScraperInterface
     }
 
     /**
+     * Parse product cards from WooCommerce-powered storefronts (WoodMart, Flatsome, Storefront).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function parseWooCommerceCards(
+        string $html,
+        string $baseUrl,
+        string $currency,
+        string $cardSelector,
+        string $titleSelector,
+        string $linkSelector,
+        ?string $category = null,
+    ): array {
+        $crawler = new Crawler($html);
+        $items = [];
+
+        $crawler->filter($cardSelector)->each(function (Crawler $card) use (
+            &$items,
+            $baseUrl,
+            $currency,
+            $titleSelector,
+            $linkSelector,
+            $category,
+        ): void {
+            $titleNode = $card->filter($titleSelector)->first();
+            $linkNode = $card->filter($linkSelector)->first();
+
+            if (! $titleNode->count() || ! $linkNode->count()) {
+                return;
+            }
+
+            $title = trim($titleNode->text());
+            $productUrl = $this->resolveUrl((string) $linkNode->attr('href'), $baseUrl);
+            if ($title === '' || $productUrl === '') {
+                return;
+            }
+
+            $priceNode = $card->filter('.price ins .woocommerce-Price-amount bdi')->first();
+            if (! $priceNode->count()) {
+                $priceNode = $card->filter('.price .woocommerce-Price-amount bdi')->first();
+            }
+
+            $price = $priceNode->count() ? $this->parsePrice($priceNode->text()) : 0.0;
+            $image = $this->extractImageUrl($card->filter('img')->first());
+
+            $items[] = [
+                'raw_title' => $title,
+                'category' => $category,
+                'original_price' => $price,
+                'currency' => $currency,
+                'product_url' => $productUrl,
+                'image_url' => $image ? $this->resolveUrl($image, $baseUrl) : null,
+            ];
+        });
+
+        return $items;
+    }
+
+    /**
      * Extract product listings from JSON-LD ItemList blocks (top-level or inside @graph).
      *
-     * @return array<int, array{
-     *     raw_title: string,
-     *     original_price: float,
-     *     currency: string,
-     *     product_url: string,
-     *     image_url: ?string
-     * }>
+     * @return array<int, array<string, mixed>>
      */
-    protected function extractJsonLdItemListProducts(string $html, string $baseUrl, string $defaultCurrency): array
-    {
+    protected function extractJsonLdItemListProducts(
+        string $html,
+        string $baseUrl,
+        string $defaultCurrency,
+        ?string $category = null,
+    ): array {
         $items = [];
 
         foreach ($this->extractJsonLd($html) as $block) {
@@ -198,6 +324,7 @@ abstract class BaseStoreScraper implements StoreScraperInterface
 
                     $items[] = [
                         'raw_title' => trim((string) ($product['name'] ?? '')),
+                        'category' => $category,
                         'original_price' => $this->parsePrice($offers['price'] ?? ($offers['lowPrice'] ?? 0)),
                         'currency' => strtoupper((string) ($offers['priceCurrency'] ?? $defaultCurrency)),
                         'product_url' => $this->resolveUrl((string) ($product['url'] ?? ($offers['url'] ?? '')), $baseUrl),
@@ -227,5 +354,36 @@ abstract class BaseStoreScraper implements StoreScraperInterface
         }
 
         return array_values($unique);
+    }
+
+    /**
+     * Extract a real image URL, skipping lazy-loader placeholder SVGs.
+     */
+    private function extractImageUrl(Crawler $imgNode): ?string
+    {
+        if (! $imgNode->count()) {
+            return null;
+        }
+
+        foreach (['data-src', 'data-lazy-src', 'src'] as $attr) {
+            $candidate = trim((string) $imgNode->attr($attr));
+            if ($candidate !== '' && ! str_contains($candidate, 'lazy.svg') && ! str_starts_with($candidate, 'data:')) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Insert a polite 0.7–1.1 second delay between consecutive HTTP requests.
+     */
+    private function applyPoliteDelay(): void
+    {
+        if ($this->hasMadeRequest) {
+            usleep(random_int(700000, 1100000));
+        }
+
+        $this->hasMadeRequest = true;
     }
 }

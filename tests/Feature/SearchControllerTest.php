@@ -21,10 +21,16 @@ class SearchControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Price', false);
-        $response->assertSee('Search for a product', false);
-        $response->assertSee('Logitech B100');
+        $response->assertSee('Search products or budgets', false);
+        $response->assertSee('headset under 5000');
         $response->assertSee('Razer DeathAdder');
+        $response->assertSee('Browse by Category');
+        $response->assertSee('Shop by Budget');
+        $response->assertSee('Headsets under Rs. 5,000');
         $response->assertSee('Czone');
+        $response->assertSee('TechArc');
+        $response->assertSee('EezePC');
+        $response->assertSee('XcessoriesHub');
         $response->assertSee('Overclockers UK');
         $response->assertDontSee('Login');
         $response->assertDontSee('Sign up');
@@ -167,7 +173,7 @@ class SearchControllerTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('No products found', false);
         $response->assertSee('NonexistentGadgetXYZ');
-        $response->assertSee('Logitech B100');
+        $response->assertSee('Logitech H111');
         $response->assertSee('Back to Home');
     }
 
@@ -319,5 +325,141 @@ class SearchControllerTest extends TestCase
         $this->assertStringNotContainsString('<img', $html);
         // Both tied Rs. 1,000 offers receive the Lowest Price badge.
         $this->assertSame(2, substr_count($html, 'Lowest Price'));
+    }
+
+    public function test_natural_language_budget_and_filter_only_search(): void
+    {
+        $this->seed(StoreSeeder::class);
+        $czone = Store::where('slug', 'czone')->firstOrFail();
+        $junaid = Store::where('slug', 'junaidtech')->firstOrFail();
+        $techarc = Store::where('slug', 'techarc')->firstOrFail();
+
+        $budgetHeadset = Product::create([
+            'normalized_title' => 'logitech h111 headset',
+            'brand' => 'Logitech',
+            'model_number' => 'H111',
+            'category' => 'headsets',
+        ]);
+
+        foreach ([[$czone, 2100.00], [$junaid, 2299.00], [$techarc, 2500.00]] as [$store, $price]) {
+            StoreListing::create([
+                'store_id' => $store->id,
+                'product_id' => $budgetHeadset->id,
+                'raw_title' => 'Logitech H111 Stereo Headset',
+                'category' => 'headsets',
+                'original_price' => $price,
+                'currency' => 'PKR',
+                'normalized_price_pkr' => $price,
+                'product_url' => "https://example.com/{$store->slug}-h111",
+                'is_active' => true,
+            ]);
+        }
+
+        $expensiveHeadset = Product::create([
+            'normalized_title' => 'steelseries arctis nova 7 headset',
+            'brand' => 'SteelSeries',
+            'model_number' => 'ARCTIS NOVA 7',
+            'category' => 'headsets',
+        ]);
+
+        StoreListing::create([
+            'store_id' => $czone->id,
+            'product_id' => $expensiveHeadset->id,
+            'raw_title' => 'SteelSeries Arctis Nova 7 Wireless Headset',
+            'category' => 'headsets',
+            'original_price' => 64000.00,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 64000.00,
+            'product_url' => 'https://example.com/nova7',
+            'is_active' => true,
+        ]);
+
+        // Natural-language query: "headset under 5000"
+        $nlResponse = $this->get('/search?q=headset+under+5000');
+        $nlResponse->assertStatus(200);
+        $nlResponse->assertSee('Logitech H111 Headset');
+        $nlResponse->assertDontSee('Arctis Nova 7');
+        $nlResponse->assertSee('Category: Headsets');
+        $nlResponse->assertSee('Budget: Under Rs. 5,000');
+
+        // Filter-only browsing without q
+        $filterResponse = $this->get('/search?category=headsets&max_price=5000&multi_store=1&sort=stores_desc');
+        $filterResponse->assertStatus(200);
+        $filterResponse->assertSee('Logitech H111 Headset');
+        $filterResponse->assertDontSee('Arctis Nova 7');
+        $filterResponse->assertSee('Compare 2+ stores only');
+    }
+
+    public function test_home_renders_live_category_counts_and_top_multi_store_deals(): void
+    {
+        $this->seed(StoreSeeder::class);
+        $czone = Store::where('slug', 'czone')->firstOrFail();
+        $techarc = Store::where('slug', 'techarc')->firstOrFail();
+        $eezepc = Store::where('slug', 'eezepc')->firstOrFail();
+
+        $deal = Product::create([
+            'normalized_title' => 'a4tech fh150u conference headset',
+            'brand' => 'A4Tech',
+            'model_number' => 'FH150U',
+            'category' => 'headsets',
+        ]);
+
+        foreach ([[$czone, 3000.00], [$techarc, 2980.00], [$eezepc, 3999.00]] as [$store, $price]) {
+            StoreListing::create([
+                'store_id' => $store->id,
+                'product_id' => $deal->id,
+                'raw_title' => 'A4Tech FH150U Conference Headset',
+                'category' => 'headsets',
+                'original_price' => $price,
+                'currency' => 'PKR',
+                'normalized_price_pkr' => $price,
+                'product_url' => "https://example.com/{$store->slug}-fh150u",
+                'is_active' => true,
+            ]);
+        }
+
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('Top Multi-Store Comparisons');
+        $response->assertSee('3 stores');
+        $response->assertSee('Save Rs. 1,019');
+        $response->assertSee('Lowest at TechArc');
+    }
+
+    public function test_no_results_with_budget_shows_recovery_action_and_404_page_renders(): void
+    {
+        $this->seed(StoreSeeder::class);
+        $czone = Store::where('slug', 'czone')->firstOrFail();
+
+        $product = Product::create([
+            'normalized_title' => 'logitech h111 headset',
+            'brand' => 'Logitech',
+            'model_number' => 'H111',
+            'category' => 'headsets',
+        ]);
+
+        StoreListing::create([
+            'store_id' => $czone->id,
+            'product_id' => $product->id,
+            'raw_title' => 'Logitech H111 Stereo Headset',
+            'category' => 'headsets',
+            'original_price' => 2100.00,
+            'currency' => 'PKR',
+            'normalized_price_pkr' => 2100.00,
+            'product_url' => 'https://www.czone.com.pk/h111',
+            'is_active' => true,
+        ]);
+
+        $noResults = $this->get('/search?q=headset+under+100');
+        $noResults->assertStatus(200);
+        $noResults->assertSee('No products found');
+        $noResults->assertSee('Remove Rs. 100 budget limit');
+        $noResults->assertSee('Clear all filters');
+
+        $notFound = $this->get('/this-page-does-not-exist');
+        $notFound->assertStatus(404);
+        $notFound->assertSee('404 · Page Not Found');
+        $notFound->assertSee("We couldn't find that page", false);
+        $notFound->assertSee('Back to Home');
     }
 }

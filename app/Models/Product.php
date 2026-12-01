@@ -19,6 +19,7 @@ class Product extends Model
         'normalized_title',
         'brand',
         'model_number',
+        'category',
         'image_url',
     ];
 

@@ -21,9 +21,12 @@ class ProductMatcherService
      */
     private const BRAND_ALIASES = [
         'attack shark' => 'Attack Shark',
+        'audio-technica' => 'Audio-Technica',
         'cooler master' => 'Cooler Master',
         'endgame gear' => 'Endgame Gear',
         'kinera celest' => 'Kinera Celest',
+        'royal kludge' => 'Royal Kludge',
+        'turtle beach' => 'Turtle Beach',
         'be quiet!' => 'be quiet!',
         'be quiet' => 'be quiet!',
         'benq zowie' => 'BenQ Zowie',
@@ -31,6 +34,9 @@ class ProductMatcherService
         'a4tech' => 'A4Tech',
         'logitech' => 'Logitech',
         'steelseries' => 'SteelSeries',
+        'beyerdynamic' => 'Beyerdynamic',
+        'sennheiser' => 'Sennheiser',
+        'thermaltake' => 'Thermaltake',
         'redragon' => 'Redragon',
         'hyperx' => 'HyperX',
         'corsair' => 'Corsair',
@@ -58,7 +64,46 @@ class ProductMatcherService
         'maono' => 'Maono',
         'ducky' => 'Ducky',
         'edifier' => 'Edifier',
+        'keychron' => 'Keychron',
+        'epomaker' => 'Epomaker',
+        'tronsmart' => 'Tronsmart',
+        'soundpeats' => 'SoundPEATS',
+        'creative' => 'Creative',
+        'gigabyte' => 'Gigabyte',
+        'deepcool' => 'DeepCool',
+        'marshall' => 'Marshall',
+        'onikuma' => 'Onikuma',
+        'meetion' => 'Meetion',
+        'joyroom' => 'Joyroom',
+        'easysmx' => 'EasySMX',
+        'gamesir' => 'GameSir',
+        'wooting' => 'Wooting',
+        'ninjutso' => 'Ninjutso',
+        'tp-link' => 'TP-Link',
+        'vention' => 'Vention',
+        'baseus' => 'Baseus',
+        'elgato' => 'Elgato',
+        'fifine' => 'Fifine',
+        '8bitdo' => '8BitDo',
+        'cougar' => 'Cougar',
+        'pulsar' => 'Pulsar',
+        'mcdodo' => 'Mcdodo',
+        'haylou' => 'Haylou',
+        'nothing' => 'Nothing',
         'zowie' => 'BenQ Zowie',
+        'anker' => 'Anker',
+        'orico' => 'Orico',
+        'dareu' => 'Dareu',
+        'marvo' => 'Marvo',
+        'havit' => 'Havit',
+        'delux' => 'Delux',
+        'lamzu' => 'Lamzu',
+        'ldnio' => 'LDNIO',
+        'nzxt' => 'NZXT',
+        'akko' => 'Akko',
+        'boya' => 'Boya',
+        'rode' => 'Rode',
+        'wiwu' => 'WiWU',
         'asus' => 'ASUS',
         'aula' => 'Aula',
         'boost' => 'Boost',
@@ -68,6 +113,10 @@ class ProductMatcherService
         'hyte' => 'HYTE',
         'sony' => 'Sony',
         'ocuk' => 'OcUK',
+        'koss' => 'Koss',
+        'pxn' => 'PXN',
+        'vgn' => 'VGN',
+        'xpg' => 'XPG',
         'cca' => 'CCA',
         'msi' => 'MSI',
         'jbl' => 'JBL',
@@ -131,6 +180,10 @@ class ProductMatcherService
         'OPTIMIZED', 'TEAMS', 'SKYPE', 'ESPORTS', 'ULTRA-LIGHTWEIGHT', 'LUBED',
         'PIECES', 'HIFIMAN', 'PLANAR', 'SPATIAL', 'ATMOS', 'DOLBY', 'HYBRID',
         'DYNAMIC', 'BONE', 'CONDUCTION', 'BALANCE', 'BALANCED', 'ARMATURE',
+        'CAT5', 'CAT5E', 'CAT6', 'CAT6A', 'CAT7', 'CAT8', 'RJ45', 'RJ11',
+        'UTP', 'STP', 'USB2', 'USB3', 'USB4', 'PD3', 'QC3', 'QC4', '1080P',
+        '720P', '1440P', '2160P', '3MODE', '2MODE', '4MODE', '26AWG', '28AWG',
+        '24AWG', '30AWG',
     ];
 
     /**
@@ -166,8 +219,8 @@ class ProductMatcherService
             '/\b(GMMK(?:\s+\d+)?(?:\s+PRO)?(?:\s+HE)?)\b/i',
         ],
         'ASUS' => [
-            '/\b(ROG\s+(?:Azoth|Cetra|Delta|Gladius|Harpe|Keris|Kithara|Pelta|Spatha|Strix\s+(?:Scope|Morph))(?:\s+(?:II|III|IV|X|96|Open|Ace|Origin|Core|Pro|HE|Extreme))*)/i',
-            '/\b(TUF\s+Gaming\s+[HK]\d+(?:\s+Gen\s*(?:II|2))?)/i',
+            '/\b(ROG\s+(?:Azoth|Cetra|Delta|Gladius|Harpe|Keris|Kithara|Pelta|Spatha|Strix\s+(?:Scope|Morph))(?:\s+(?:III|IV|II|X|96|Open|Ace|Origin|Core|Pro|HE|Extreme))*)\b/i',
+            '/\b(TUF\s+Gaming\s+[HK]\d+(?:\s+Gen\s*(?:II|2))?)\b/i',
         ],
         'GravaStar' => [
             '/\b(Mercury\s+[A-Z0-9]+(?:\s+(?:Air|Pro))?)\b/i',
@@ -175,6 +228,11 @@ class ProductMatcherService
         'Logitech' => [
             '/\b(G\s+Pro\s+X\s+Superlight(?:\s+\d+)?(?:\s+Dex)?)\b/i',
             '/\b(MX\s+(?:Master|Keys)(?:\s+\d+[A-Z]?|\s+S|\s+Mini)?)\b/i',
+            '/\b(Brio\s+\d+)\b/i',
+        ],
+        '8BitDo' => [
+            '/\b(Ultimate\s+(?:2C|3-?Mode|2(?:\s+Wireless)?|Bluetooth|C))\b/i',
+            '/\b(Pro\s+\d+|SN30\s+Pro(?:\s*\+)?|M30)\b/i',
         ],
         'Sony' => [
             '/\b(INZONE\s+[A-Z0-9-]+(?:\s+II)?)\b/i',
@@ -273,6 +331,7 @@ class ProductMatcherService
                     'normalized_title' => $normalizedTitle,
                     'brand' => $brand,
                     'model_number' => $modelNumber,
+                    'category' => $listing->category,
                     'image_url' => $listing->image_url,
                 ]);
             } else {
@@ -280,6 +339,10 @@ class ProductMatcherService
 
                 if ($product->image_url === null && $listing->image_url !== null) {
                     $updates['image_url'] = $listing->image_url;
+                }
+
+                if ($product->category === null && $listing->category !== null) {
+                    $updates['category'] = $listing->category;
                 }
 
                 // Prefer a shorter, cleaner canonical title when multiple stores match.
@@ -314,6 +377,7 @@ class ProductMatcherService
             $existingProduct->update([
                 'normalized_title' => $normalizedTitle,
                 'brand' => $brand,
+                'category' => $listing->category ?? $existingProduct->category,
                 'image_url' => $existingProduct->image_url ?? $listing->image_url,
             ]);
         } else {
@@ -321,6 +385,7 @@ class ProductMatcherService
                 'normalized_title' => $normalizedTitle,
                 'brand' => $brand,
                 'model_number' => null,
+                'category' => $listing->category,
                 'image_url' => $listing->image_url,
             ]);
 
@@ -408,6 +473,12 @@ class ProductMatcherService
      */
     public function extractModelNumber(string $rawTitle, ?string $brand = null): ?string
     {
+        // Do not group replacement parts/accessories (feet, skates, switch sets, keycaps)
+        // under the main mouse/keyboard product model.
+        if (preg_match('/\b(?:mouse\s+feet|skates|grip\s+tape|switch\s+set|keycap\s+set|for\s+model\s+[a-z0-9])\b/i', $rawTitle) === 1) {
+            return null;
+        }
+
         $clean = $this->prepareTitleForModelExtraction($rawTitle);
 
         // 1. Check named product lines first (e.g. Razer DeathAdder Essential, SteelSeries Arctis Nova 7).
@@ -422,8 +493,15 @@ class ProductMatcherService
         // 2. Strip brand alias tokens so brand names containing digits (e.g. A4Tech) don't interfere.
         $withoutBrand = $this->stripBrandFromTitle($clean, $brand);
 
-        // 3. Strip technical spec tokens (DPI, Hz, mAh, mm, 2.4GHz, percentages, sensor chips, etc.).
+        // 3. Strip technical spec tokens (DPI, Hz, mAh, mm, Gbps, W, 1080p, 2.4GHz, etc.).
         $withoutSpecs = $this->stripTechnicalSpecs($withoutBrand);
+
+        // 3b. For SKU-driven accessory brands (UGREEN, Baseus, Vention, Orico), prefer their 5-digit SKU code first.
+        if (in_array($brand, ['UGREEN', 'Baseus', 'Vention', 'Orico'], true)) {
+            if (preg_match('/\b(\d{5}[A-Z]?)\b/i', $withoutSpecs, $match) === 1) {
+                return strtoupper($match[1]);
+            }
+        }
 
         // 4. Tokenize and find the primary alphanumeric model token (+ immediate variant modifiers).
         $tokens = preg_split('/[\s,;|\/()\[\]]+/', $withoutSpecs) ?: [];
@@ -549,8 +627,12 @@ class ProductMatcherService
     {
         $patterns = [
             '/\b\d[\d,]*\s*dpi\b/i',
-            '/\b\d+(?:\.\d+)?\s*k?hz\b/i',
-            '/\b[1-9]\d?k\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:k?hz|mhz|ghz)\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:gbps|mbps|kbps)\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:watts?|w)\b/i',
+            '/\b\d{3,4}p\b/i',
+            '/\b\d+(?:\.\d+)?\s*(?:v|amp|a|tb|gb|mb|fps|awg)\b/i',
+            '/\b[1-9]\d?k(?:@\d+hz)?\b/i',
             '/\b\d+\s*mah\b/i',
             '/\b\d+(?:\.\d+)?\s*(?:mm|cm|m|g|kg|ml|ft|ms)\b/i',
             '/\b\d+(?:-|\s*)hours?\b/i',
@@ -558,12 +640,13 @@ class ProductMatcherService
             '/\b2\.4\s*g(?:hz)?\b/i',
             '/\b(?:bt|bluetooth)\s*\d(?:\.\d)?\b/i',
             '/\b\d\.\d\b/',
-            '/\busb\s*[23](?:\.\d)?\b/i',
+            '/\b(?:usb|pd|qc)\s*[234](?:\.\d)?\b/i',
+            '/\bcat\s*[5678][ae]?\b/i',
             '/\b(?:paw|pmw)\s*\d{4}(?:max)?\b/i',
             '/\b\d{2,3}%\b/',
             '/\b\d{2,3}-?keys?\b/i',
             '/\b\d+\s*(?:pcs|pieces|million|buttons?|way|modes?|layers?|pin)\b/i',
-            '/\b\d+-in-one\b/i',
+            '/\b\d{1,2}-?(?:in-one|in-?\d{1,2}|mode)\b/i',
             '/\biso\s*\d+\b/i',
             '/\bt=[01]\b/i',
             '/\bJBLT\d+[A-Z]*\b/i',
@@ -658,29 +741,45 @@ class ProductMatcherService
         Product::query()
             ->whereNotNull('model_number')
             ->with(['listings' => function ($q): void {
-                $q->where('is_active', true)->select('id', 'product_id', 'raw_title');
+                $q->where('is_active', true)->select('id', 'product_id', 'raw_title', 'category');
             }])
             ->chunkById(100, function ($products): void {
                 foreach ($products as $product) {
+                    $updates = [];
+
                     $candidates = $product->listings
                         ->map(fn (StoreListing $l): string => $this->normalizeTitle($l->raw_title))
                         ->filter(fn (string $t): bool => $t !== '');
 
-                    if ($candidates->isEmpty()) {
-                        continue;
+                    if ($candidates->isNotEmpty()) {
+                        $brandLower = mb_strtolower((string) $product->brand, 'UTF-8');
+                        $preferred = $candidates->filter(
+                            fn (string $t): bool => $brandLower !== '' && str_contains($t, $brandLower)
+                        );
+
+                        $best = ($preferred->isNotEmpty() ? $preferred : $candidates)
+                            ->sortBy(fn (string $t): int => strlen($t))
+                            ->first();
+
+                        if ($best !== null && $best !== $product->normalized_title) {
+                            $updates['normalized_title'] = $best;
+                        }
                     }
 
-                    $brandLower = mb_strtolower((string) $product->brand, 'UTF-8');
-                    $preferred = $candidates->filter(
-                        fn (string $t): bool => $brandLower !== '' && str_contains($t, $brandLower)
-                    );
-
-                    $best = ($preferred->isNotEmpty() ? $preferred : $candidates)
-                        ->sortBy(fn (string $t): int => strlen($t))
+                    $bestCategory = $product->listings
+                        ->pluck('category')
+                        ->filter()
+                        ->countBy()
+                        ->sortDesc()
+                        ->keys()
                         ->first();
 
-                    if ($best !== null && $best !== $product->normalized_title) {
-                        $product->update(['normalized_title' => $best]);
+                    if ($bestCategory !== null && $bestCategory !== $product->category) {
+                        $updates['category'] = $bestCategory;
+                    }
+
+                    if ($updates !== []) {
+                        $product->update($updates);
                     }
                 }
             });

@@ -81,17 +81,22 @@ A mix of **Pakistani** and **international** stores, selected based on scrapeabi
 | 1 | **Czone** | https://www.czone.com.pk | 🇵🇰 Pakistan | PKR | Custom ASP.NET | ✅ SSR HTML. Prices (`Rs. X,XXX`) and product links in raw HTML. Clean category URL structure (`/keyboard-pakistan-ppt.162.aspx`). `robots.txt` allows product pages. |
 | 2 | **ZAH Computers** | https://zahcomputers.pk | 🇵🇰 Pakistan | PKR | Custom (non-WP) | ✅ SSR HTML. Prices (`Rs X,XXX`), product names, and brand info in raw HTML + JSON-LD structured data. Category URLs like `/category/keyboards`. |
 | 3 | **JunaidTech** | https://junaidtech.pk | 🇵🇰 Pakistan | PKR | Custom | ✅ SSR HTML. Prices (`Rs. X,XXX`) and product names in raw HTML + JSON-LD. Clean product URLs (`/product/...`). Rich structured data with names. |
-| 4 | **RB Tech & Games** | https://rbtechngames.com | 🇵🇰 Pakistan | PKR | WooCommerce | ⚠️ WooCommerce price spans are empty in raw HTML (JS-filled), but prices are available in **JSON-LD structured data** (`"price":"16999"`). Product URLs and names are in raw HTML. Requires parsing structured data for prices. |
-| 5 | **Overclockers UK** | https://www.overclockers.co.uk | 🇬🇧 UK | GBP | Demandware/Next.js | ✅ Rich JSON-LD structured data with product name, price, image, URL, and `priceCurrency: GBP`. Category pages return HTTP 200. No scrape blocks. |
+| 4 | **RB Tech & Games** | https://rbtechngames.com | 🇵🇰 Pakistan | PKR | WooCommerce (Flatsome) | ✅ `.product-small.box` cards with product names, URLs, images, and `<bdi>` PKR prices in SSR HTML. |
+| 5 | **Overclockers UK** | https://www.overclockers.co.uk | 🇬🇧 UK | GBP | Demandware/Next.js | ✅ Rich JSON-LD `ItemList` structured data with name, price, image, URL, and `priceCurrency: GBP`. |
+| 6 | **TechArc** | https://techarc.pk | 🇵🇰 Pakistan | PKR | WooCommerce (WoodMart) | ✅ `.wd-product` cards with titles, prices, and lazy-loaded images (`data-src`) in SSR HTML. `robots.txt` allows crawling (`Allow: /`). |
+| 7 | **EezePC** | https://eezepc.com | 🇵🇰 Pakistan | PKR | WooCommerce (WoodMart) | ✅ `.wd-product` cards (40 items/page) across all computer peripheral categories. |
+| 8 | **XcessoriesHub** | https://xcessorieshub.com | 🇵🇰 Pakistan | PKR | WooCommerce | ✅ `li.product` cards (up to 50 items/page) across keyboards, mice, headsets, speakers, and adapters. |
 
 ### Rejected Stores
 
 | Store | URL | Reason for Rejection |
 |-------|-----|---------------------|
-| TechGlobe.pk | https://www.techglobe.pk | No prices found in raw HTML or structured data on category pages—likely fully JS-rendered. Product names appear in JSON-LD but without prices. |
+| TechGlobe.pk | https://www.techglobe.pk | No prices found in raw HTML or structured data on category pages—likely fully JS-rendered. |
 | B&H Photo Video | https://www.bhphotovideo.com | HTTP 403 on homepage—actively blocks non-browser requests. |
-| Scan.co.uk | https://www.scan.co.uk | React SPA. Category URLs return 404. Minimal product data in SSR HTML. Homepage has only 7 "product" references. |
+| Scan.co.uk | https://www.scan.co.uk | React SPA. Category URLs return 404. Minimal product data in SSR HTML. |
 | Micro Center | https://www.microcenter.com | Cloudflare WAF block—returns HTTP 403 with "Sorry, you have been blocked" page. |
+| PakByte | https://pakbyte.pk | HTTP 429 rate-limit blocks on Shopify collection and `products.json` endpoints. |
+| XtremeHardware | https://xtremehardware.pk | JS-rendered catalog—raw HTML category pages contain no product listings. |
 
 > [!IMPORTANT]
-> **Multi-currency support required:** Stores 1–4 use PKR. Store 5 (Overclockers UK) uses GBP. The system must store original prices with currency codes and normalize to PKR for accurate cross-currency sorting. See `docs/ARCHITECTURE.md` for schema details.
+> **Multi-currency support required:** Stores 1–4 and 6–8 use PKR. Store 5 (Overclockers UK) uses GBP. The system stores original prices with currency codes and normalizes to PKR for accurate cross-currency sorting. See `docs/ARCHITECTURE.md` for schema details.

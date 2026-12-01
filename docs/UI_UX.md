@@ -20,31 +20,35 @@ PriceScout is not a marketplace, not a blog, not a social platform. It is a **pr
 
 ## 2. Core Pages / Views
 
-### 2.1 Home Page (Search Page)
+### 2.1 Home Page (Search & Discovery)
 
-The landing page. Minimal, centered layout—similar to a search engine home page.
+The landing page keeps the search bar front-and-center while surfacing category shortcuts, budget presets, and live multi-store deals—with zero login or promotional clutter.
 
 **Elements:**
-- **Logo / Brand name** — "PriceScout" centered at the top.
-- **Tagline** — One line: e.g., *"Compare prices across Pakistani online stores"*.
-- **Search bar** — Large, prominent, centered. Auto-focus on page load. Placeholder text: *"Search for a product…"*.
-- **Search button** — Clear call-to-action next to or below the search bar.
-- **Footer** — Minimal: project credit, nothing more.
+- **Logo / Brand name** — "PriceScout" centered in the hero.
+- **Tagline** — One line: *"Compare computer accessory prices across Pakistani & international stores—sorted lowest first."*
+- **Search bar** — Large, prominent, centered. Auto-focus on page load. Supports natural-language budgets (e.g. *"Search products or budgets… e.g., headset under 5000, Logitech H111, 8BitDo"*).
+- **Quick-search chips & live catalog counter** — Instant clickable queries and live count of listings, canonical products, stores, and multi-store comparisons.
+- **Browse by Category grid** — All 9 computer accessory categories (`Mice`, `Keyboards`, `Headsets`, `Cables & Hubs`, `Controllers`, `Speakers`, `Mousepads`, `Microphones`, `Webcams`) with live item counts.
+- **Shop by Budget** — Curated quick-launch cards (`Headsets under Rs. 5,000`, `Mice under Rs. 3,000`, `Keyboards under Rs. 5,000`, `Controllers under Rs. 8,000`, `All Accessories under Rs. 2,000`).
+- **Top Multi-Store Comparisons** — Up to 8 real products available at 3+ stores showing lowest PKR price, store count, and savings spread.
+- **8 Active Stores Strip & Minimal Footer** — Clickable store links with native currency tags (`PKR` / `GBP → PKR`).
 
-**What is NOT on this page:** Navigation menus, featured products, category browsing, login buttons, promotional banners.
+**What is NOT on this page:** Login/signup buttons, user profiles, watchlists, ads, reviews, or checkout/cart controls.
 
 ---
 
 ### 2.2 Search Results / Comparison View
 
-Displayed after the visitor submits a search query.
+Displayed after submitting a search query, clicking a category/budget shortcut, or applying filters.
 
 **Layout:**
-- **Search bar** — Persists at the top so the visitor can refine or start a new search.
-- **Result count** — e.g., *"12 products found for 'mechanical keyboard'"*.
-- **Sort toggle** — Default: "Lowest to Highest". One-click toggle to "Highest to Lowest".
-- **Product comparison cards** — The main content area (see Section 3 for card details).
-- **Empty state** — Friendly message if no results match the query (see Section 2.3).
+- **Sticky search bar** — Persists at the top with the current query.
+- **Responsive Filter Bar** — Category select, Max Budget (PKR) input + quick budget presets (`≤ 2,000`, `≤ 5,000`, `≤ 10,000`), Brand select, Store select, Sort selector (`Price: Low to High`, `Price: High to Low`, `Most Compared Stores`), and `Compare 2+ stores only` toggle.
+- **Removable Active Filter Chips** — Clear chips (e.g. `Category: Headsets ×`, `Budget: Under Rs. 5,000 ×`) with a one-click `Reset Filters` link.
+- **Result count & Sort toggle** — Shows matched product count + segmented sort controls (`Price: Low to High`, `Price: High to Low`, `Most Compared`).
+- **Product comparison cards** — Canonical products with brand/category/model/savings badges and lowest-to-highest store offers.
+- **Empty / No-Results state** — Context-aware recovery actions (e.g., `Remove Rs. X budget limit`, `Clear all filters`) plus category & popular search chips.
 
 **Grouped product display:** Each canonical product (matched by brand + model) is a card. Inside the card, individual store listings are shown in price-sorted order.
 
@@ -54,10 +58,10 @@ Displayed after the visitor submits a search query.
 
 | State | What the Visitor Sees |
 |-------|----------------------|
-| **No results** | Friendly message: *"No products found for '[query]'. Try a different search term."* |
-| **Store temporarily unavailable** | The store's listings are simply absent from results (no scary error messages). Data from other stores still displays normally. |
-| **All stores down** | Graceful fallback: *"We're updating our price data. Please try again shortly."* |
-| **Server error** | Generic friendly error page with a "Try again" button. |
+| **No results** | Clean SVG empty state, *"No products found for '[query]'"*, one-click recovery buttons (`Remove Rs. X budget limit`, `Clear all filters`), and clickable category & popular search chips. |
+| **404 Page Not Found** | Custom branded `404` page (`errors/404.blade.php`) with an embedded search bar, quick category links, and a "Back to Home" button. |
+| **Store temporarily unavailable** | The store's listings are simply absent from results. Data from other stores displays normally. |
+| **All stores down / empty DB** | Graceful fallback: *"We're updating our price data. Please try again shortly."* |
 
 ---
 

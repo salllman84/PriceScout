@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 5 — Testing & Polish |
-| **Status** | ✅ Complete (Project Ready for Demo & Commit) |
+| **Active Phase** | Phase 6B — Budget Search, Rich Homepage & Polished 404/Empty UI |
+| **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-01 |
-| **Next Step** | Commit project and present live FYP demo |
+| **Next Step** | Review Phase 6B in browser at http://localhost:8000 |
 
 ---
 
@@ -120,6 +120,30 @@
 - [x] Clean up code, add comments, remove debugging artifacts
 - [x] Final review of all documentation for accuracy
 - [x] Prepare for deployment / final presentation (`README.md`)
+
+---
+
+## Phase 6A: Catalog & Store Expansion
+> _Deliverables: 8 active stores (7 Pakistani + 1 UK), category schema, paginated multi-category scrapers, and expanded matching._
+
+- [x] Test scrapeability of 5 candidate Pakistani tech stores (`eezepc.com`, `techarc.pk`, `pakbyte.pk`, `xcessorieshub.com`, `xtremehardware.pk`)
+- [x] Select and seed 3 new scrape-friendly stores (`TechArc`, `EezePC`, `XcessoriesHub`) in `StoreSeeder` and `docs/REQUIREMENTS.md`
+- [x] Add indexed `category` column to `products` and `store_listings` via migration and sync `docs/ARCHITECTURE.md`
+- [x] Upgrade all 5 existing scrapers + add 3 new scrapers with expanded accessory categories and pagination
+- [x] Update `ProductMatcherService` brand dictionary, spec-token filtering, and category propagation
+- [x] Re-run full 8-store scrape (`pricescout:scrape`) and matching (`pricescout:match`)
+- [x] Verify store/category counts, multi-store product groupings, and full PHPUnit suite
+
+---
+
+## Phase 6B: Budget Search, Rich Homepage & Polished 404/Empty UI
+> _Deliverables: Budget/category filtering, rich home page category/store showcase, and polished 404/empty views._
+
+- [x] Add `SearchQueryParser` for natural-language budget & singular/plural category detection
+- [x] Add budget (`min_price`, `max_price`), `category`, `brand`, `store`, `multi_store`, and `stores_desc` sort filters + removable active filter chips on `/search`
+- [x] Enhance home page with live catalog stats, 9-category grid, Shop by Budget cards, Top Multi-Store Comparisons, and 8-store strip
+- [x] Polish no-results empty state (context-aware budget/filter recovery) and create custom `errors/404.blade.php`
+- [x] Add PHPUnit tests and verify all Phase 6B features end-to-end (`21 passed`, live HTTP verified)
 
 ---
 

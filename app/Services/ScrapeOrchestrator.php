@@ -7,9 +7,12 @@ use App\Models\ScrapeLog;
 use App\Models\Store;
 use App\Models\StoreListing;
 use App\Scrapers\CzoneScraper;
+use App\Scrapers\EezePcScraper;
 use App\Scrapers\JunaidTechScraper;
 use App\Scrapers\OverclockersUkScraper;
 use App\Scrapers\RbTechScraper;
+use App\Scrapers\TechArcScraper;
+use App\Scrapers\XcessoriesHubScraper;
 use App\Scrapers\ZahComputersScraper;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -32,6 +35,9 @@ class ScrapeOrchestrator
         'junaidtech' => JunaidTechScraper::class,
         'rb-tech-games' => RbTechScraper::class,
         'overclockers-uk' => OverclockersUkScraper::class,
+        'techarc' => TechArcScraper::class,
+        'eezepc' => EezePcScraper::class,
+        'xcessorieshub' => XcessoriesHubScraper::class,
     ];
 
     public function __construct(
@@ -89,6 +95,14 @@ class ScrapeOrchestrator
                 }
             }
 
+            if ($itemsUpdated > 0) {
+                StoreListing::query()
+                    ->where('store_id', $store->id)
+                    ->where('is_active', true)
+                    ->where('last_scraped_at', '<', $startedAt)
+                    ->update(['is_active' => false]);
+            }
+
             return ScrapeLog::create([
                 'store_id' => $store->id,
                 'status' => 'success',
@@ -130,6 +144,9 @@ class ScrapeOrchestrator
         }
 
         $normalizedPkr = $this->currencyNormalizer->normalize($originalPrice, $currency);
+        $category = isset($item['category']) && is_string($item['category']) && $item['category'] !== ''
+            ? Str::limit(trim($item['category']), 50, '')
+            : null;
         $imageUrl = isset($item['image_url']) && is_string($item['image_url']) && $item['image_url'] !== ''
             ? Str::limit(trim($item['image_url']), 1000, '')
             : null;
@@ -141,6 +158,7 @@ class ScrapeOrchestrator
             ],
             [
                 'raw_title' => Str::limit($title, 500, ''),
+                'category' => $category,
                 'original_price' => round($originalPrice, 2),
                 'currency' => $currency,
                 'normalized_price_pkr' => $normalizedPkr,

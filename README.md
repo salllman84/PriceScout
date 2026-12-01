@@ -4,7 +4,7 @@
 
 ---
 
-## Supported Stores
+## Supported Stores (8 Active)
 
 | Store | Region | Native Currency | Scraping Source |
 |---|---|---|---|
@@ -12,6 +12,9 @@
 | **ZAH Computers** (`zah-computers`) | Pakistan | PKR | JSON-LD `ItemList` |
 | **JunaidTech** (`junaidtech`) | Pakistan | PKR | Server-rendered HTML |
 | **RB Tech & Games** (`rb-tech-games`) | Pakistan | PKR | WooCommerce HTML cards |
+| **TechArc** (`techarc`) | Pakistan | PKR | WoodMart WooCommerce HTML |
+| **EezePC** (`eezepc`) | Pakistan | PKR | WoodMart WooCommerce HTML |
+| **XcessoriesHub** (`xcessorieshub`) | Pakistan | PKR | WooCommerce HTML cards |
 | **Overclockers UK** (`overclockers-uk`) | UK | GBP | JSON-LD `ItemList` |
 
 > **Multi-Currency Normalization:** Native prices (`original_price` + `currency`) are converted into `normalized_price_pkr` using manually configured rates in `config/currency.php` (`GBP => 350.0`, `PKR => 1.0`). Search results display both the normalized PKR price and the native price for international stores.
@@ -77,11 +80,11 @@ Try these queries at **http://localhost:8000** to showcase multi-store grouping 
 | Query | What It Demonstrates |
 |---|---|
 | `Razer DeathAdder` | Cross-currency comparison (**Overclockers UK** `£14.99 GBP` / `Rs. 5,247` vs **RB Tech & Games** `Rs. 5,999`) |
-| `Logitech B100` | 3-store Pakistani comparison (**Czone**, **JunaidTech**, **RB Tech & Games**) |
-| `Logitech H111` | 3-store headset comparison with part-number noise stripped (`981-000588`) |
+| `headset under 5000` | Natural-language budget + category extraction (`Category: Headsets`, `Budget: Under Rs. 5,000`) |
+| `Logitech H111` | 5-store headset comparison (**EezePC**, **Czone**, **RB Tech & Games**, **JunaidTech**, **XcessoriesHub**) |
+| `8BitDo Ultimate 2C` | 5-store controller comparison across Pakistani stores |
 | `Corsair VOID` | Cross-currency headset comparison (**ZAH Computers** vs **Overclockers UK**) + variant separation (`VOID V2` vs `VOID V2 MAX`) |
-| `A4Tech OP-750S` | 3-store comparison with tied lowest prices (**ZAH Computers** & **Czone** both `Rs. 1,000`) |
-| `Aula F75` | Multi-store mechanical keyboard comparison (**RB Tech & Games** vs **ZAH Computers**) |
+| `A4Tech OP-750S` | 4-store mouse comparison with tied lowest prices |
 
 ---
 

@@ -19,6 +19,7 @@ class StoreListing extends Model
         'store_id',
         'product_id',
         'raw_title',
+        'category',
         'original_price',
         'currency',
         'normalized_price_pkr',

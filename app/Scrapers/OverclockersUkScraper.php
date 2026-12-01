@@ -9,11 +9,14 @@ class OverclockersUkScraper extends BaseStoreScraper
 {
     private const BASE_URL = 'https://www.overclockers.co.uk';
 
-    /** @var list<string> */
+    /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
-        '/peripherals/keyboards',
-        '/peripherals/mice',
-        '/peripherals/audio/headsets',
+        'keyboards' => '/peripherals/keyboards',
+        'mice' => '/peripherals/mice',
+        'headsets' => '/peripherals/audio/headsets',
+        'mousepads' => '/peripherals/mouse-mats',
+        'microphones' => '/peripherals/audio/microphones',
+        'controllers' => '/peripherals/gamepads-game-controllers',
     ];
 
     public function getStoreSlug(): string
@@ -23,13 +26,11 @@ class OverclockersUkScraper extends BaseStoreScraper
 
     public function scrape(): array
     {
-        $items = [];
-
-        foreach (self::CATEGORY_PATHS as $path) {
-            $html = $this->fetchHtml(self::BASE_URL.$path);
-            $items = array_merge($items, $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'GBP'));
-        }
-
-        return $this->deduplicateByUrl($items);
+        return $this->scrapePaginatedCategories(
+            self::CATEGORY_PATHS,
+            fn (string $path, int $page): string => self::BASE_URL.$path.($page > 1 ? "?page={$page}" : ''),
+            fn (string $html, string $category): array => $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'GBP', $category),
+            maxPages: 3,
+        );
     }
 }

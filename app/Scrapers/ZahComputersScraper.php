@@ -9,11 +9,16 @@ class ZahComputersScraper extends BaseStoreScraper
 {
     private const BASE_URL = 'https://zahcomputers.pk';
 
-    /** @var list<string> */
+    /** @var array<string, string|list<string>> */
     private const CATEGORY_PATHS = [
-        '/category/keyboards',
-        '/category/mouse',
-        '/category/headphones-earphones',
+        'keyboards' => '/category/keyboards',
+        'mice' => '/category/mouse',
+        'headsets' => '/category/headphones-earphones',
+        'mousepads' => '/category/mouse-pad',
+        'speakers' => ['/category/speakers', '/category/portable-bluetooth-speakers'],
+        'microphones' => '/category/microphone',
+        'controllers' => '/category/gaming-controllers',
+        'cables-hubs' => '/category/cables',
     ];
 
     public function getStoreSlug(): string
@@ -23,13 +28,11 @@ class ZahComputersScraper extends BaseStoreScraper
 
     public function scrape(): array
     {
-        $items = [];
-
-        foreach (self::CATEGORY_PATHS as $path) {
-            $html = $this->fetchHtml(self::BASE_URL.$path);
-            $items = array_merge($items, $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'PKR'));
-        }
-
-        return $this->deduplicateByUrl($items);
+        return $this->scrapePaginatedCategories(
+            self::CATEGORY_PATHS,
+            fn (string $path, int $page): string => self::BASE_URL.$path.($page > 1 ? "/page/{$page}/" : ''),
+            fn (string $html, string $category): array => $this->extractJsonLdItemListProducts($html, self::BASE_URL, 'PKR', $category),
+            maxPages: 4,
+        );
     }
 }

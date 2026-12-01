@@ -51,6 +51,27 @@ class StoreSeeder extends Seeder
                 'currency' => 'GBP',
                 'is_active' => true,
             ],
+            [
+                'name' => 'TechArc',
+                'slug' => 'techarc',
+                'base_url' => 'https://techarc.pk',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'EezePC',
+                'slug' => 'eezepc',
+                'base_url' => 'https://eezepc.com',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'XcessoriesHub',
+                'slug' => 'xcessorieshub',
+                'base_url' => 'https://xcessorieshub.com',
+                'currency' => 'PKR',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($stores as $store) {

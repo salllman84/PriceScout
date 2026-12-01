@@ -4,8 +4,12 @@
     $listings = $product->listings;
     $storeCount = $listings->pluck('store_id')->unique()->count();
     $cheapest = $listings->first();
+    $minPrice = $listings->isNotEmpty() ? (float) $listings->min('normalized_price_pkr') : 0;
+    $maxPrice = $listings->isNotEmpty() ? (float) $listings->max('normalized_price_pkr') : 0;
+    $savings = round($maxPrice - $minPrice, 0);
     $displayTitle = $product->displayTitle();
     $imageUrl = $product->image_url ?: ($cheapest?->image_url);
+    $categoryLabel = $product->category ? (config("categories.items.{$product->category}.label") ?? ucfirst($product->category)) : null;
 @endphp
 
 <article class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -30,11 +34,20 @@
 
         <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
             <div>
-                <h2 class="text-base sm:text-lg font-semibold text-slate-900 leading-snug">
+                <h2 class="text-base sm:text-lg font-semibold text-slate-900 leading-snug break-words">
                     {{ $displayTitle }}
                 </h2>
 
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    @if ($categoryLabel)
+                        <a
+                            href="{{ route('search', ['category' => $product->category]) }}"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"
+                        >
+                            {{ $categoryLabel }}
+                        </a>
+                    @endif
+
                     @if ($product->brand)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
                             {{ $product->brand }}
@@ -47,9 +60,15 @@
                         </span>
                     @endif
 
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium {{ $storeCount >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600' }}">
                         {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
                     </span>
+
+                    @if ($storeCount >= 2 && $savings > 0)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800">
+                            Save Rs. {{ number_format($savings, 0) }}
+                        </span>
+                    @endif
                 </div>
             </div>
 
