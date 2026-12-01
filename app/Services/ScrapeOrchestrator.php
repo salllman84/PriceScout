@@ -18,16 +18,19 @@ use App\Scrapers\ShophiveScraper;
 use App\Scrapers\TechArcScraper;
 use App\Scrapers\XcessoriesHubScraper;
 use App\Scrapers\ZahComputersScraper;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Throwable;
 
 /**
  * Coordinates isolated store scrapers, normalizes prices to PKR,
- * upserts store listings, and records scrape_logs with strict fault isolation.
+ * bulk-upserts store listings, and records scrape_logs with strict fault isolation.
  */
 class ScrapeOrchestrator
 {
+    private const BATCH_CHUNK_SIZE = 200;
+
     /**
      * Map of store slugs to their dedicated scraper classes.
      *
@@ -55,11 +58,16 @@ class ScrapeOrchestrator
     /**
      * Scrape all active stores (or a single store by slug) with fault isolation.
      *
+     * @param  null|callable(Store): void  $onStoreStart
+     * @param  null|callable(Store, ScrapeLog, float): void  $onStoreFinish
      * @return array<int, ScrapeLog>
      */
-    public function run(?string $storeSlug = null): array
-    {
-        $query = Store::query()->where('is_active', true);
+    public function run(
+        ?string $storeSlug = null,
+        ?callable $onStoreStart = null,
+        ?callable $onStoreFinish = null,
+    ): array {
+        $query = Store::query()->where('is_active', true)->orderBy('id');
 
         if ($storeSlug !== null && $storeSlug !== '') {
             $query->where('slug', $storeSlug);
@@ -74,14 +82,25 @@ class ScrapeOrchestrator
         $logs = [];
 
         foreach ($stores as $store) {
-            $logs[] = $this->runStore($store);
+            if ($onStoreStart !== null) {
+                $onStoreStart($store);
+            }
+
+            $t0 = microtime(true);
+            $log = $this->runStore($store);
+            $elapsed = microtime(true) - $t0;
+            $logs[] = $log;
+
+            if ($onStoreFinish !== null) {
+                $onStoreFinish($store, $log, $elapsed);
+            }
         }
 
         return $logs;
     }
 
     /**
-     * Execute a single store's scraper inside a fault-isolated boundary.
+     * Execute a single store's scraper inside a fault-isolated boundary using batched writes.
      */
     public function runStore(Store $store): ScrapeLog
     {
@@ -95,20 +114,95 @@ class ScrapeOrchestrator
             $rawItems = $scraper->scrape();
             $itemsFound = count($rawItems);
 
+            $now = now();
+            $validByUrl = [];
+
             foreach ($rawItems as $item) {
-                if ($this->upsertListing($store, $item)) {
-                    $itemsUpdated++;
-                } else {
+                $normalizedRow = $this->prepareListingRow($store, $item, $now);
+                if ($normalizedRow === null) {
                     $itemsFailed++;
+
+                    continue;
                 }
+
+                $validByUrl[$normalizedRow['product_url']] = $normalizedRow;
             }
 
-            if ($itemsUpdated > 0) {
-                StoreListing::query()
-                    ->where('store_id', $store->id)
-                    ->where('is_active', true)
-                    ->where('last_scraped_at', '<', $startedAt)
-                    ->update(['is_active' => false]);
+            $itemsUpdated = count($validByUrl);
+
+            if ($validByUrl !== []) {
+                DB::transaction(function () use ($store, $validByUrl, $now): void {
+                    $existingRows = StoreListing::query()
+                        ->where('store_id', $store->id)
+                        ->get(['id', 'product_url', 'is_active']);
+
+                    $existingIdsByUrl = [];
+                    $activeIds = [];
+
+                    foreach ($existingRows as $existingRow) {
+                        $existingIdsByUrl[$existingRow->product_url] = (int) $existingRow->id;
+                        if ((bool) $existingRow->is_active) {
+                            $activeIds[] = (int) $existingRow->id;
+                        }
+                    }
+
+                    $toUpdate = [];
+                    $toInsert = [];
+                    $keptIds = [];
+
+                    foreach ($validByUrl as $url => $row) {
+                        if (isset($existingIdsByUrl[$url])) {
+                            $id = $existingIdsByUrl[$url];
+                            $keptIds[$id] = true;
+                            $toUpdate[] = array_merge($row, [
+                                'id' => $id,
+                            ]);
+                        } else {
+                            $toInsert[] = array_merge($row, [
+                                'product_id' => null,
+                                'outbound_clicks' => 0,
+                                'created_at' => $now,
+                            ]);
+                        }
+                    }
+
+                    foreach (array_chunk($toUpdate, self::BATCH_CHUNK_SIZE) as $chunk) {
+                        StoreListing::upsert(
+                            $chunk,
+                            ['id'],
+                            [
+                                'raw_title',
+                                'department',
+                                'category',
+                                'original_price',
+                                'currency',
+                                'normalized_price_pkr',
+                                'image_url',
+                                'is_active',
+                                'last_scraped_at',
+                                'updated_at',
+                            ]
+                        );
+                    }
+
+                    foreach (array_chunk($toInsert, self::BATCH_CHUNK_SIZE) as $chunk) {
+                        StoreListing::insert($chunk);
+                    }
+
+                    $staleIds = array_values(array_filter(
+                        $activeIds,
+                        fn (int $id): bool => !isset($keptIds[$id])
+                    ));
+
+                    foreach (array_chunk($staleIds, self::BATCH_CHUNK_SIZE) as $chunk) {
+                        StoreListing::query()
+                            ->whereIn('id', $chunk)
+                            ->update([
+                                'is_active' => false,
+                                'updated_at' => $now,
+                            ]);
+                    }
+                });
             }
 
             return ScrapeLog::create([
@@ -136,11 +230,12 @@ class ScrapeOrchestrator
     }
 
     /**
-     * Validate, normalize currency, and upsert a single scraped listing.
+     * Validate and normalize one scraped item into an associative row ready for bulk write.
      *
      * @param  array<string, mixed>  $item
+     * @return array<string, mixed>|null
      */
-    private function upsertListing(Store $store, array $item): bool
+    private function prepareListingRow(Store $store, array $item, mixed $timestamp): ?array
     {
         $title = trim((string) ($item['raw_title'] ?? ''));
         $url = trim((string) ($item['product_url'] ?? ''));
@@ -148,7 +243,7 @@ class ScrapeOrchestrator
         $currency = strtoupper(trim((string) ($item['currency'] ?? $store->currency)));
 
         if ($title === '' || $url === '' || $originalPrice <= 0) {
-            return false;
+            return null;
         }
 
         $normalizedPkr = $this->currencyNormalizer->normalize($originalPrice, $currency);
@@ -162,25 +257,20 @@ class ScrapeOrchestrator
             ? Str::limit(trim($item['image_url']), 1000, '')
             : null;
 
-        StoreListing::updateOrCreate(
-            [
-                'store_id' => $store->id,
-                'product_url' => Str::limit($url, 1000, ''),
-            ],
-            [
-                'raw_title' => Str::limit($title, 500, ''),
-                'department' => is_string($department) ? $department : null,
-                'category' => $category,
-                'original_price' => round($originalPrice, 2),
-                'currency' => $currency,
-                'normalized_price_pkr' => $normalizedPkr,
-                'image_url' => $imageUrl,
-                'is_active' => true,
-                'last_scraped_at' => now(),
-            ]
-        );
-
-        return true;
+        return [
+            'store_id' => $store->id,
+            'raw_title' => Str::limit($title, 500, ''),
+            'department' => is_string($department) ? $department : null,
+            'category' => $category,
+            'original_price' => round($originalPrice, 2),
+            'currency' => $currency,
+            'normalized_price_pkr' => $normalizedPkr,
+            'product_url' => Str::limit($url, 1000, ''),
+            'image_url' => $imageUrl,
+            'is_active' => true,
+            'last_scraped_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ];
     }
 
     /**

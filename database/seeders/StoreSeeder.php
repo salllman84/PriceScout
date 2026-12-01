@@ -114,11 +114,16 @@ class StoreSeeder extends Seeder
             ],
         ];
 
-        foreach ($stores as $store) {
-            Store::updateOrCreate(
-                ['slug' => $store['slug']],
-                $store
-            );
-        }
+        $now = now();
+        $rows = array_map(fn (array $store): array => array_merge($store, [
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]), $stores);
+
+        Store::upsert(
+            $rows,
+            ['slug'],
+            ['name', 'base_url', 'currency', 'logo_path', 'is_active', 'updated_at']
+        );
     }
 }

@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
  */
 class ProductMatcherService
 {
+    private const BATCH_CHUNK_SIZE = 300;
+
     /**
      * Ordered brand alias map (checked case-insensitively with word boundaries).
      * Multi-word aliases appear alongside canonical display names.
@@ -469,34 +471,435 @@ class ProductMatcherService
             $query->whereNull('product_id');
         }
 
-        $listings = $query->get();
+        $listings = $query->get([
+            'id',
+            'store_id',
+            'product_id',
+            'raw_title',
+            'category',
+            'department',
+            'variant_key',
+            'pta_status',
+            'original_price',
+            'currency',
+            'normalized_price_pkr',
+            'product_url',
+            'image_url',
+            'is_active',
+            'last_scraped_at',
+            'created_at',
+            'updated_at',
+        ]);
 
+        $now = now();
         $matchedByModel = 0;
         $standalone = 0;
 
-        DB::transaction(function () use ($listings, &$matchedByModel, &$standalone): void {
-            foreach ($listings as $listing) {
-                $isCanonicalGroup = $this->matchListing($listing);
-                if ($isCanonicalGroup) {
-                    $matchedByModel++;
+        $existingProducts = Product::query()->get([
+            'id',
+            'slug',
+            'normalized_title',
+            'brand',
+            'model_number',
+            'variant_key',
+            'pta_status',
+            'category',
+            'department',
+            'image_url',
+            'created_at',
+            'updated_at',
+        ]);
+
+        $usedSlugs = [];
+        $productsById = [];
+        $canonicalByKey = [];
+
+        foreach ($existingProducts as $product) {
+            if ($product->slug !== null && $product->slug !== '') {
+                $usedSlugs[$product->slug] = true;
+            }
+
+            $row = [
+                'id' => (int) $product->id,
+                'slug' => $product->slug,
+                'normalized_title' => (string) $product->normalized_title,
+                'brand' => $product->brand,
+                'model_number' => $product->model_number,
+                'variant_key' => $product->variant_key,
+                'pta_status' => $product->pta_status,
+                'category' => $product->category,
+                'department' => $product->department,
+                'image_url' => $product->image_url,
+                'created_at' => $product->created_at ?? $now,
+                'updated_at' => $product->updated_at ?? $now,
+            ];
+
+            $productsById[$row['id']] = $row;
+
+            if ($product->brand !== null && $product->model_number !== null) {
+                $key = $this->canonicalGroupKey(
+                    $product->brand,
+                    $product->model_number,
+                    $product->variant_key,
+                    $product->pta_status
+                );
+                $canonicalByKey[$key] ??= $row['id'];
+            }
+        }
+
+        $listingCountsByProduct = StoreListing::query()
+            ->whereNotNull('product_id')
+            ->selectRaw('product_id, COUNT(*) as aggregate')
+            ->groupBy('product_id')
+            ->pluck('aggregate', 'product_id')
+            ->all();
+
+        $newProducts = [];
+        $dirtyExistingProductIds = [];
+        $touchedExistingCanonicalIds = [];
+        $canonicalTitleCandidates = [];
+        $canonicalCategoryVotes = [];
+        $canonicalDepartments = [];
+        $pendingListings = [];
+
+        foreach ($listings as $listing) {
+            $rawTitle = $listing->raw_title;
+            $category = $listing->category;
+            $department = $listing->department ?? ($category ? config("categories.items.{$category}.department") : null);
+            $department = is_string($department) && $department !== '' ? $department : null;
+
+            $brand = $this->extractBrand($rawTitle);
+            $modelNumber = $this->extractModelNumber($rawTitle, $brand, $category);
+            $variantKey = $this->extractVariantKey($rawTitle, $category);
+            $ptaStatus = $this->extractPtaStatus($rawTitle, $category);
+            $normalizedTitle = $this->normalizeTitle($rawTitle);
+
+            if ($brand !== null && $modelNumber !== null) {
+                $matchedByModel++;
+                $groupKey = $this->canonicalGroupKey($brand, $modelNumber, $variantKey, $ptaStatus);
+
+                if (isset($canonicalByKey[$groupKey])) {
+                    $targetRef = $canonicalByKey[$groupKey];
+                    $isNew = is_string($targetRef);
+                    $cur = $isNew ? $newProducts[$targetRef] : $productsById[$targetRef];
+                    $changed = false;
+
+                    if ($cur['slug'] === null || $cur['slug'] === '') {
+                        $slugSeed = $this->buildCanonicalSlugSeed($brand, $modelNumber, $variantKey, $ptaStatus, $normalizedTitle);
+                        $cur['slug'] = $this->allocateUniqueSlug($slugSeed, $usedSlugs);
+                        $changed = true;
+                    }
+
+                    if ($cur['image_url'] === null && $listing->image_url !== null) {
+                        $cur['image_url'] = $listing->image_url;
+                        $changed = true;
+                    }
+
+                    if ($cur['category'] === null && $category !== null) {
+                        $cur['category'] = $category;
+                        $changed = true;
+                    }
+
+                    if ($cur['department'] === null && $department !== null) {
+                        $cur['department'] = $department;
+                        $changed = true;
+                    }
+
+                    if (
+                        $normalizedTitle !== ''
+                        && strlen($normalizedTitle) < strlen((string) $cur['normalized_title'])
+                        && str_contains($normalizedTitle, strtolower($brand))
+                    ) {
+                        $cur['normalized_title'] = $normalizedTitle;
+                        $changed = true;
+                    }
+
+                    if ($isNew) {
+                        $newProducts[$targetRef] = $cur;
+                    } else {
+                        $touchedExistingCanonicalIds[$targetRef] = true;
+                        if ($changed) {
+                            $cur['updated_at'] = $now;
+                            $productsById[$targetRef] = $cur;
+                            $dirtyExistingProductIds[$targetRef] = true;
+                        }
+                    }
                 } else {
-                    $standalone++;
+                    $targetRef = 'new_'.count($newProducts);
+                    $slugSeed = $this->buildCanonicalSlugSeed($brand, $modelNumber, $variantKey, $ptaStatus, $normalizedTitle);
+                    $newProducts[$targetRef] = [
+                        'slug' => $this->allocateUniqueSlug($slugSeed, $usedSlugs),
+                        'normalized_title' => $normalizedTitle,
+                        'brand' => $brand,
+                        'model_number' => $modelNumber,
+                        'variant_key' => $variantKey,
+                        'pta_status' => $ptaStatus,
+                        'category' => $category,
+                        'department' => $department,
+                        'image_url' => $listing->image_url,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $canonicalByKey[$groupKey] = $targetRef;
+                }
+
+                if ($normalizedTitle !== '') {
+                    $canonicalTitleCandidates[$targetRef][] = $normalizedTitle;
+                }
+                if ($category !== null && $category !== '') {
+                    $canonicalCategoryVotes[$targetRef][$category] = ($canonicalCategoryVotes[$targetRef][$category] ?? 0) + 1;
+                }
+                if ($department !== null) {
+                    $canonicalDepartments[$targetRef] ??= $department;
+                }
+
+                $pendingListings[] = [
+                    'listing' => $listing,
+                    'target' => $targetRef,
+                    'department' => $department,
+                    'variant_key' => $variantKey,
+                    'pta_status' => $ptaStatus,
+                ];
+
+                continue;
+            }
+
+            // Standalone fallback: preserve existing ungrouped row when exclusively owned.
+            $standalone++;
+            $existingProductId = $listing->product_id ? (int) $listing->product_id : null;
+
+            if (
+                $existingProductId !== null
+                && isset($productsById[$existingProductId])
+                && $productsById[$existingProductId]['model_number'] === null
+                && ((int) ($listingCountsByProduct[$existingProductId] ?? 0)) <= 1
+            ) {
+                $cur = $productsById[$existingProductId];
+                $newSlug = ($cur['slug'] === null || $cur['slug'] === '')
+                    ? $this->allocateUniqueSlug($normalizedTitle, $usedSlugs)
+                    : $cur['slug'];
+                $newCategory = $category ?? $cur['category'];
+                $newDepartment = $department ?? $cur['department'];
+                $newImage = $cur['image_url'] ?? $listing->image_url;
+
+                if (
+                    $cur['slug'] !== $newSlug
+                    || $cur['normalized_title'] !== $normalizedTitle
+                    || $cur['brand'] !== $brand
+                    || $cur['variant_key'] !== $variantKey
+                    || $cur['pta_status'] !== $ptaStatus
+                    || $cur['category'] !== $newCategory
+                    || $cur['department'] !== $newDepartment
+                    || $cur['image_url'] !== $newImage
+                ) {
+                    $productsById[$existingProductId] = array_merge($cur, [
+                        'slug' => $newSlug,
+                        'normalized_title' => $normalizedTitle,
+                        'brand' => $brand,
+                        'variant_key' => $variantKey,
+                        'pta_status' => $ptaStatus,
+                        'category' => $newCategory,
+                        'department' => $newDepartment,
+                        'image_url' => $newImage,
+                        'updated_at' => $now,
+                    ]);
+                    $dirtyExistingProductIds[$existingProductId] = true;
+                }
+
+                $targetRef = $existingProductId;
+            } else {
+                $targetRef = 'new_'.count($newProducts);
+                $newProducts[$targetRef] = [
+                    'slug' => $this->allocateUniqueSlug($normalizedTitle, $usedSlugs),
+                    'normalized_title' => $normalizedTitle,
+                    'brand' => $brand,
+                    'model_number' => null,
+                    'variant_key' => $variantKey,
+                    'pta_status' => $ptaStatus,
+                    'category' => $category,
+                    'department' => $department,
+                    'image_url' => $listing->image_url,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            $pendingListings[] = [
+                'listing' => $listing,
+                'target' => $targetRef,
+                'department' => $department,
+                'variant_key' => $variantKey,
+                'pta_status' => $ptaStatus,
+            ];
+        }
+
+        // Apply canonical title/category/department polish in memory for full runs (and new products).
+        foreach ($canonicalTitleCandidates as $targetRef => $candidates) {
+            if ($onlyUnmatched && is_int($targetRef)) {
+                continue;
+            }
+
+            $isNew = is_string($targetRef);
+            $cur = $isNew ? $newProducts[$targetRef] : $productsById[$targetRef];
+            $changed = false;
+
+            $brandLower = mb_strtolower((string) $cur['brand'], 'UTF-8');
+            $preferred = array_values(array_filter(
+                $candidates,
+                fn (string $t): bool => $brandLower !== '' && str_contains($t, $brandLower)
+            ));
+            $pool = $preferred !== [] ? $preferred : $candidates;
+            usort($pool, fn (string $a, string $b): int => strlen($a) <=> strlen($b));
+            $bestTitle = $pool[0] ?? null;
+
+            if ($bestTitle !== null && $bestTitle !== $cur['normalized_title']) {
+                $cur['normalized_title'] = $bestTitle;
+                $changed = true;
+            }
+
+            $votes = $canonicalCategoryVotes[$targetRef] ?? [];
+            $bestCategory = null;
+            if ($votes !== []) {
+                arsort($votes);
+                $bestCategory = (string) array_key_first($votes);
+                if ($bestCategory !== $cur['category']) {
+                    $cur['category'] = $bestCategory;
+                    $changed = true;
+                }
+            } else {
+                $bestCategory = $cur['category'];
+            }
+
+            $resolvedDept = $bestCategory
+                ? (config("categories.items.{$bestCategory}.department") ?? ($canonicalDepartments[$targetRef] ?? null))
+                : ($canonicalDepartments[$targetRef] ?? null);
+            if (is_string($resolvedDept) && $resolvedDept !== $cur['department']) {
+                $cur['department'] = $resolvedDept;
+                $changed = true;
+            }
+
+            if ($changed) {
+                if ($isNew) {
+                    $newProducts[$targetRef] = $cur;
+                } else {
+                    $cur['updated_at'] = $now;
+                    $productsById[$targetRef] = $cur;
+                    $dirtyExistingProductIds[$targetRef] = true;
+                }
+            }
+        }
+
+        DB::transaction(function () use (
+            $newProducts,
+            $dirtyExistingProductIds,
+            $productsById,
+            $pendingListings,
+            $onlyUnmatched,
+            $touchedExistingCanonicalIds,
+            $now,
+        ): void {
+            $virtualToProductId = [];
+
+            if ($newProducts !== []) {
+                $newRows = array_values($newProducts);
+                foreach (array_chunk($newRows, self::BATCH_CHUNK_SIZE) as $chunk) {
+                    Product::insert($chunk);
+                }
+
+                $slugToId = [];
+                $newSlugs = array_column($newRows, 'slug');
+                foreach (array_chunk($newSlugs, 500) as $slugChunk) {
+                    $pairs = Product::query()->whereIn('slug', $slugChunk)->pluck('id', 'slug')->all();
+                    foreach ($pairs as $slug => $id) {
+                        $slugToId[(string) $slug] = (int) $id;
+                    }
+                }
+
+                foreach ($newProducts as $virtualKey => $row) {
+                    $virtualToProductId[$virtualKey] = $slugToId[$row['slug']];
                 }
             }
 
+            if ($dirtyExistingProductIds !== []) {
+                $productUpdates = [];
+                foreach (array_keys($dirtyExistingProductIds) as $pid) {
+                    $productUpdates[] = $productsById[$pid];
+                }
+
+                foreach (array_chunk($productUpdates, self::BATCH_CHUNK_SIZE) as $chunk) {
+                    Product::upsert(
+                        $chunk,
+                        ['id'],
+                        ['slug', 'normalized_title', 'brand', 'model_number', 'variant_key', 'pta_status', 'category', 'department', 'image_url', 'updated_at']
+                    );
+                }
+            }
+
+            $listingUpdates = [];
+            foreach ($pendingListings as $item) {
+                /** @var StoreListing $listing */
+                $listing = $item['listing'];
+                $target = $item['target'];
+                $finalProductId = is_string($target) ? $virtualToProductId[$target] : (int) $target;
+                $newDept = $item['department'] ?? $listing->department;
+
+                if (
+                    (int) $listing->product_id === $finalProductId
+                    && $listing->department === $newDept
+                    && $listing->variant_key === $item['variant_key']
+                    && $listing->pta_status === $item['pta_status']
+                ) {
+                    continue;
+                }
+
+                $listingUpdates[] = [
+                    'id' => (int) $listing->id,
+                    'store_id' => (int) $listing->store_id,
+                    'product_id' => $finalProductId,
+                    'raw_title' => $listing->raw_title,
+                    'category' => $listing->category,
+                    'department' => $newDept,
+                    'variant_key' => $item['variant_key'],
+                    'pta_status' => $item['pta_status'],
+                    'original_price' => $listing->original_price,
+                    'currency' => $listing->currency,
+                    'normalized_price_pkr' => $listing->normalized_price_pkr,
+                    'product_url' => $listing->product_url,
+                    'image_url' => $listing->image_url,
+                    'is_active' => (bool) $listing->is_active,
+                    'last_scraped_at' => $listing->last_scraped_at,
+                    'created_at' => $listing->created_at ?? $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            foreach (array_chunk($listingUpdates, self::BATCH_CHUNK_SIZE) as $chunk) {
+                StoreListing::upsert(
+                    $chunk,
+                    ['id'],
+                    ['product_id', 'department', 'variant_key', 'pta_status', 'updated_at']
+                );
+            }
+
             $this->pruneOrphanedProducts();
-            $this->refreshCanonicalTitles();
+
+            if ($onlyUnmatched && $touchedExistingCanonicalIds !== []) {
+                $this->refreshCanonicalTitles(array_keys($touchedExistingCanonicalIds));
+            }
         });
 
-        $multiStoreProducts = Product::query()
-            ->whereHas('listings', function ($q): void {
-                $q->where('is_active', true);
-            })
-            ->with(['listings' => function ($q): void {
-                $q->where('is_active', true)->select('id', 'product_id', 'store_id');
-            }])
-            ->get()
-            ->filter(fn (Product $p): bool => $p->listings->pluck('store_id')->unique()->count() >= 2)
+        $multiStoreProducts = (int) DB::query()
+            ->fromSub(
+                DB::table('store_listings')
+                    ->join('stores', 'stores.id', '=', 'store_listings.store_id')
+                    ->where('store_listings.is_active', true)
+                    ->where('stores.is_active', true)
+                    ->whereNotNull('store_listings.product_id')
+                    ->select('store_listings.product_id')
+                    ->groupBy('store_listings.product_id')
+                    ->havingRaw('COUNT(DISTINCT store_listings.store_id) >= 2'),
+                'multi_store_counts'
+            )
             ->count();
 
         CatalogNavigationService::clearCache();
@@ -1285,72 +1688,159 @@ class ProductMatcherService
     }
 
     /**
-     * Ensure each canonical product's normalized_title reflects its cleanest active listing title.
+     * Build a stable composite lookup key for canonical product grouping in memory.
      */
-    private function refreshCanonicalTitles(): void
+    private function canonicalGroupKey(string $brand, string $modelNumber, ?string $variantKey, ?string $ptaStatus): string
     {
-        Product::query()
+        return $brand."\0".$modelNumber."\0".($variantKey ?? '')."\0".($ptaStatus ?? '');
+    }
+
+    /**
+     * Build the preferred URL-slug seed text for a canonical product.
+     */
+    private function buildCanonicalSlugSeed(
+        string $brand,
+        string $modelNumber,
+        ?string $variantKey,
+        ?string $ptaStatus,
+        string $fallbackNormalizedTitle,
+    ): string {
+        $seed = trim(implode(' ', array_filter([
+            $brand,
+            $modelNumber,
+            $variantKey,
+            $ptaStatus ? str_replace('_', ' ', $ptaStatus) : null,
+        ])));
+
+        return $seed !== '' ? $seed : $fallbackNormalizedTitle;
+    }
+
+    /**
+     * Allocate a guaranteed-unique slug in O(1) memory and reserve it immediately.
+     *
+     * @param  array<string, bool>  $usedSlugs
+     */
+    private function allocateUniqueSlug(string $baseText, array &$usedSlugs): string
+    {
+        $baseSlug = trim(Str::slug(Str::limit($baseText, 120, '')), '-');
+        if ($baseSlug === '') {
+            $baseSlug = 'product';
+        }
+
+        $candidate = $baseSlug;
+        $suffix = 2;
+
+        while (isset($usedSlugs[$candidate])) {
+            $candidate = Str::limit($baseSlug, 240, '').'-'.$suffix;
+            $suffix++;
+        }
+
+        $usedSlugs[$candidate] = true;
+
+        return $candidate;
+    }
+
+    /**
+     * Ensure each canonical product's normalized_title reflects its cleanest active listing title.
+     *
+     * @param  list<int>|null  $productIds
+     */
+    private function refreshCanonicalTitles(?array $productIds = null): void
+    {
+        $now = now();
+        $query = Product::query()
             ->whereNotNull('model_number')
             ->with(['listings' => function ($q): void {
                 $q->where('is_active', true)->select('id', 'product_id', 'raw_title', 'category', 'department');
-            }])
-            ->chunkById(100, function ($products): void {
-                foreach ($products as $product) {
-                    $updates = [];
+            }]);
 
-                    $candidates = $product->listings
-                        ->map(fn (StoreListing $l): string => $this->normalizeTitle($l->raw_title))
-                        ->filter(fn (string $t): bool => $t !== '');
+        if ($productIds !== null) {
+            $query->whereIn('id', $productIds);
+        }
 
-                    if ($candidates->isNotEmpty()) {
-                        $brandLower = mb_strtolower((string) $product->brand, 'UTF-8');
-                        $preferred = $candidates->filter(
-                            fn (string $t): bool => $brandLower !== '' && str_contains($t, $brandLower)
-                        );
+        $query->chunkById(self::BATCH_CHUNK_SIZE, function ($products) use ($now): void {
+            $batchUpdates = [];
 
-                        $best = ($preferred->isNotEmpty() ? $preferred : $candidates)
-                            ->sortBy(fn (string $t): int => strlen($t))
-                            ->first();
+            foreach ($products as $product) {
+                $updates = [];
 
-                        if ($best !== null && $best !== $product->normalized_title) {
-                            $updates['normalized_title'] = $best;
-                        }
-                    }
+                $candidates = $product->listings
+                    ->map(fn (StoreListing $l): string => $this->normalizeTitle($l->raw_title))
+                    ->filter(fn (string $t): bool => $t !== '');
 
-                    $bestCategory = $product->listings
-                        ->pluck('category')
-                        ->filter()
-                        ->countBy()
-                        ->sortDesc()
-                        ->keys()
+                if ($candidates->isNotEmpty()) {
+                    $brandLower = mb_strtolower((string) $product->brand, 'UTF-8');
+                    $preferred = $candidates->filter(
+                        fn (string $t): bool => $brandLower !== '' && str_contains($t, $brandLower)
+                    );
+
+                    $best = ($preferred->isNotEmpty() ? $preferred : $candidates)
+                        ->sortBy(fn (string $t): int => strlen($t))
                         ->first();
 
-                    if ($bestCategory !== null && $bestCategory !== $product->category) {
-                        $updates['category'] = $bestCategory;
-                    }
-
-                    $resolvedDepartment = $bestCategory
-                        ? config("categories.items.{$bestCategory}.department")
-                        : $product->listings->pluck('department')->filter()->first();
-
-                    if (is_string($resolvedDepartment) && $resolvedDepartment !== $product->department) {
-                        $updates['department'] = $resolvedDepartment;
-                    }
-
-                    if ($product->slug === null) {
-                        $slugSeed = trim(implode(' ', array_filter([
-                            $product->brand,
-                            $product->model_number,
-                            $product->variant_key,
-                            $product->pta_status ? str_replace('_', ' ', $product->pta_status) : null,
-                        ])));
-                        $updates['slug'] = $this->generateUniqueSlug($slugSeed !== '' ? $slugSeed : ($updates['normalized_title'] ?? $product->normalized_title), $product->id);
-                    }
-
-                    if ($updates !== []) {
-                        $product->update($updates);
+                    if ($best !== null && $best !== $product->normalized_title) {
+                        $updates['normalized_title'] = $best;
                     }
                 }
-            });
+
+                $bestCategory = $product->listings
+                    ->pluck('category')
+                    ->filter()
+                    ->countBy()
+                    ->sortDesc()
+                    ->keys()
+                    ->first();
+
+                if ($bestCategory !== null && $bestCategory !== $product->category) {
+                    $updates['category'] = $bestCategory;
+                }
+
+                $resolvedDepartment = $bestCategory
+                    ? config("categories.items.{$bestCategory}.department")
+                    : $product->listings->pluck('department')->filter()->first();
+
+                if (is_string($resolvedDepartment) && $resolvedDepartment !== $product->department) {
+                    $updates['department'] = $resolvedDepartment;
+                }
+
+                $slug = $product->slug;
+                if ($slug === null) {
+                    $slugSeed = $this->buildCanonicalSlugSeed(
+                        (string) $product->brand,
+                        (string) $product->model_number,
+                        $product->variant_key,
+                        $product->pta_status,
+                        $updates['normalized_title'] ?? $product->normalized_title,
+                    );
+                    $slug = $this->generateUniqueSlug($slugSeed, $product->id);
+                    $updates['slug'] = $slug;
+                }
+
+                if ($updates !== []) {
+                    $batchUpdates[] = [
+                        'id' => (int) $product->id,
+                        'slug' => $slug,
+                        'normalized_title' => $updates['normalized_title'] ?? $product->normalized_title,
+                        'brand' => $product->brand,
+                        'model_number' => $product->model_number,
+                        'variant_key' => $product->variant_key,
+                        'pta_status' => $product->pta_status,
+                        'category' => $updates['category'] ?? $product->category,
+                        'department' => $updates['department'] ?? $product->department,
+                        'image_url' => $product->image_url,
+                        'created_at' => $product->created_at ?? $now,
+                        'updated_at' => $now,
+                    ];
+                }
+            }
+
+            if ($batchUpdates !== []) {
+                Product::upsert(
+                    $batchUpdates,
+                    ['id'],
+                    ['slug', 'normalized_title', 'category', 'department', 'updated_at']
+                );
+            }
+        });
     }
 }

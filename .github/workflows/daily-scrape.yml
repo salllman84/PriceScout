@@ -51,7 +51,7 @@ jobs:
           CACHE_STORE: database
           LOG_CHANNEL: stderr
         run: |
-          php artisan migrate --force
-          php artisan db:seed --class=StoreSeeder --force
-          php artisan pricescout:scrape
-          php artisan pricescout:stats
+          php artisan migrate --force --no-interaction
+          php artisan db:seed --class=StoreSeeder --force --no-interaction
+          php -d output_buffering=0 -d implicit_flush=1 artisan pricescout:scrape --no-interaction
+          php artisan pricescout:stats --no-interaction
