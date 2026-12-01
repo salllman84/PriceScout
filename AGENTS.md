@@ -14,14 +14,14 @@ The following features are **permanently OUT OF SCOPE**. Do not implement, scaff
 
 | # | Excluded Feature |
 |---|------------------|
-| 1 | User accounts, registration, login, or user profiles |
+| 1 | Public shopper accounts, registration, login, or user profiles |
 | 2 | Watchlists or saved/favourite products |
 | 3 | Email alerts, push notifications, or in-app notifications |
 | 4 | Price history charts or historical price tracking |
 | 5 | Product reviews, star ratings, or quality comparisons |
 | 6 | Delivery charges, shipping times, or location-based pricing |
 | 7 | Checkout, cart, or payment processing on PriceScout |
-| 8 | Admin panel or dashboard |
+| 8 | Multi-user admin panels or public admin UIs *(one internal `/ops` founder dashboard protected strictly via `.env` HTTP Basic Auth `OPS_USERNAME` / `OPS_PASSWORD` with no registration or user-facing auth UI is permitted)* |
 | 9 | Product categories beyond consumer tech & computing (PC components, laptops, mobiles, tablets, accessories) |
 | 10 | Native Android / iOS mobile applications |
 | 11 | Live/real-time exchange rate APIs (rates are manually configured) |

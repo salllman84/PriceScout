@@ -115,6 +115,7 @@ class ProductController extends Controller
                     'product' => $related,
                     'min_pkr' => $minPrice,
                     'savings_pkr' => max(0, round($maxPrice - $minPrice, 0)),
+                    'price_drop_pkr' => $related->priceDropAmount(),
                     'store_count' => $related->listings->pluck('store_id')->unique()->count(),
                     'cheapest_store' => $cheapest->store->name,
                     'image_url' => $related->image_url ?: $cheapest->image_url,

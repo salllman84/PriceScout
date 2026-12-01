@@ -123,7 +123,7 @@ class StoreSeeder extends Seeder
         Store::upsert(
             $rows,
             ['slug'],
-            ['name', 'base_url', 'currency', 'logo_path', 'is_active', 'updated_at']
+            ['name', 'base_url', 'currency', 'logo_path', 'updated_at']
         );
     }
 }

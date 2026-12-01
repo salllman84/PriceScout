@@ -94,8 +94,16 @@
                 @endforeach
             </nav>
 
-            {{-- Right: Compact Search on Inner Pages + Mobile Menu Button --}}
+            {{-- Right: Subtle Deals Link, Compact Search on Inner Pages + Mobile Menu Button --}}
             <div class="flex items-center gap-2 flex-1 lg:flex-initial justify-end min-w-0">
+                <a
+                    href="{{ route('deals') }}"
+                    class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 {{ request()->routeIs('deals') ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800' }}"
+                >
+                    <span aria-hidden="true">↓</span>
+                    <span>Deals</span>
+                </a>
+
                 @unless ($isHome)
                     <form
                         action="{{ route('search') }}"
@@ -180,6 +188,14 @@
             @endunless
 
             <div class="space-y-1">
+                <a
+                    href="{{ route('deals') }}"
+                    class="flex items-center justify-between px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-sm font-semibold text-emerald-800 hover:bg-emerald-100/80 transition"
+                >
+                    <span>↓ Price Drops &amp; Deals</span>
+                    <span class="text-xs font-medium text-emerald-700">View →</span>
+                </a>
+
                 @foreach ($navDepartments as $dept)
                     @php
                         $submenuId = 'mobile-dept-'.$dept['slug'];
@@ -227,7 +243,11 @@
     <footer class="border-t border-slate-200/80 bg-white py-5 px-4">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <p class="font-medium text-slate-600">PriceScout — Compare Tech Prices Across 12 Online Stores</p>
-            <p>Prices normalized to PKR for comparison. Purchases are completed directly on each store's website.</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="{{ route('deals') }}" class="font-medium text-emerald-700 hover:text-emerald-800 transition">Price Drops</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <span>Prices normalized to PKR for comparison. Purchases are completed directly on each store's website.</span>
+            </div>
         </div>
     </footer>
 </body>

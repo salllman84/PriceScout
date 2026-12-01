@@ -8,6 +8,7 @@
     $ptaLabel = $deal['pta_label'] ?? $product?->ptaLabel();
     $ptaClasses = $deal['pta_classes'] ?? ($product ? $product->ptaBadgeClasses() : 'bg-slate-100 text-slate-700');
     $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
+    $priceDropPkr = (float) ($deal['price_drop_pkr'] ?? ($product ? $product->priceDropAmount() : 0));
 @endphp
 
 <a
@@ -62,10 +63,17 @@
         </div>
 
         <div>
-            <div class="text-base font-bold text-emerald-700 tabular-nums">
-                Rs. {{ number_format($deal['min_pkr'], 0) }}
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="text-base font-bold text-emerald-700 tabular-nums">
+                    Rs. {{ number_format($deal['min_pkr'], 0) }}
+                </div>
+                @if ($priceDropPkr >= 1)
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 tabular-nums">
+                        ↓ Dropped Rs. {{ number_format($priceDropPkr, 0) }}
+                    </span>
+                @endif
             </div>
-            <div class="text-xs text-slate-500 truncate">
+            <div class="text-xs text-slate-500 truncate mt-0.5">
                 Lowest at {{ $deal['cheapest_store'] }}
             </div>
         </div>

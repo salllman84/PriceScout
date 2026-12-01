@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 9 — Production Container & Free Staging Deployment Prep |
+| **Active Phase** | Phase 10 — Price-Drop Deals, Programmatic SEO Pages, Monetization Hooks & Private Founder Ops Dashboard |
 | **Status** | ✅ Complete |
-| **Last Updated** | 2026-12-01 |
-| **Next Step** | Deploy free staging on Aiven MySQL + Render Blueprint ([`docs/DEPLOY.md`](DEPLOY.md)) |
+| **Last Updated** | 2026-12-02 |
+| **Next Step** | Configure `OPS_USERNAME` / `OPS_PASSWORD` (and optional AdSense/affiliate settings) on Railway and deploy |
 
 ---
 
@@ -195,6 +195,18 @@
 - [x] Add `.github/workflows/daily-scrape.yml` (03:00 AM PKT + manual dispatch) and `.github/workflows/tests.yml` (push/PR CI)
 - [x] Write step-by-step free deployment guide (`docs/DEPLOY.md`) for Aiven MySQL + Render + GitHub Actions
 - [x] Build and smoke-test `pricescout-prod` container locally, verify PHPUnit suite, update docs, commit, and push to GitHub
+
+---
+
+## Phase 10: Price-Drop Deals, Programmatic SEO Pages, Monetization Hooks & Private Founder Ops Dashboard
+> _Deliverables: Automatic PKR price-drop tracking & `/deals`, `/{department}/under-{budget}` & `/{department}/{category}/under-{budget}` SEO landing pages, `affiliate_url_template` redirects & toggleable `<x-ad-slot>` placements, and HTTP Basic Auth `/ops` founder dashboard._
+
+- [x] Update `AGENTS.md` to keep the public site 100% no-login while allowing one `.env` Basic Auth internal `/ops` founder dashboard
+- [x] Add `current_min_price_pkr`, `previous_min_price_pkr`, and indexed `price_dropped_at` to `products`, update batched `ProductMatcherService::matchAll()` price-drop shift logic, render `↓ Dropped Rs. X` badges across cards/product pages, and launch `GET /deals`
+- [x] Implement programmatic SEO budget landing routes (`/{department}/under-{budget}` & `/{department}/{category}/under-{budget}`) with canonical URLs/meta/H1s, register curated tiers in `SitemapController` (`/sitemaps/pages.xml`), and upgrade homepage Shop by Budget links
+- [x] Add `affiliate_url_template` migration & `OutboundClickController` redirect support plus toggleable `<x-ad-slot>` Blade component (`ADSENSE_ENABLED=false` by default)
+- [x] Build `OpsBasicAuth` middleware & `/ops` founder dashboard (KPI summary, 12-store health/active toggle/affiliate template management, top 15 clicked products, and cache clear) and add `Disallow: /ops` to `public/robots.txt`
+- [x] Rebuild Vite assets, add `Phase10MonetizationAndDealsTest` (`37 passed`), sync docs, commit, and push to GitHub
 
 ---
 

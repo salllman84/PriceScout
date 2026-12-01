@@ -12,6 +12,7 @@
     $categoryLabel = $product->category ? (config("categories.items.{$product->category}.label") ?? ucfirst($product->category)) : null;
     $departmentSlug = $product->department ?? ($product->category ? config("categories.items.{$product->category}.department") : null);
     $ptaLabel = $product->ptaLabel();
+    $priceDrop = $product->priceDropAmount();
     $productUrl = $product->slug ? route('product.show', $product->slug) : null;
 @endphp
 
@@ -96,6 +97,12 @@
                     @if ($storeCount >= 2 && $savings > 0)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800">
                             Save Rs. {{ number_format($savings, 0) }}
+                        </span>
+                    @endif
+
+                    @if ($priceDrop >= 1)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 tabular-nums">
+                            ↓ Dropped Rs. {{ number_format($priceDrop, 0) }}
                         </span>
                     @endif
                 </div>

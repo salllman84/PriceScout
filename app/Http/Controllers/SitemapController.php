@@ -62,6 +62,7 @@ class SitemapController extends Controller
     {
         $urls = [
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
+            ['loc' => route('deals'), 'priority' => '0.9', 'changefreq' => 'daily'],
         ];
 
         foreach (config('categories.departments', []) as $deptSlug => $meta) {
@@ -80,6 +81,26 @@ class SitemapController extends Controller
 
             $urls[] = [
                 'loc' => route('department.show', ['department' => $deptSlug, 'category' => $catSlug]),
+                'priority' => '0.8',
+                'changefreq' => 'daily',
+            ];
+        }
+
+        foreach (config('categories.budget_pages', []) as $budgetPage) {
+            $deptSlug = $budgetPage['department'] ?? null;
+            $catSlug = $budgetPage['category'] ?? null;
+            $budget = (int) ($budgetPage['budget'] ?? 0);
+
+            if (! $deptSlug || $budget <= 0) {
+                continue;
+            }
+
+            $loc = ($catSlug && $catSlug !== $deptSlug)
+                ? route('budget.category', ['department' => $deptSlug, 'category' => $catSlug, 'budget' => $budget])
+                : route('budget.department', ['department' => $deptSlug, 'budget' => $budget]);
+
+            $urls[] = [
+                'loc' => $loc,
                 'priority' => '0.8',
                 'changefreq' => 'daily',
             ];

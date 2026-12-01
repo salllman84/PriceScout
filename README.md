@@ -96,12 +96,15 @@ docker exec pricescout-app php artisan schedule:list
 | `/department/pc-components` | Department landing page with subcategory bar, budget presets, brand/store/multi-store filters |
 | `/department/mobiles` | Mobile Phones page with top brands bar and PTA status filter (`PTA Approved` / `Non-PTA` / `JV`) |
 | `/department/laptops` | Laptops page with top brands bar and laptop-tuned PKR budget presets |
+| `/deals` | Recent PKR price drops across all 12 stores (or top multi-store savings fallback) |
+| `/mobiles/under-50000` | Programmatic SEO budget landing pages (`/{department}/under-{budget}` and `/{department}/{category}/under-{budget}`) |
 | `/product/{slug}` | Canonical SEO product comparison page with savings banner, `"Updated X ago"` freshness, related items & JSON-LD `AggregateOffer` |
 | `/search?q=headset+under+5000` | Smart natural-language search across departments, budgets, brands, PTA tiers & stores |
 | `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
-| `/out/{listing}` | Outbound click tracker (`store_listings.outbound_clicks`) + `utm_source=pricescout` 302 redirect to merchant URL |
-| `/sitemap.xml` | Dynamic XML sitemap index referencing static pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
-| `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/` and disallowing `/out/`, `/api/` |
+| `/out/{listing}` | Outbound click tracker (`store_listings.outbound_clicks`) supporting per-store `affiliate_url_template` or `utm_source=pricescout` fallback |
+| `/ops` | Private founder ops dashboard (HTTP Basic Auth via `.env` `OPS_USERNAME` / `OPS_PASSWORD`; returns `404` when unset) |
+| `/sitemap.xml` | Dynamic XML sitemap index referencing static/budget pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
+| `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/`, `/deals` and disallowing `/out/`, `/api/`, `/ops` |
 
 ---
 

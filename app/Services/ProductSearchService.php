@@ -220,6 +220,7 @@ class ProductSearchService
                     'store_count' => $storeCount,
                     'min_pkr' => $minPrice,
                     'savings_pkr' => max(0, round($maxPrice - $minPrice, 0)),
+                    'price_drop_pkr' => $product->priceDropAmount(),
                     'cheapest_store' => $cheapest->store->name,
                     'image_url' => $product->image_url ?: $cheapest->image_url,
                     'url' => route('product.show', $product->slug),
@@ -351,6 +352,112 @@ class ProductSearchService
                     });
             });
         }
+    }
+
+    /**
+     * Count active products that have a verified PKR price drop.
+     */
+    public function countActivePriceDrops(): int
+    {
+        return Product::query()
+            ->whereNotNull('price_dropped_at')
+            ->whereNotNull('current_min_price_pkr')
+            ->whereNotNull('previous_min_price_pkr')
+            ->whereRaw('(previous_min_price_pkr - current_min_price_pkr) >= 1')
+            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
+            ->count();
+    }
+
+    /**
+     * Fetch paginated recent price drops, falling back to top multi-store savings when no drops exist yet.
+     *
+     * @return array{
+     *     products: LengthAwarePaginator,
+     *     is_fallback_savings: bool,
+     *     total_price_drops: int
+     * }
+     */
+    public function fetchDeals(?string $department = null, int $perPage = 15): array
+    {
+        $totalPriceDrops = $this->countActivePriceDrops();
+
+        $dropsQuery = Product::query()
+            ->whereNotNull('price_dropped_at')
+            ->whereNotNull('current_min_price_pkr')
+            ->whereNotNull('previous_min_price_pkr')
+            ->whereRaw('(previous_min_price_pkr - current_min_price_pkr) >= 1')
+            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
+            ->with(['listings' => function ($listingQuery): void {
+                $this->scopeActiveListings($listingQuery);
+                $listingQuery->with('store:id,name,slug,currency,logo_path')
+                    ->orderBy('normalized_price_pkr', 'asc');
+            }])
+            ->orderByDesc('price_dropped_at')
+            ->orderByRaw('(previous_min_price_pkr - current_min_price_pkr) DESC')
+            ->orderBy('id', 'asc');
+
+        $this->applyDepartmentScope($dropsQuery, $department);
+
+        $dropsPaginator = $dropsQuery->paginate($perPage)->withQueryString();
+        if ($dropsPaginator->total() > 0) {
+            $this->annotateOfferPrices($dropsPaginator->getCollection());
+
+            return [
+                'products' => $dropsPaginator,
+                'is_fallback_savings' => false,
+                'total_price_drops' => $totalPriceDrops,
+            ];
+        }
+
+        // Fallback when no price drops have been detected between scrapes yet: top multi-store gaps.
+        $storeCountExpr = '(SELECT COUNT(DISTINCT sl.store_id) FROM store_listings sl INNER JOIN stores st ON st.id = sl.store_id WHERE sl.product_id = products.id AND sl.is_active = 1 AND st.is_active = 1)';
+        $minPriceExpr = '(SELECT MIN(sl.normalized_price_pkr) FROM store_listings sl INNER JOIN stores st ON st.id = sl.store_id WHERE sl.product_id = products.id AND sl.is_active = 1 AND st.is_active = 1)';
+        $maxPriceExpr = '(SELECT MAX(sl.normalized_price_pkr) FROM store_listings sl INNER JOIN stores st ON st.id = sl.store_id WHERE sl.product_id = products.id AND sl.is_active = 1 AND st.is_active = 1)';
+
+        $fallbackQuery = Product::query()
+            ->select('products.*')
+            ->selectRaw("{$storeCountExpr} as active_store_count")
+            ->selectRaw("({$maxPriceExpr} - {$minPriceExpr}) as price_spread")
+            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
+            ->whereRaw("{$storeCountExpr} >= 2")
+            ->whereRaw("({$maxPriceExpr} - {$minPriceExpr}) >= 1")
+            ->with(['listings' => function ($listingQuery): void {
+                $this->scopeActiveListings($listingQuery);
+                $listingQuery->with('store:id,name,slug,currency,logo_path')
+                    ->orderBy('normalized_price_pkr', 'asc');
+            }])
+            ->orderByDesc('price_spread')
+            ->orderByDesc('active_store_count')
+            ->orderBy('products.id', 'asc');
+
+        $this->applyDepartmentScope($fallbackQuery, $department);
+
+        $fallbackPaginator = $fallbackQuery->paginate($perPage)->withQueryString();
+        $this->annotateOfferPrices($fallbackPaginator->getCollection());
+
+        return [
+            'products' => $fallbackPaginator,
+            'is_fallback_savings' => true,
+            'total_price_drops' => $totalPriceDrops,
+        ];
+    }
+
+    /**
+     * Scope a Product query to a given department slug (including mapped categories).
+     */
+    private function applyDepartmentScope(Builder $query, ?string $department): void
+    {
+        if ($department === null || $department === '') {
+            return;
+        }
+
+        $deptCategories = config("categories.departments.{$department}.categories", []);
+        $query->where(function (Builder $q) use ($department, $deptCategories): void {
+            $q->where('department', $department);
+            if ($deptCategories !== []) {
+                $q->orWhereIn('category', $deptCategories);
+            }
+        });
     }
 
     /**

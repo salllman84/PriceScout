@@ -141,4 +141,28 @@ return [
             'department' => 'accessories',
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Curated Programmatic SEO Budget Landing Pages
+    |--------------------------------------------------------------------------
+    */
+    'budget_pages' => [
+        ['department' => 'mobiles', 'category' => null, 'budget' => 30000],
+        ['department' => 'mobiles', 'category' => null, 'budget' => 50000],
+        ['department' => 'mobiles', 'category' => null, 'budget' => 100000],
+        ['department' => 'laptops', 'category' => null, 'budget' => 100000],
+        ['department' => 'laptops', 'category' => null, 'budget' => 150000],
+        ['department' => 'laptops', 'category' => null, 'budget' => 250000],
+        ['department' => 'tablets', 'category' => null, 'budget' => 50000],
+        ['department' => 'tablets', 'category' => null, 'budget' => 80000],
+        ['department' => 'pc-components', 'category' => null, 'budget' => 50000],
+        ['department' => 'pc-components', 'category' => 'gpus', 'budget' => 100000],
+        ['department' => 'pc-components', 'category' => 'monitors', 'budget' => 50000],
+        ['department' => 'pc-components', 'category' => 'ssds', 'budget' => 20000],
+        ['department' => 'accessories', 'category' => null, 'budget' => 5000],
+        ['department' => 'accessories', 'category' => 'headsets', 'budget' => 5000],
+        ['department' => 'accessories', 'category' => 'mice', 'budget' => 3000],
+        ['department' => 'accessories', 'category' => 'keyboards', 'budget' => 5000],
+    ],
 ];

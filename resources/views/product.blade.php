@@ -3,6 +3,7 @@
 @php
     $displayTitle = $product->displayTitle();
     $ptaLabel = $product->ptaLabel();
+    $priceDrop = $product->priceDropAmount();
     $productMetaDesc = "Compare {$displayTitle}".($product->variant_key ? " ({$product->variant_key})" : '')." prices across {$storeCount} ".($storeCount === 1 ? 'store' : 'stores')." starting from ".($cheapest ? $cheapest->formattedNormalizedPricePkr() : 'best available PKR price').".";
 @endphp
 
@@ -112,6 +113,14 @@
                                     ({{ $cheapest->formattedOriginalPrice() }} {{ $cheapest->currency }})
                                 @endif
                             </div>
+                            @if ($priceDrop >= 1)
+                                <div class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 tabular-nums">
+                                    ↓ Dropped Rs. {{ number_format($priceDrop, 0) }}
+                                    @if ($product->previous_min_price_pkr)
+                                        <span class="ml-1 font-normal text-emerald-700">(was Rs. {{ number_format($product->previous_min_price_pkr, 0) }})</span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
 
                         @if ($storeCount >= 2 && $savings > 0)
@@ -212,6 +221,8 @@
             @endforeach
         </div>
     </section>
+
+    <x-ad-slot slot="product-mid" />
 
     {{-- Related Products --}}
     @if ($relatedProducts->isNotEmpty())

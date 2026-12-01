@@ -64,32 +64,33 @@ class SearchController extends Controller
                 $listingsCount = $this->searchService->countListings();
                 $productsCount = $this->searchService->countProducts();
                 $multiStoreCount = $this->searchService->countMultiStoreProducts();
+                $priceDropsCount = $this->searchService->countActivePriceDrops();
 
                 $budgetPresets = [
                     [
                         'label' => 'Mobiles under Rs. 50,000',
                         'sub' => 'Budget & mid-range phones',
-                        'url' => route('department.show', ['department' => 'mobiles', 'max_price' => 50000]),
+                        'url' => route('budget.department', ['department' => 'mobiles', 'budget' => 50000]),
                     ],
                     [
                         'label' => 'Laptops under Rs. 150,000',
                         'sub' => 'Work, study & everyday',
-                        'url' => route('department.show', ['department' => 'laptops', 'max_price' => 150000]),
+                        'url' => route('budget.department', ['department' => 'laptops', 'budget' => 150000]),
                     ],
                     [
                         'label' => 'GPUs under Rs. 100,000',
                         'sub' => 'RTX & Radeon cards',
-                        'url' => route('department.show', ['department' => 'pc-components', 'category' => 'gpus', 'max_price' => 100000]),
+                        'url' => route('budget.category', ['department' => 'pc-components', 'category' => 'gpus', 'budget' => 100000]),
                     ],
                     [
                         'label' => 'Headsets under Rs. 5,000',
                         'sub' => 'Gaming & office audio',
-                        'url' => route('department.show', ['department' => 'accessories', 'category' => 'headsets', 'max_price' => 5000]),
+                        'url' => route('budget.category', ['department' => 'accessories', 'category' => 'headsets', 'budget' => 5000]),
                     ],
                     [
                         'label' => 'Mice under Rs. 3,000',
                         'sub' => 'Wired & wireless picks',
-                        'url' => route('department.show', ['department' => 'accessories', 'category' => 'mice', 'max_price' => 3000]),
+                        'url' => route('budget.category', ['department' => 'accessories', 'category' => 'mice', 'budget' => 3000]),
                     ],
                 ];
 
@@ -109,6 +110,7 @@ class SearchController extends Controller
                                     'store_count' => $deal['store_count'],
                                     'min_pkr' => $deal['min_pkr'],
                                     'savings_pkr' => $deal['savings_pkr'],
+                                    'price_drop_pkr' => $deal['price_drop_pkr'] ?? $product->priceDropAmount(),
                                     'cheapest_store' => $deal['cheapest_store'],
                                     'image_url' => $deal['image_url'],
                                     'url' => $deal['url'],
@@ -129,6 +131,7 @@ class SearchController extends Controller
                         'products' => $productsCount,
                         'stores' => count($stores),
                         'multi_store' => $multiStoreCount,
+                        'price_drops' => $priceDropsCount,
                     ],
                     'budgetPresets' => $budgetPresets,
                     'departments' => $departments,

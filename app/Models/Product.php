@@ -63,7 +63,24 @@ class Product extends Model
         'category',
         'department',
         'image_url',
+        'current_min_price_pkr',
+        'previous_min_price_pkr',
+        'price_dropped_at',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'current_min_price_pkr' => 'float',
+            'previous_min_price_pkr' => 'float',
+            'price_dropped_at' => 'datetime',
+        ];
+    }
 
     /**
      * Get all store listings grouped under this canonical product.
@@ -244,5 +261,31 @@ class Product extends Model
             'jv' => 'bg-rose-50 text-rose-700 border border-rose-200',
             default => 'bg-slate-100 text-slate-700',
         };
+    }
+
+    /**
+     * Compute the verified PKR price drop vs the prior lowest price, or 0.0 if none.
+     */
+    public function priceDropAmount(): float
+    {
+        if (
+            $this->price_dropped_at === null
+            || $this->current_min_price_pkr === null
+            || $this->previous_min_price_pkr === null
+        ) {
+            return 0.0;
+        }
+
+        $diff = round((float) $this->previous_min_price_pkr - (float) $this->current_min_price_pkr, 0);
+
+        return $diff >= 1.0 ? $diff : 0.0;
+    }
+
+    /**
+     * Determine whether the product currently has a displayable PKR price drop.
+     */
+    public function hasPriceDrop(): bool
+    {
+        return $this->priceDropAmount() >= 1.0;
     }
 }

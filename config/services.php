@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'adsense' => [
+        'enabled' => filter_var(env('ADSENSE_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'client_id' => env('ADSENSE_CLIENT_ID', ''),
+    ],
+
+    'ops' => [
+        'username' => env('OPS_USERNAME'),
+        'password' => env('OPS_PASSWORD'),
+    ],
+
 ];

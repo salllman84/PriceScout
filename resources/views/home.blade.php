@@ -88,9 +88,14 @@
     <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-12">
         {{-- Shop by Budget Strip --}}
         <section aria-labelledby="budget-heading">
-            <h2 id="budget-heading" class="text-lg sm:text-xl font-bold text-slate-900 mb-4">
-                Shop by Budget
-            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 id="budget-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+                    Shop by Budget
+                </h2>
+                <a href="{{ route('deals') }}" class="text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-800 transition">
+                    ↓ Latest Price Drops &amp; Deals →
+                </a>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 @foreach ($budgetPresets as $preset)
@@ -109,6 +114,8 @@
                 @endforeach
             </div>
         </section>
+
+        <x-ad-slot slot="home-mid" />
 
         {{-- 5 Parent Category Showcase Sections --}}
         @foreach ($departments as $dept)

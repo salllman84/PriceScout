@@ -16,7 +16,20 @@ class OutboundClickController extends Controller
         $url = trim((string) $listing->product_url);
         abort_unless($url !== '' && preg_match('/^https?:\/\//i', $url) === 1, 404);
 
+        $listing->loadMissing('store:id,slug,name,affiliate_url_template');
         $listing->increment('outbound_clicks');
+
+        $template = trim((string) ($listing->store?->affiliate_url_template ?? ''));
+        if ($template !== '' && preg_match('/^https?:\/\//i', $template) === 1) {
+            $resolvedUrl = strtr($template, [
+                '{encoded_url}' => rawurlencode($url),
+                '{url}' => $url,
+            ]);
+
+            if (preg_match('/^https?:\/\//i', $resolvedUrl) === 1) {
+                return redirect()->away($resolvedUrl);
+            }
+        }
 
         return redirect()->away($this->appendUtmParams($url));
     }

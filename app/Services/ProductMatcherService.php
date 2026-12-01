@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\StoreListing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -506,6 +507,9 @@ class ProductMatcherService
             'category',
             'department',
             'image_url',
+            'current_min_price_pkr',
+            'previous_min_price_pkr',
+            'price_dropped_at',
             'created_at',
             'updated_at',
         ]);
@@ -530,6 +534,9 @@ class ProductMatcherService
                 'category' => $product->category,
                 'department' => $product->department,
                 'image_url' => $product->image_url,
+                'current_min_price_pkr' => $product->current_min_price_pkr !== null ? (float) $product->current_min_price_pkr : null,
+                'previous_min_price_pkr' => $product->previous_min_price_pkr !== null ? (float) $product->previous_min_price_pkr : null,
+                'price_dropped_at' => $product->price_dropped_at,
                 'created_at' => $product->created_at ?? $now,
                 'updated_at' => $product->updated_at ?? $now,
             ];
@@ -637,6 +644,9 @@ class ProductMatcherService
                         'category' => $category,
                         'department' => $department,
                         'image_url' => $listing->image_url,
+                        'current_min_price_pkr' => null,
+                        'previous_min_price_pkr' => null,
+                        'price_dropped_at' => null,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
@@ -719,6 +729,9 @@ class ProductMatcherService
                     'category' => $category,
                     'department' => $department,
                     'image_url' => $listing->image_url,
+                    'current_min_price_pkr' => null,
+                    'previous_min_price_pkr' => null,
+                    'price_dropped_at' => null,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -789,6 +802,91 @@ class ProductMatcherService
             }
         }
 
+        // Compute per-product minimum PKR price across active stores and shift dropped prices in batch.
+        $activeStoreLookup = array_flip(
+            Store::query()->where('is_active', true)->pluck('id')->all()
+        );
+        $minPriceByTarget = [];
+
+        foreach ($pendingListings as $item) {
+            /** @var StoreListing $listing */
+            $listing = $item['listing'];
+            if (! isset($activeStoreLookup[(int) $listing->store_id])) {
+                continue;
+            }
+
+            $targetRef = $item['target'];
+            $price = round((float) $listing->normalized_price_pkr, 2);
+            $minPriceByTarget[$targetRef] = isset($minPriceByTarget[$targetRef])
+                ? min($minPriceByTarget[$targetRef], $price)
+                : $price;
+        }
+
+        if ($onlyUnmatched && $pendingListings !== []) {
+            $touchedIntIds = array_values(array_unique(array_filter(
+                array_keys($minPriceByTarget),
+                'is_int'
+            )));
+
+            foreach (array_chunk($touchedIntIds, self::BATCH_CHUNK_SIZE) as $chunk) {
+                $existingMins = StoreListing::query()
+                    ->join('stores', 'stores.id', '=', 'store_listings.store_id')
+                    ->whereIn('store_listings.product_id', $chunk)
+                    ->where('store_listings.is_active', true)
+                    ->where('stores.is_active', true)
+                    ->groupBy('store_listings.product_id')
+                    ->selectRaw('store_listings.product_id, MIN(store_listings.normalized_price_pkr) as min_price')
+                    ->pluck('min_price', 'product_id')
+                    ->all();
+
+                foreach ($existingMins as $pid => $existingMin) {
+                    $pid = (int) $pid;
+                    $val = round((float) $existingMin, 2);
+                    $minPriceByTarget[$pid] = isset($minPriceByTarget[$pid])
+                        ? min($minPriceByTarget[$pid], $val)
+                        : $val;
+                }
+            }
+        }
+
+        foreach ($newProducts as $virtualKey => &$newRow) {
+            if (isset($minPriceByTarget[$virtualKey])) {
+                $newRow['current_min_price_pkr'] = $minPriceByTarget[$virtualKey];
+            }
+        }
+        unset($newRow);
+
+        foreach ($minPriceByTarget as $targetRef => $newMinRaw) {
+            if (! is_int($targetRef) || ! isset($productsById[$targetRef])) {
+                continue;
+            }
+
+            $newMin = round((float) $newMinRaw, 2);
+            $cur = $productsById[$targetRef];
+            $oldMin = $cur['current_min_price_pkr'];
+
+            if ($oldMin === null) {
+                $cur['current_min_price_pkr'] = $newMin;
+                $cur['updated_at'] = $now;
+                $productsById[$targetRef] = $cur;
+                $dirtyExistingProductIds[$targetRef] = true;
+            } elseif ($newMin < $oldMin - 0.01) {
+                $cur['previous_min_price_pkr'] = round($oldMin, 2);
+                $cur['current_min_price_pkr'] = $newMin;
+                $cur['price_dropped_at'] = $now;
+                $cur['updated_at'] = $now;
+                $productsById[$targetRef] = $cur;
+                $dirtyExistingProductIds[$targetRef] = true;
+            } elseif ($newMin > $oldMin + 0.01) {
+                $cur['current_min_price_pkr'] = $newMin;
+                $cur['previous_min_price_pkr'] = null;
+                $cur['price_dropped_at'] = null;
+                $cur['updated_at'] = $now;
+                $productsById[$targetRef] = $cur;
+                $dirtyExistingProductIds[$targetRef] = true;
+            }
+        }
+
         DB::transaction(function () use (
             $newProducts,
             $dirtyExistingProductIds,
@@ -830,7 +928,21 @@ class ProductMatcherService
                     Product::upsert(
                         $chunk,
                         ['id'],
-                        ['slug', 'normalized_title', 'brand', 'model_number', 'variant_key', 'pta_status', 'category', 'department', 'image_url', 'updated_at']
+                        [
+                            'slug',
+                            'normalized_title',
+                            'brand',
+                            'model_number',
+                            'variant_key',
+                            'pta_status',
+                            'category',
+                            'department',
+                            'image_url',
+                            'current_min_price_pkr',
+                            'previous_min_price_pkr',
+                            'price_dropped_at',
+                            'updated_at',
+                        ]
                     );
                 }
             }

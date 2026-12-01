@@ -1,35 +1,45 @@
 @extends('layouts.app')
 
-@php
-    $deptCanonicalParams = array_filter([
-        'department' => $departmentSlug,
-        'category' => $activeCategory,
-        'brand' => $activeBrand,
-    ]);
-    $deptMetaDescription = "Compare ".strtolower($departmentLabel)." prices across ".number_format($departmentTotalCount)." products from 12 Pakistani and UK online stores — sorted lowest to highest in PKR.";
-@endphp
-
-@section('title', $departmentLabel.' — Compare Prices Across 12 Stores | PriceScout')
-@section('canonical_url', route('department.show', $deptCanonicalParams))
-@section('meta_description', $deptMetaDescription)
+@section('title', $pageTitle)
+@section('canonical_url', $canonicalUrl)
+@section('meta_description', $metaDescription)
 
 @section('content')
 <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-xs sm:text-sm text-slate-500 mb-4" aria-label="Breadcrumb">
+    <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 mb-4" aria-label="Breadcrumb">
         <a href="{{ route('home') }}" class="hover:text-indigo-600 transition">Home</a>
         <span aria-hidden="true">/</span>
-        <span class="font-medium text-slate-900">{{ $departmentLabel }}</span>
+        @if ($lockedBudget !== null)
+            <a href="{{ route('department.show', ['department' => $departmentSlug]) }}" class="hover:text-indigo-600 transition">
+                {{ $departmentLabel }}
+            </a>
+            @if ($lockedCategory !== null)
+                <span aria-hidden="true">/</span>
+                <a href="{{ route('department.show', ['department' => $departmentSlug, 'category' => $lockedCategory]) }}" class="hover:text-indigo-600 transition">
+                    {{ config("categories.items.{$lockedCategory}.label") ?? $lockedCategory }}
+                </a>
+            @endif
+            <span aria-hidden="true">/</span>
+            <span class="font-medium text-slate-900">Under Rs. {{ number_format($lockedBudget, 0) }}</span>
+        @else
+            <span class="font-medium text-slate-900">{{ $departmentLabel }}</span>
+        @endif
     </nav>
 
-    {{-- Department Header --}}
+    {{-- Department / Budget Header --}}
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
         <div>
             <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
-                {{ $departmentLabel }}
+                {{ $h1Title }}
             </h1>
             <p class="mt-1 text-sm text-slate-600 tabular-nums">
-                <span class="font-semibold text-slate-800">{{ number_format($departmentTotalCount) }}</span> active products in this department
+                @if ($lockedBudget !== null)
+                    <span class="font-semibold text-slate-800">{{ number_format($products->total()) }}</span>
+                    matching {{ \Illuminate\Support\Str::plural('product', $products->total()) }} under Rs. {{ number_format($lockedBudget, 0) }}
+                @else
+                    <span class="font-semibold text-slate-800">{{ number_format($departmentTotalCount) }}</span> active products in this department
+                @endif
             </p>
         </div>
     </div>
@@ -43,16 +53,19 @@
                     'store' => $activeStore,
                     'pta_status' => $activePtaStatus,
                     'min_price' => $activeMinPrice !== null ? (int) round($activeMinPrice) : null,
-                    'max_price' => $activeMaxPrice !== null ? (int) round($activeMaxPrice) : null,
+                    'max_price' => $lockedBudget === null && $activeMaxPrice !== null ? (int) round($activeMaxPrice) : null,
                     'multi_store' => $onlyMultiStore ? '1' : null,
                     'sort' => $sort !== 'price_asc' ? $sort : null,
                 ], fn ($v) => $v !== null && $v !== '');
 
                 $allSelected = $navType === 'subcategories' ? $activeCategory === null : $activeBrand === null;
+                $allNavUrl = $lockedBudget !== null
+                    ? route('budget.department', array_merge($allBaseParams, ['budget' => $lockedBudget]))
+                    : route('department.show', $allBaseParams);
             @endphp
 
             <a
-                href="{{ route('department.show', $allBaseParams) }}"
+                href="{{ $allNavUrl }}"
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition shrink-0 {{ $allSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-700' }}"
             >
                 <span>All {{ $departmentLabel }}</span>
@@ -64,11 +77,33 @@
                     $isSelected = $navType === 'subcategories'
                         ? $activeCategory === $item['slug']
                         : $activeBrand === $item['slug'];
-                    $itemParams = $allBaseParams;
-                    $itemParams[$navType === 'subcategories' ? 'category' : 'brand'] = $item['slug'];
+
+                    if ($lockedBudget !== null) {
+                        if ($navType === 'subcategories') {
+                            $itemUrl = route('budget.category', array_merge($allBaseParams, [
+                                'category' => $item['slug'],
+                                'budget' => $lockedBudget,
+                            ]));
+                        } elseif ($lockedCategory !== null) {
+                            $itemUrl = route('budget.category', array_merge($allBaseParams, [
+                                'category' => $lockedCategory,
+                                'budget' => $lockedBudget,
+                                'brand' => $item['slug'],
+                            ]));
+                        } else {
+                            $itemUrl = route('budget.department', array_merge($allBaseParams, [
+                                'budget' => $lockedBudget,
+                                'brand' => $item['slug'],
+                            ]));
+                        }
+                    } else {
+                        $itemParams = $allBaseParams;
+                        $itemParams[$navType === 'subcategories' ? 'category' : 'brand'] = $item['slug'];
+                        $itemUrl = route('department.show', $itemParams);
+                    }
                 @endphp
                 <a
-                    href="{{ route('department.show', $itemParams) }}"
+                    href="{{ $itemUrl }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition shrink-0 {{ $isSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-700' }}"
                 >
                     @if ($navType === 'subcategories')
@@ -82,8 +117,8 @@
     @endif
 
     {{-- Filter & Sort Bar --}}
-    <form action="{{ route('department.show', ['department' => $departmentSlug]) }}" method="GET" class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-xs">
-        @if ($activeCategory !== null)
+    <form action="{{ $filterActionUrl }}" method="GET" class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-xs">
+        @if ($activeCategory !== null && $lockedCategory === null)
             <input type="hidden" name="category" value="{{ $activeCategory }}">
         @endif
 
@@ -91,16 +126,27 @@
             {{-- Max Budget PKR --}}
             <div>
                 <label for="dept-max-price" class="block text-xs font-medium text-slate-500 mb-1">Max Budget (Rs.)</label>
-                <input
-                    id="dept-max-price"
-                    type="number"
-                    name="max_price"
-                    min="1"
-                    step="500"
-                    value="{{ $activeMaxPrice !== null ? (int) round($activeMaxPrice) : '' }}"
-                    placeholder="e.g. {{ array_key_first($budgetPresets) }}"
-                    class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
-                >
+                @if ($lockedBudget !== null)
+                    <input
+                        id="dept-max-price"
+                        type="text"
+                        value="Rs. {{ number_format($lockedBudget, 0) }}"
+                        readonly
+                        disabled
+                        class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-sm font-semibold text-emerald-800 cursor-not-allowed"
+                    >
+                @else
+                    <input
+                        id="dept-max-price"
+                        type="number"
+                        name="max_price"
+                        min="1"
+                        step="500"
+                        value="{{ $activeMaxPrice !== null ? (int) round($activeMaxPrice) : '' }}"
+                        placeholder="e.g. {{ $budgetPresets[0]['limit'] ?? 50000 }}"
+                        class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                    >
+                @endif
             </div>
 
             {{-- Brand Filter --}}
@@ -179,21 +225,12 @@
         <div class="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-medium text-slate-500 mr-1">Quick budget:</span>
-                @foreach ($budgetPresets as $limit => $label)
+                @foreach ($budgetPresets as $preset)
                     <a
-                        href="{{ route('department.show', array_filter([
-                            'department' => $departmentSlug,
-                            'category' => $activeCategory,
-                            'brand' => $activeBrand,
-                            'store' => $activeStore,
-                            'pta_status' => $activePtaStatus,
-                            'multi_store' => $onlyMultiStore ? '1' : null,
-                            'sort' => $sort !== 'price_asc' ? $sort : null,
-                            'max_price' => $limit,
-                        ])) }}"
-                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border transition {{ $activeMaxPrice !== null && (int) round($activeMaxPrice) === $limit ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300 hover:text-emerald-700' }}"
+                        href="{{ $preset['url'] }}"
+                        class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border transition {{ $activeMaxPrice !== null && (int) round($activeMaxPrice) === $preset['limit'] ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300 hover:text-emerald-700' }}"
                     >
-                        {{ $label }}
+                        {{ $preset['label'] }}
                     </a>
                 @endforeach
             </div>
@@ -240,24 +277,21 @@
                 in {{ $departmentLabel }}
             </p>
 
-            @php
-                $baseSortParams = array_merge(['department' => $departmentSlug], request()->except(['sort', 'page']));
-            @endphp
             <div class="inline-flex flex-wrap items-center rounded-xl bg-white border border-slate-200 p-1 self-start sm:self-auto" role="group" aria-label="Sort by">
                 <a
-                    href="{{ route('department.show', array_merge($baseSortParams, ['sort' => 'price_asc'])) }}"
+                    href="{{ $sortUrls['price_asc'] }}"
                     class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition {{ $sort === 'price_asc' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
                 >
                     Price: Low to High
                 </a>
                 <a
-                    href="{{ route('department.show', array_merge($baseSortParams, ['sort' => 'price_desc'])) }}"
+                    href="{{ $sortUrls['price_desc'] }}"
                     class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition {{ $sort === 'price_desc' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
                 >
                     Price: High to Low
                 </a>
                 <a
-                    href="{{ route('department.show', array_merge($baseSortParams, ['sort' => 'stores_desc'])) }}"
+                    href="{{ $sortUrls['stores_desc'] }}"
                     class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition {{ $sort === 'stores_desc' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
                 >
                     Most Compared
@@ -270,6 +304,8 @@
                 <x-product-card :product="$product" />
             @endforeach
         </div>
+
+        <x-ad-slot slot="department-mid" />
 
         @if ($products->hasPages())
             <div class="mt-8">

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Represents a target online store (Pakistani or international).
@@ -21,6 +22,7 @@ class Store extends Model
         'base_url',
         'currency',
         'logo_path',
+        'affiliate_url_template',
         'is_active',
     ];
 
@@ -97,5 +99,13 @@ class Store extends Model
     public function scrapeLogs(): HasMany
     {
         return $this->hasMany(ScrapeLog::class);
+    }
+
+    /**
+     * Get the most recent scrape log recorded for this store.
+     */
+    public function latestScrapeLog(): HasOne
+    {
+        return $this->hasOne(ScrapeLog::class)->latestOfMany();
     }
 }

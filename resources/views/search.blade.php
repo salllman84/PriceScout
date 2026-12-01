@@ -316,5 +316,7 @@
             </div>
         </div>
     @endif
+
+    <x-ad-slot slot="search-mid" />
 </div>
 @endsection

@@ -2,7 +2,9 @@ User-agent: *
 Allow: /
 Allow: /department/
 Allow: /product/
+Allow: /deals
 Disallow: /out/
 Disallow: /api/
+Disallow: /ops
 
 Sitemap: /sitemap.xml
