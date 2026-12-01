@@ -197,6 +197,7 @@ class ProductSearchService
                 $q->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
+            ->orderByRaw('CASE WHEN products.is_featured = 1 THEN 0 ELSE 1 END ASC')
             ->orderByRaw("CASE WHEN {$storeCountExpr} >= 2 THEN 0 ELSE 1 END ASC")
             ->orderByRaw("CASE WHEN COALESCE(products.image_url, '') <> '' THEN 0 ELSE 1 END ASC")
             ->orderByDesc('active_store_count')
@@ -217,6 +218,7 @@ class ProductSearchService
 
                 return [
                     'product' => $product,
+                    'is_featured' => (bool) $product->is_featured,
                     'store_count' => $storeCount,
                     'min_pkr' => $minPrice,
                     'savings_pkr' => max(0, round($maxPrice - $minPrice, 0)),

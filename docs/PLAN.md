@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 10 — Price-Drop Deals, Programmatic SEO Pages, Monetization Hooks & Private Founder Ops Dashboard |
+| **Active Phase** | Phase 11 — Production Admin, Marketing & Business Management Platform |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-02 |
-| **Next Step** | Configure `OPS_USERNAME` / `OPS_PASSWORD` (and optional AdSense/affiliate settings) on Railway and deploy |
+| **Next Step** | Set `ADMIN_EMAIL` & `ADMIN_PASSWORD` in Railway environment variables and push/deploy |
 
 ---
 
@@ -207,6 +207,18 @@
 - [x] Add `affiliate_url_template` migration & `OutboundClickController` redirect support plus toggleable `<x-ad-slot>` Blade component (`ADSENSE_ENABLED=false` by default)
 - [x] Build `OpsBasicAuth` middleware & `/ops` founder dashboard (KPI summary, 12-store health/active toggle/affiliate template management, top 15 clicked products, and cache clear) and add `Disallow: /ops` to `public/robots.txt`
 - [x] Rebuild Vite assets, add `Phase10MonetizationAndDealsTest` (`37 passed`), sync docs, commit, and push to GitHub
+
+---
+
+## Phase 11: Production Admin, Marketing & Business Management Platform
+> _Deliverables: Hardened `/{department}/under-{budget}` routing + deploy cache flush, Laravel session `/admin` auth & RBAC (`super_admin`, `marketer`, `editor`), sidebar admin UI (`/admin`, `/admin/analytics` + CSV export, `/admin/stores`, `/admin/products`, `/admin/settings`, `/admin/reports`, `/admin/users`), time-series click tracking (`outbound_click_events`), featured products, per-listing `custom_affiliate_url`, cached `site_settings`, and no-login public wrong-price reporting._
+
+- [x] Update `AGENTS.md` to preserve 100% login-free public shopping while permitting internal session-authenticated `/admin` RBAC routes (`Disallow: /admin`)
+- [x] Fix `/{department}/under-{budget}` ordering and explicit static constraints in `routes/web.php` plus entrypoint cache invalidation; verify all 5 departments return `200` with `route:cache` enabled
+- [x] Add migrations & models for `users` (`role`, `is_active`), `outbound_click_events`, `products.is_featured`, `store_listings.custom_affiliate_url`, `site_settings`, and `price_reports`
+- [x] Implement idempotent `AdminUserSeeder`, `pricescout:reset-admin-password {email}`, `EnsureUserHasRole` RBAC middleware, full auth views (`/admin/login`, forgot/reset password, profile), and redirect `/ops` → `/admin`
+- [x] Build dedicated dark-sidebar admin UI (`layouts/admin.blade.php`) with Overview, 7d/30d/All-Time Analytics & CSV export, Stores & Scraper failure diagnostics, Products & Custom Affiliate overrides, Cached Marketing/Site Settings, Public Price Reports modal + queue, and Team Management
+- [x] Rebuild Vite assets, add `Phase11AdminAndBusinessPlatformTest` (`42 passed`), sync docs, commit, and push to GitHub
 
 ---
 

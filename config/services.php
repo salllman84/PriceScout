@@ -40,9 +40,10 @@ return [
         'client_id' => env('ADSENSE_CLIENT_ID', ''),
     ],
 
-    'ops' => [
-        'username' => env('OPS_USERNAME'),
-        'password' => env('OPS_PASSWORD'),
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'PriceScout Admin'),
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
     ],
 
 ];

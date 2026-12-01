@@ -5,6 +5,7 @@ Allow: /product/
 Allow: /deals
 Disallow: /out/
 Disallow: /api/
+Disallow: /admin
 Disallow: /ops
 
 Sitemap: /sitemap.xml

@@ -21,7 +21,7 @@ The following features are **permanently OUT OF SCOPE**. Do not implement, scaff
 | 5 | Product reviews, star ratings, or quality comparisons |
 | 6 | Delivery charges, shipping times, or location-based pricing |
 | 7 | Checkout, cart, or payment processing on PriceScout |
-| 8 | Multi-user admin panels or public admin UIs *(one internal `/ops` founder dashboard protected strictly via `.env` HTTP Basic Auth `OPS_USERNAME` / `OPS_PASSWORD` with no registration or user-facing auth UI is permitted)* |
+| 8 | Public shopper auth or public admin UIs *(one internal `/admin` platform using Laravel session authentication with `super_admin`, `marketer`, and `editor` roles for internal team members only — never linked in public header/footer, and `Disallow: /admin` in `robots.txt` — is permitted)* |
 | 9 | Product categories beyond consumer tech & computing (PC components, laptops, mobiles, tablets, accessories) |
 | 10 | Native Android / iOS mobile applications |
 | 11 | Live/real-time exchange rate APIs (rates are manually configured) |

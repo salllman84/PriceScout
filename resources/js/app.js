@@ -227,7 +227,44 @@ function initAutocompleteForms() {
     });
 }
 
+function initReportModal() {
+    const openBtn = document.querySelector('[data-report-open]');
+    const modal = document.querySelector('[data-report-modal]');
+    if (!openBtn || !modal) {
+        return;
+    }
+
+    const closeModal = () => {
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    const openModal = () => {
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    openBtn.addEventListener('click', openModal);
+
+    modal.querySelectorAll('[data-report-close]').forEach((btn) => {
+        btn.addEventListener('click', closeModal);
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closeModal();
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileNavigation();
     initAutocompleteForms();
+    initReportModal();
 });

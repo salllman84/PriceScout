@@ -108,4 +108,14 @@ class Store extends Model
     {
         return $this->hasOne(ScrapeLog::class)->latestOfMany();
     }
+
+    /**
+     * Get the most recent failed scrape log recorded for this store.
+     */
+    public function latestFailedScrapeLog(): HasOne
+    {
+        return $this->hasOne(ScrapeLog::class)
+            ->where('status', 'failed')
+            ->latestOfMany();
+    }
 }

@@ -9,6 +9,7 @@
     $ptaClasses = $deal['pta_classes'] ?? ($product ? $product->ptaBadgeClasses() : 'bg-slate-100 text-slate-700');
     $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
     $priceDropPkr = (float) ($deal['price_drop_pkr'] ?? ($product ? $product->priceDropAmount() : 0));
+    $isFeatured = (bool) ($deal['is_featured'] ?? ($product?->is_featured ?? false));
 @endphp
 
 <a
@@ -29,8 +30,15 @@
             <x-category-icon :category="$category" class="w-10 h-10" />
         </div>
 
-        <span class="absolute top-2.5 left-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $deal['store_count'] >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white' }}">
-            {{ $deal['store_count'] }} {{ \Illuminate\Support\Str::plural('store', $deal['store_count']) }}
+        <span class="absolute top-2.5 left-2.5 inline-flex items-center gap-1">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $deal['store_count'] >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white' }}">
+                {{ $deal['store_count'] }} {{ \Illuminate\Support\Str::plural('store', $deal['store_count']) }}
+            </span>
+            @if ($isFeatured)
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                    Featured
+                </span>
+            @endif
         </span>
 
         @if ($deal['store_count'] >= 2 && $savingsPkr > 0)

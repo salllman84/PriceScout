@@ -104,6 +104,7 @@ class SearchController extends Controller
                                 return [
                                     'title' => $product->displayTitle(),
                                     'category' => $product->category,
+                                    'is_featured' => (bool) ($deal['is_featured'] ?? $product->is_featured),
                                     'variant_key' => $product->variant_key,
                                     'pta_label' => $product->ptaLabel(),
                                     'pta_classes' => $product->ptaBadgeClasses(),

@@ -20,7 +20,12 @@ php artisan view:cache
 if [ "${SKIP_MIGRATIONS:-false}" != "true" ]; then
     php artisan migrate --force
     php artisan db:seed --class=StoreSeeder --force
+    php artisan db:seed --class=AdminUserSeeder --force || true
 fi
+
+php artisan cache:forget pricescout:nav:departments || true
+php artisan cache:forget pricescout:home:payload || true
+php artisan cache:forget pricescout:site_settings || true
 
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 

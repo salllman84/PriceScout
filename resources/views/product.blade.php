@@ -46,6 +46,20 @@
         <span class="font-medium text-slate-900 truncate max-w-xs sm:max-w-md">{{ $displayTitle }}</span>
     </nav>
 
+    @if (session('report_submitted'))
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            {{ session('report_submitted') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            @foreach ($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Product Hero Overview --}}
     <section class="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-8">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -92,6 +106,12 @@
                     <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold {{ $storeCount >= 2 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700' }}">
                         Available at {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
                     </span>
+
+                    @if ($product->is_featured)
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                            Featured
+                        </span>
+                    @endif
                 </div>
 
                 <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight break-words">
@@ -153,9 +173,18 @@
                     Sorted lowest to highest in PKR. Click Visit Store / Buy to open the seller's page directly.
                 </p>
             </div>
-            <span class="text-xs font-semibold text-slate-500 tabular-nums">
-                {{ $listings->count() }} {{ \Illuminate\Support\Str::plural('offer', $listings->count()) }}
-            </span>
+            <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold text-slate-500 tabular-nums">
+                    {{ $listings->count() }} {{ \Illuminate\Support\Str::plural('offer', $listings->count()) }}
+                </span>
+                <button
+                    type="button"
+                    data-report-open
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/60 transition cursor-pointer"
+                >
+                    Report wrong price
+                </button>
+            </div>
         </div>
 
         <div class="divide-y divide-slate-100">
@@ -248,5 +277,97 @@
             </div>
         </section>
     @endif
+</div>
+
+{{-- Lightweight Wrong-Price / Broken-Link Report Modal (No Login Required) --}}
+<div
+    data-report-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="report-modal-title"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+>
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h2 id="report-modal-title" class="text-lg font-bold text-slate-900">
+                    Report a price or link issue
+                </h2>
+                <p class="mt-0.5 text-xs text-slate-500">
+                    Help keep PriceScout accurate — no account required.
+                </p>
+            </div>
+            <button
+                type="button"
+                data-report-close
+                aria-label="Close modal"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+                ✕
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('product.report', $product->slug) }}" class="space-y-3.5">
+            @csrf
+
+            <div>
+                <label for="report-issue-type" class="block text-xs font-semibold text-slate-700 mb-1">Issue type</label>
+                <select
+                    id="report-issue-type"
+                    name="issue_type"
+                    required
+                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                >
+                    @foreach (\App\Models\PriceReport::ISSUE_TYPES as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="report-listing-id" class="block text-xs font-semibold text-slate-700 mb-1">Store listing (optional)</label>
+                <select
+                    id="report-listing-id"
+                    name="store_listing_id"
+                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                >
+                    <option value="">General / all listings</option>
+                    @foreach ($listings as $offer)
+                        <option value="{{ $offer->id }}">
+                            {{ $offer->store->name }} — {{ $offer->formattedNormalizedPricePkr() }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="report-details" class="block text-xs font-semibold text-slate-700 mb-1">Notes (optional)</label>
+                <textarea
+                    id="report-details"
+                    name="details"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="e.g. Actual price on store site is Rs. 45,000 or product is out of stock."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                ></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button
+                    type="button"
+                    data-report-close
+                    class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                    Submit Report
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 @endsection

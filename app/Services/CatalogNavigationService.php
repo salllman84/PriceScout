@@ -31,6 +31,7 @@ class CatalogNavigationService
     {
         Cache::forget(self::CACHE_KEY_MENU);
         Cache::forget(self::CACHE_KEY_HOME);
+        SiteSettingsService::clearCache();
     }
 
     /**

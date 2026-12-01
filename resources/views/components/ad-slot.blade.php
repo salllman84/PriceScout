@@ -3,9 +3,14 @@
     'slotName' => null,
 ])
 
-@if (config('services.adsense.enabled'))
+@php
+    $adSettings = app(\App\Services\SiteSettingsService::class);
+    $adsenseEnabled = $adSettings->adsenseEnabled();
+@endphp
+
+@if ($adsenseEnabled)
     @php
-        $clientId = trim((string) config('services.adsense.client_id', ''));
+        $clientId = $adSettings->adsenseClientId();
         $resolvedSlot = trim((string) ($slotName ?: $attributes->get('slot', 'inline'))) ?: 'inline';
     @endphp
 

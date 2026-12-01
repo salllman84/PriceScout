@@ -27,6 +27,7 @@ class StoreListing extends Model
         'currency',
         'normalized_price_pkr',
         'product_url',
+        'custom_affiliate_url',
         'image_url',
         'is_active',
         'outbound_clicks',

@@ -62,6 +62,7 @@ class Product extends Model
         'pta_status',
         'category',
         'department',
+        'is_featured',
         'image_url',
         'current_min_price_pkr',
         'previous_min_price_pkr',
@@ -76,6 +77,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'is_featured' => 'boolean',
             'current_min_price_pkr' => 'float',
             'previous_min_price_pkr' => 'float',
             'price_dropped_at' => 'datetime',

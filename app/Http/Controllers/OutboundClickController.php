@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OutboundClickEvent;
 use App\Models\StoreListing;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Tracks outbound store referral clicks, attaches UTM referral attribution,
- * and redirects cleanly to the merchant's direct product page.
+ * Tracks outbound store clicks (listing counter + time-series event log),
+ * applies per-listing custom affiliate links or store affiliate templates,
+ * and falls back cleanly to UTM referral parameters.
  */
 class OutboundClickController extends Controller
 {
@@ -19,19 +21,42 @@ class OutboundClickController extends Controller
         $listing->loadMissing('store:id,slug,name,affiliate_url_template');
         $listing->increment('outbound_clicks');
 
-        $template = trim((string) ($listing->store?->affiliate_url_template ?? ''));
-        if ($template !== '' && preg_match('/^https?:\/\//i', $template) === 1) {
-            $resolvedUrl = strtr($template, [
-                '{encoded_url}' => rawurlencode($url),
-                '{url}' => $url,
-            ]);
+        OutboundClickEvent::query()->create([
+            'store_listing_id' => $listing->id,
+            'store_id' => $listing->store_id,
+            'product_id' => $listing->product_id,
+            'clicked_at' => now(),
+        ]);
 
-            if (preg_match('/^https?:\/\//i', $resolvedUrl) === 1) {
-                return redirect()->away($resolvedUrl);
-            }
+        // Priority 1: per-listing custom affiliate URL override.
+        $customUrl = $this->resolveTemplate((string) ($listing->custom_affiliate_url ?? ''), $url);
+        if ($customUrl !== null) {
+            return redirect()->away($customUrl);
         }
 
+        // Priority 2: store-level affiliate URL template.
+        $storeTemplateUrl = $this->resolveTemplate((string) ($listing->store?->affiliate_url_template ?? ''), $url);
+        if ($storeTemplateUrl !== null) {
+            return redirect()->away($storeTemplateUrl);
+        }
+
+        // Priority 3: direct merchant URL with PriceScout UTM referral parameters.
         return redirect()->away($this->appendUtmParams($url));
+    }
+
+    private function resolveTemplate(string $template, string $destinationUrl): ?string
+    {
+        $trimmed = trim($template);
+        if ($trimmed === '' || preg_match('/^https?:\/\//i', $trimmed) !== 1) {
+            return null;
+        }
+
+        $resolved = strtr($trimmed, [
+            '{encoded_url}' => rawurlencode($destinationUrl),
+            '{url}' => $destinationUrl,
+        ]);
+
+        return preg_match('/^https?:\/\//i', $resolved) === 1 ? $resolved : null;
     }
 
     /**

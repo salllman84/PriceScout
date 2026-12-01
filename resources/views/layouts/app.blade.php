@@ -15,10 +15,39 @@
     @hasSection('og_image')
         <meta property="og:image" content="@yield('og_image')">
     @endif
+    @php
+        $appSettings = $siteSettings ?? app(\App\Services\SiteSettingsService::class);
+        $gscCode = $appSettings->searchConsoleVerificationCode();
+        $ga4Id = $appSettings->ga4MeasurementId();
+    @endphp
+    @if ($gscCode)
+        <meta name="google-site-verification" content="{{ $gscCode }}">
+    @endif
+    @if ($ga4Id)
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($ga4Id) }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', @js($ga4Id));
+        </script>
+    @endif
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
+    @if ($appSettings->announcementEnabled())
+        <div class="bg-indigo-700 text-white text-xs sm:text-sm py-2 px-4 text-center" role="region" aria-label="Announcement">
+            @if ($announcementUrl = $appSettings->announcementUrl())
+                <a href="{{ $announcementUrl }}" class="font-medium hover:underline underline-offset-2">
+                    {{ $appSettings->announcementText() }}
+                </a>
+            @else
+                <span class="font-medium">{{ $appSettings->announcementText() }}</span>
+            @endif
+        </div>
+    @endif
+
     @php
         $isHome = request()->routeIs('home');
         $navDepartments = $headerDepartments ?? [];

@@ -94,6 +94,12 @@
                         {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
                     </span>
 
+                    @if ($product->is_featured)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                            Featured
+                        </span>
+                    @endif
+
                     @if ($storeCount >= 2 && $savings > 0)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800">
                             Save Rs. {{ number_format($savings, 0) }}
