@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
 use App\Http\Controllers\Admin\AdminProductController;
 use App\Http\Controllers\Admin\AdminReportController;
+use App\Http\Controllers\Admin\AdminSearchIntelligenceController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminStoreController;
 use App\Http\Controllers\Admin\AdminUserController;
@@ -79,6 +80,29 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/listings/{listing}/toggle', [AdminProductController::class, 'toggleListingActive'])
             ->middleware('permission:catalog.moderate')
             ->name('listings.toggle');
+        Route::post('/products/{product}/merge', [AdminProductController::class, 'merge'])
+            ->middleware('permission:catalog.moderate')
+            ->name('products.merge');
+        Route::post('/listings/{listing}/split', [AdminProductController::class, 'splitListing'])
+            ->middleware('permission:catalog.moderate')
+            ->name('listings.split');
+        Route::post('/listings/{listing}/unlock', [AdminProductController::class, 'unlockListing'])
+            ->middleware('permission:catalog.moderate')
+            ->name('listings.unlock');
+
+        // Search Intelligence & Synonym Dictionary
+        Route::get('/search-intelligence', [AdminSearchIntelligenceController::class, 'index'])
+            ->middleware('permission:search.view')
+            ->name('search.index');
+        Route::post('/search-intelligence/synonyms', [AdminSearchIntelligenceController::class, 'storeSynonym'])
+            ->middleware('permission:search.manage')
+            ->name('search.synonyms.store');
+        Route::post('/search-intelligence/synonyms/{synonym}/toggle', [AdminSearchIntelligenceController::class, 'toggleSynonym'])
+            ->middleware('permission:search.manage')
+            ->name('search.synonyms.toggle');
+        Route::delete('/search-intelligence/synonyms/{synonym}', [AdminSearchIntelligenceController::class, 'destroySynonym'])
+            ->middleware('permission:search.manage')
+            ->name('search.synonyms.destroy');
 
         Route::get('/reports', [AdminReportController::class, 'index'])
             ->middleware('permission:reports.view')

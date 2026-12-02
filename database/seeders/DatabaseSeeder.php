@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             StoreSeeder::class,
+            SearchSynonymSeeder::class,
         ]);
     }
 }

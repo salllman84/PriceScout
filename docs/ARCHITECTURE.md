@@ -438,3 +438,25 @@ classDiagram
 ### 6.4 Immutable Governance Audit Trail
 
 - [`AuditLog`](app/Models/AuditLog.php) (no `updated_at`, Eloquent `updating`/`deleting` guards throwing `LogicException`) and [`AuditLogger`](app/Services/AuditLogger.php) record before/after JSON diffs, actor identity, target model morph info, and request metadata for every mutation across stores, listings, products, site settings, cache clears, price reports, team users, and role impersonation events (exposed via `GET /admin/audit-logs`, `permission:audit.view`).
+
+---
+
+## 7. Data Intelligence, Catalog MDM & Search Demand (Phase 12B)
+
+Phase 12B extends the OOP domain architecture with three bounded modules keeping all DB mutations chunked/batched for remote Aiven cloud MySQL performance:
+
+### 7.1 Time-Series Price History & Deal Intelligence (`app/Domain/Pricing/`)
+
+- **`price_histories` Ledger:** Append-only snapshots (`store_listing_id`, `product_id`, `price_pkr`, `in_stock`, `recorded_at`) indexed on `(product_id, recorded_at)` and `(store_listing_id, recorded_at)`. Backfilled via chunked `INSERT INTO ... SELECT ...` batches during migration.
+- **[`PriceHistoryRecorder`](app/Domain/Pricing/PriceHistoryRecorder.php):** Integrated inside `ScrapeOrchestrator::runStore()` transaction using chunked `MAX(id)` lookups (`BATCH_CHUNK_SIZE = 300`); inserts a row only when a listing is new, its normalized PKR price changes, stock flips (`in_stock`), or 24 hours have elapsed. `ProductMatcherService::matchAll()` bulk-syncs `price_histories.product_id` for changed `store_listings` via chunked SQL updates (0 queries when unchanged).
+- **[`PriceIntelligenceService`](app/Domain/Pricing/PriceIntelligenceService.php):** Computes 30d/90d daily lowest-price series, All-Time Low detection (`data_point_count >= 2`), 30-day statistical median, inflated-discount detection (flags drops after pre-sale hikes above the 30d median), and a composite 0–100 Deal Quality Score shown on `/deals` (`attachDealScores`) and `/product/{slug}` alongside a pure SVG + Vite interactive chart (`resources/js/app.js`).
+
+### 7.2 Catalog Master Data Management (`app/Domain/Catalog/`)
+
+- **Match Locks & 301 Redirects:** `store_listings.match_locked` prevents `ProductMatcherService::matchAll()` and `matchListing()` from regrouping curated listings while keeping their active PKR price counted toward `current_min_price_pkr`. `product_redirects` (`old_slug` -> `target_product_id`) powers automatic HTTP `301` redirects in `ProductController::show()`.
+- **[`CatalogMdmService`](app/Domain/Catalog/CatalogMdmService.php):** Transactional `mergeProducts()`, `splitListing()`, and `unlockListing()` operations managed by `EditorRole`, `MarketerRole`, and `SuperAdminRole` (`permission:catalog.moderate`) from `/admin/products`, clearing catalog caches and writing `catalog.merge`, `catalog.split`, and `catalog.unlock` audit entries.
+
+### 7.3 Search Intelligence & Synonym Dictionary (`app/Domain/Search/`)
+
+- **Demand Telemetry & Synonyms:** `search_logs` tracks non-empty, non-bot page-1 public queries (`BotClickFilter::isBotUserAgent()`), while [`SearchSynonymService`](app/Domain/Search/SearchSynonymService.php) caches `search_synonyms` (`pricescout:search_synonyms`, 30m TTL) and expands `/search` and `/api/suggest` queries prior to `SearchQueryParser`.
+- **Open/Closed Verification:** [`ZeroResultSearchWidget`](app/Domain/Widgets/ZeroResultSearchWidget.php) (`permission:search.view`) plugs into `DashboardWidgetRegistry` in `AppServiceProvider` alongside `AdminSearchIntelligenceController` (`/admin/search-intelligence`) without modifying `AdminDashboardController` or `admin/dashboard.blade.php`.

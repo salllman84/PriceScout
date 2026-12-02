@@ -403,6 +403,8 @@ class ProductSearchService
         $dropsPaginator = $dropsQuery->paginate($perPage)->withQueryString();
         if ($dropsPaginator->total() > 0) {
             $this->annotateOfferPrices($dropsPaginator->getCollection());
+            app(\App\Domain\Pricing\PriceIntelligenceService::class)
+                ->attachDealScores($dropsPaginator->getCollection());
 
             return [
                 'products' => $dropsPaginator,
@@ -436,6 +438,8 @@ class ProductSearchService
 
         $fallbackPaginator = $fallbackQuery->paginate($perPage)->withQueryString();
         $this->annotateOfferPrices($fallbackPaginator->getCollection());
+        app(\App\Domain\Pricing\PriceIntelligenceService::class)
+            ->attachDealScores($fallbackPaginator->getCollection());
 
         return [
             'products' => $fallbackPaginator,

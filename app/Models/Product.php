@@ -93,6 +93,22 @@ class Product extends Model
     }
 
     /**
+     * Get historical PKR price snapshots recorded for this canonical product.
+     */
+    public function priceHistories(): HasMany
+    {
+        return $this->hasMany(PriceHistory::class);
+    }
+
+    /**
+     * Get old merged slugs that permanently 301-redirect to this product.
+     */
+    public function redirects(): HasMany
+    {
+        return $this->hasMany(ProductRedirect::class, 'target_product_id');
+    }
+
+    /**
      * Format a clean, human-readable display title from normalized_title,
      * preserving brand and model casing.
      */

@@ -47,6 +47,7 @@ class SuperAdminRole extends MarketerRole
             'click_velocity',
             'scraper_fleet_sla',
             'open_reports_queue',
+            'zero_result_searches',
             'recent_audit_activity',
         ];
     }

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Monetization\BotClickFilter;
+use App\Domain\Search\SearchSynonymService;
 use App\Models\Product;
+use App\Models\SearchLog;
 use App\Models\Store;
 use App\Services\CatalogNavigationService;
 use App\Services\ProductSearchService;
@@ -11,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Handles the production multi-department home page and smart natural-language search.
@@ -35,6 +39,8 @@ class SearchController extends Controller
     public function __construct(
         private readonly ProductSearchService $searchService,
         private readonly CatalogNavigationService $navigationService,
+        private readonly SearchSynonymService $synonymService,
+        private readonly BotClickFilter $botClickFilter,
     ) {}
 
     /**
@@ -150,7 +156,8 @@ class SearchController extends Controller
     public function search(Request $request, SearchQueryParser $parser): View
     {
         $rawQuery = trim((string) $request->query('q', ''));
-        $parsed = $parser->parse($rawQuery);
+        $expandedQuery = $this->synonymService->expand($rawQuery);
+        $parsed = $parser->parse($expandedQuery);
 
         $departmentConfig = config('categories.departments', []);
         $categoryConfig = config('categories.items', []);
@@ -275,6 +282,23 @@ class SearchController extends Controller
             'onlyMultiStore' => $onlyMultiStore,
             'sort' => $sort,
         ], self::PER_PAGE);
+
+        if (
+            $rawQuery !== ''
+            && $request->integer('page', 1) <= 1
+            && ! $this->botClickFilter->isBotUserAgent($request->userAgent())
+        ) {
+            $normalizedQuery = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $rawQuery) ?? $rawQuery), 'UTF-8');
+
+            SearchLog::query()->create([
+                'query' => Str::limit($rawQuery, 255, ''),
+                'normalized_query' => Str::limit($normalizedQuery, 255, ''),
+                'results_count' => (int) $products->total(),
+                'department_slug' => $department,
+                'budget_max' => $maxPrice !== null ? (int) round($maxPrice) : null,
+                'created_at' => now(),
+            ]);
+        }
 
         return view('search', [
             'query' => $rawQuery,

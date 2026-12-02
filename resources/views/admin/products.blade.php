@@ -67,7 +67,11 @@
                         @endif
                     </div>
                     <div class="text-xs text-slate-500 mt-0.5">
-                        {{ $product->department ?? 'uncategorized' }} / {{ $product->category ?? 'general' }}
+                        <span class="font-mono font-semibold text-slate-700">#{{ $product->id }}</span>
+                        @if ($product->slug)
+                            · <span class="font-mono text-slate-500">{{ $product->slug }}</span>
+                        @endif
+                        · {{ $product->department ?? 'uncategorized' }} / {{ $product->category ?? 'general' }}
                         @if ($product->variant_key)
                             · {{ $product->variant_key }}
                         @endif
@@ -75,17 +79,38 @@
                     </div>
                 </div>
 
-                @if ($canFeature)
-                    <form method="POST" action="{{ route('admin.products.featured', $product) }}">
-                        @csrf
-                        <button
-                            type="submit"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer {{ $product->is_featured ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}"
-                        >
-                            {{ $product->is_featured ? 'Unfeature' : 'Mark Featured' }}
-                        </button>
-                    </form>
-                @endif
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($canModerate)
+                        <form method="POST" action="{{ route('admin.products.merge', $product) }}" class="flex items-center gap-1.5">
+                            @csrf
+                            <input
+                                type="text"
+                                name="target_identifier"
+                                required
+                                placeholder="Merge into target ID or slug"
+                                class="w-44 sm:w-52 min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                            >
+                            <button
+                                type="submit"
+                                class="min-h-[32px] px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer"
+                            >
+                                Merge into Target
+                            </button>
+                        </form>
+                    @endif
+
+                    @if ($canFeature)
+                        <form method="POST" action="{{ route('admin.products.featured', $product) }}">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer {{ $product->is_featured ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}"
+                            >
+                                {{ $product->is_featured ? 'Unfeature' : 'Mark Featured' }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
             </div>
 
             <div class="divide-y divide-slate-100">
@@ -97,6 +122,9 @@
                                 <span class="font-bold text-emerald-700 tabular-nums">{{ $listing->formattedNormalizedPricePkr() }}</span>
                                 <span class="text-slate-400">·</span>
                                 <span class="text-slate-600 tabular-nums">{{ number_format((int) $listing->outbound_clicks) }} clicks</span>
+                                @if ($listing->match_locked)
+                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold border border-indigo-200">Match Locked</span>
+                                @endif
                                 @unless ($listing->is_active)
                                     <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">Inactive</span>
                                 @endunless
@@ -104,7 +132,7 @@
                             <div class="text-slate-500 truncate">{{ $listing->raw_title }}</div>
                         </div>
 
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
                             @if ($canAffiliate)
                                 <form method="POST" action="{{ route('admin.listings.affiliate', $listing) }}" class="flex items-center gap-1.5">
                                     @csrf
@@ -113,7 +141,7 @@
                                         name="custom_affiliate_url"
                                         value="{{ $listing->custom_affiliate_url }}"
                                         placeholder="Custom per-listing affiliate URL override"
-                                        class="w-60 sm:w-72 min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                        class="w-56 sm:w-64 min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
                                     >
                                     <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
                                         Save Link
@@ -122,6 +150,30 @@
                             @endif
 
                             @if ($canModerate)
+                                @if ($product->listings->count() >= 2)
+                                    <form method="POST" action="{{ route('admin.listings.split', $listing) }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            class="min-h-[32px] px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 font-semibold cursor-pointer"
+                                        >
+                                            Split to Standalone
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @if ($listing->match_locked)
+                                    <form method="POST" action="{{ route('admin.listings.unlock', $listing) }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            class="min-h-[32px] px-2.5 py-1 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold cursor-pointer"
+                                        >
+                                            Unlock Match
+                                        </button>
+                                    </form>
+                                @endif
+
                                 <form method="POST" action="{{ route('admin.listings.toggle', $listing) }}">
                                     @csrf
                                     <button

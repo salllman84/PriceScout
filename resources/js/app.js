@@ -263,8 +263,189 @@ function initReportModal() {
     });
 }
 
+function formatPkrCompact(amount) {
+    const n = Number(amount) || 0;
+    return `Rs. ${Math.round(n).toLocaleString('en-US')}`;
+}
+
+function initPriceHistoryCharts() {
+    const widgets = document.querySelectorAll('[data-price-history-widget]');
+
+    widgets.forEach((widget) => {
+        let series30d = [];
+        let series90d = [];
+
+        try {
+            series30d = JSON.parse(widget.getAttribute('data-series-30d') || '[]');
+            series90d = JSON.parse(widget.getAttribute('data-series-90d') || '[]');
+        } catch (_err) {
+            return;
+        }
+
+        const stage = widget.querySelector('[data-chart-stage]');
+        const canvas = widget.querySelector('[data-chart-canvas]');
+        const tooltip = widget.querySelector('[data-chart-tooltip]');
+        const buttons = widget.querySelectorAll('[data-chart-range]');
+        if (!stage || !canvas || !tooltip) {
+            return;
+        }
+
+        const renderRange = (rangeKey) => {
+            const rawSeries = rangeKey === '90d' ? series90d : series30d;
+            const points = Array.isArray(rawSeries) ? rawSeries : [];
+
+            buttons.forEach((btn) => {
+                const isActive = btn.getAttribute('data-chart-range') === rangeKey;
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                btn.className = isActive
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+            });
+
+            tooltip.classList.add('hidden');
+
+            if (points.length === 0) {
+                canvas.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-xs sm:text-sm text-slate-500">Historical ledger initialized. New daily price snapshots will appear automatically on subsequent scrapes.</div>';
+                return;
+            }
+
+            if (points.length === 1) {
+                const pt = points[0];
+                canvas.innerHTML = `
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span class="font-medium text-slate-700">Baseline tracking started on <strong>${escapeHtml(pt.label)}</strong></span>
+                        <span class="font-bold text-indigo-700 tabular-nums">${escapeHtml(formatPkrCompact(pt.price))}</span>
+                    </div>
+                `;
+                return;
+            }
+
+            const width = 760;
+            const height = 220;
+            const padLeft = 72;
+            const padRight = 24;
+            const padTop = 20;
+            const padBottom = 34;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            const prices = points.map((p) => Number(p.price) || 0);
+            const rawMin = Math.min(...prices);
+            const rawMax = Math.max(...prices);
+            const span = rawMax - rawMin;
+            const minVal = span > 0 ? Math.max(0, rawMin - span * 0.12) : Math.max(0, rawMin * 0.9);
+            const maxVal = span > 0 ? rawMax + span * 0.12 : rawMax * 1.1 || 100;
+            const valueRange = Math.max(1, maxVal - minVal);
+
+            const coords = points.map((p, idx) => {
+                const x = points.length === 1
+                    ? padLeft + plotW / 2
+                    : padLeft + (idx / (points.length - 1)) * plotW;
+                const y = padTop + plotH - (((Number(p.price) || 0) - minVal) / valueRange) * plotH;
+                return { x, y, point: p };
+            });
+
+            const linePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+            const areaPath = `M ${coords[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} `
+                + coords.map((c) => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')
+                + ` L ${coords[coords.length - 1].x.toFixed(1)},${(padTop + plotH).toFixed(1)} Z`;
+
+            const gridSteps = [0, 0.5, 1];
+            const gridLinesHtml = gridSteps
+                .map((ratio) => {
+                    const gy = padTop + plotH * ratio;
+                    const tickVal = maxVal - (maxVal - minVal) * ratio;
+                    return `
+                        <line x1="${padLeft}" y1="${gy.toFixed(1)}" x2="${width - padRight}" y2="${gy.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" />
+                        <text x="${padLeft - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-family="ui-sans-serif, system-ui">${escapeHtml(formatPkrCompact(tickVal))}</text>
+                    `;
+                })
+                .join('');
+
+            const xLabelIndices = Array.from(new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]));
+            const xLabelsHtml = xLabelIndices
+                .map((idx) => {
+                    const c = coords[idx];
+                    const anchor = idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle';
+                    return `<text x="${c.x.toFixed(1)}" y="${height - 8}" text-anchor="${anchor}" fill="#64748b" font-size="10" font-family="ui-sans-serif, system-ui">${escapeHtml(c.point.label)}</text>`;
+                })
+                .join('');
+
+            const dotsHtml = coords
+                .map((c, idx) => `
+                    <circle
+                        cx="${c.x.toFixed(1)}"
+                        cy="${c.y.toFixed(1)}"
+                        r="4.5"
+                        fill="#4f46e5"
+                        stroke="#ffffff"
+                        stroke-width="2"
+                        class="cursor-pointer transition-transform"
+                        tabindex="0"
+                        data-chart-dot="${idx}"
+                        aria-label="${escapeHtml(c.point.label)}: ${escapeHtml(formatPkrCompact(c.point.price))}"
+                    />
+                `)
+                .join('');
+
+            const gradId = `ps-hist-grad-${Math.random().toString(36).slice(2, 8)}`;
+
+            canvas.innerHTML = `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-56 select-none overflow-visible" role="img" aria-label="Lowest daily PKR price history chart">
+                    <defs>
+                        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.22" />
+                            <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.01" />
+                        </linearGradient>
+                    </defs>
+                    ${gridLinesHtml}
+                    <path d="${areaPath}" fill="url(#${gradId})" />
+                    <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${linePoints}" />
+                    ${dotsHtml}
+                    ${xLabelsHtml}
+                </svg>
+            `;
+
+            const showTooltipFor = (idx) => {
+                const c = coords[idx];
+                const svgEl = canvas.querySelector('svg');
+                if (!c || !svgEl) {
+                    return;
+                }
+                const rect = svgEl.getBoundingClientRect();
+                const stageRect = stage.getBoundingClientRect();
+                const px = (c.x / width) * rect.width + (rect.left - stageRect.left);
+                const py = (c.y / height) * rect.height + (rect.top - stageRect.top);
+
+                tooltip.innerHTML = `<div class="font-semibold">${escapeHtml(c.point.label)}</div><div class="tabular-nums text-emerald-300 font-bold">${escapeHtml(formatPkrCompact(c.point.price))}</div>`;
+                tooltip.style.left = `${Math.min(Math.max(8, px - 40), Math.max(8, stageRect.width - 130))}px`;
+                tooltip.style.top = `${Math.max(0, py - 52)}px`;
+                tooltip.classList.remove('hidden');
+            };
+
+            canvas.querySelectorAll('[data-chart-dot]').forEach((dot) => {
+                const idx = Number(dot.getAttribute('data-chart-dot'));
+                dot.addEventListener('mouseenter', () => showTooltipFor(idx));
+                dot.addEventListener('focus', () => showTooltipFor(idx));
+                dot.addEventListener('click', () => showTooltipFor(idx));
+                dot.addEventListener('mouseleave', () => tooltip.classList.add('hidden'));
+                dot.addEventListener('blur', () => tooltip.classList.add('hidden'));
+            });
+        };
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                renderRange(btn.getAttribute('data-chart-range') || '30d');
+            });
+        });
+
+        renderRange('30d');
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileNavigation();
     initAutocompleteForms();
     initReportModal();
+    initPriceHistoryCharts();
 });

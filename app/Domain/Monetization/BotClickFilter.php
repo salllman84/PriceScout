@@ -17,6 +17,16 @@ class BotClickFilter
     private const DUPLICATE_WINDOW_MINUTES = 10;
 
     /**
+     * Detect whether the given User-Agent matches known crawler/bot signatures.
+     */
+    public function isBotUserAgent(?string $userAgent): bool
+    {
+        $ua = trim((string) ($userAgent ?? ''));
+
+        return $ua !== '' && preg_match(self::BOT_USER_AGENT_PATTERN, $ua) === 1;
+    }
+
+    /**
      * Evaluate whether an outbound click is valid & billable without blocking shopper navigation.
      *
      * @return array{is_valid_billable: bool, filter_reason: ?string, ip_hash: ?string}
@@ -26,7 +36,7 @@ class BotClickFilter
         $ipHash = $this->hashIp($request->ip());
         $userAgent = trim((string) ($request->userAgent() ?? ''));
 
-        if ($userAgent === '' || preg_match(self::BOT_USER_AGENT_PATTERN, $userAgent) === 1) {
+        if ($userAgent === '' || $this->isBotUserAgent($userAgent)) {
             return [
                 'is_valid_billable' => false,
                 'filter_reason' => 'bot_user_agent',

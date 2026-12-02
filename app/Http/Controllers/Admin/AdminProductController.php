@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Catalog\CatalogMdmService;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\StoreListing;
@@ -11,16 +12,18 @@ use App\Services\ProductSearchService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 
 /**
- * Manages canonical products (featured/sponsored toggle) and store listings
- * (per-listing custom affiliate URL overrides and active/inactive moderation).
+ * Manages canonical products (featured toggle, duplicate merge/301 redirect) and store listings
+ * (custom affiliate overrides, active/inactive moderation, split & match lock/unlock).
  */
 class AdminProductController extends Controller
 {
     public function __construct(
         private readonly ProductSearchService $searchService,
         private readonly AuditLogger $auditLogger,
+        private readonly CatalogMdmService $catalogMdm,
     ) {}
 
     public function index(Request $request): View
@@ -138,5 +141,76 @@ class AdminProductController extends Controller
             'admin_status',
             'Listing #'.$listing->id.' marked '.($listing->is_active ? 'active' : 'inactive').'.'
         );
+    }
+
+    public function merge(Request $request, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_identifier' => ['required', 'string', 'max:255'],
+        ]);
+
+        $rawIdentifier = trim((string) $validated['target_identifier']);
+        $target = null;
+
+        if (ctype_digit($rawIdentifier)) {
+            $target = Product::query()->find((int) $rawIdentifier);
+        } else {
+            $slugCandidate = preg_replace('/^https?:\/\/[^\/]+/i', '', $rawIdentifier) ?? $rawIdentifier;
+            $slugCandidate = ltrim(preg_replace('/^\/?product\//i', '', $slugCandidate) ?? $slugCandidate, '/');
+            $target = Product::query()->where('slug', $slugCandidate)->first();
+        }
+
+        if ($target === null) {
+            return back()->withErrors([
+                'target_identifier' => 'Target product not found by ID or slug.',
+            ]);
+        }
+
+        try {
+            $mergedTarget = $this->catalogMdm->mergeProducts($product, $target, $request->user(), $request);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([
+                'target_identifier' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.products.index', ['q' => $mergedTarget->model_number ?: $mergedTarget->displayTitle()])
+            ->with(
+                'admin_status',
+                "Merged duplicate product #{$product->id} into #{$mergedTarget->id} ({$mergedTarget->displayTitle()}) with 301 redirect and match-lock protection."
+            );
+    }
+
+    public function splitListing(Request $request, StoreListing $listing): RedirectResponse
+    {
+        $validated = $request->validate([
+            'custom_title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $newProduct = $this->catalogMdm->splitListing(
+                $listing,
+                $request->user(),
+                $validated['custom_title'] ?? null,
+                $request,
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([
+                'custom_title' => $e->getMessage(),
+            ]);
+        }
+
+        return back()->with(
+            'admin_status',
+            "Split listing #{$listing->id} into standalone product #{$newProduct->id} ({$newProduct->displayTitle()}) and locked against re-merging."
+        );
+    }
+
+    public function unlockListing(Request $request, StoreListing $listing): RedirectResponse
+    {
+        $this->catalogMdm->unlockListing($listing, $request->user(), $request);
+
+        return back()->with('admin_status', "Match lock removed from listing #{$listing->id}.");
     }
 }

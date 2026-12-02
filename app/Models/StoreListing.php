@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Represents an individual store's product listing with native and PKR-normalized pricing.
@@ -30,12 +31,14 @@ class StoreListing extends Model
         'custom_affiliate_url',
         'image_url',
         'is_active',
+        'match_locked',
         'outbound_clicks',
         'last_scraped_at',
     ];
 
     protected $attributes = [
         'is_active' => true,
+        'match_locked' => false,
         'outbound_clicks' => 0,
     ];
 
@@ -50,6 +53,7 @@ class StoreListing extends Model
             'original_price' => 'decimal:2',
             'normalized_price_pkr' => 'decimal:2',
             'is_active' => 'boolean',
+            'match_locked' => 'boolean',
             'outbound_clicks' => 'integer',
             'last_scraped_at' => 'datetime',
         ];
@@ -69,6 +73,14 @@ class StoreListing extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * Get historical price & stock snapshots recorded for this listing.
+     */
+    public function priceHistories(): HasMany
+    {
+        return $this->hasMany(PriceHistory::class);
     }
 
     /**

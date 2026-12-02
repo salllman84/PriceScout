@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 12A — Enterprise OOP Refactor, Polymorphic Widgets, Strategy/Decorator Monetization & Audit Trail |
+| **Active Phase** | Phase 12B — Price History Ledger & Charts, Catalog MDM & Search Intelligence |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-03 |
-| **Next Step** | Railway auto-deploy runs migrations (`outbound_click_events` bot-filter columns & `audit_logs`); verify live `/admin` & `/admin/audit-logs` |
+| **Next Step** | Railway auto-deploy runs Phase 12B migrations (`price_histories` baseline backfill, `match_locked`, `product_redirects`, `search_logs`, `search_synonyms`); verify live charts, MDM & `/admin/search-intelligence` |
 
 ---
 
@@ -231,6 +231,17 @@
 - [x] Add `channel`, `is_valid_billable`, `filter_reason`, and salted `ip_hash` migration to `outbound_click_events`, build `app/Domain/Monetization/` (`OutboundUrlStrategyInterface`, 3 concrete strategies, `OutboundClickResolver`, `BotClickFilter`), update `OutboundClickController` and `AdminAnalyticsController` (billable vs filtered metrics + channel CSV export)
 - [x] Create `audit_logs` migration, immutable `AuditLog` model, `AuditLogger` service, wire all admin mutations, and build `GET /admin/audit-logs` (`permission:audit.view`) with JSON diff viewer
 - [x] Update `docs/ARCHITECTURE.md`, `docs/PLAN.md`, and `README.md`, add `OopRoleAndMonetizationTest` & `Phase12AEnterpriseOopTest` (`49 passed`), verify `npm run build` & `config/route/view:cache`, commit, and push
+
+---
+
+## Phase 12B: Price History Ledger & Interactive Charts, Catalog MDM & Search Intelligence
+> _Deliverables: `price_histories` time-series ledger + batched `PriceHistoryRecorder`, `PriceIntelligenceService` (30d/90d series, All-Time Low, inflated-discount check, Deal Quality Score) + pure SVG chart, `CatalogMdmService` (`mergeProducts` + `product_redirects` 301s, `splitListing`, `match_locked`), and `SearchSynonymService` + `SearchLog` + `ZeroResultSearchWidget`._
+
+- [x] Create `price_histories` migration with chunked baseline backfill, integrate `PriceHistoryRecorder` in batched `ScrapeOrchestrator::runStore()`, and sync `price_histories.product_id` in bulk inside `ProductMatcherService::matchAll()`
+- [x] Implement `PriceIntelligenceService`, pure SVG + Vite 30d/90d interactive Price History Chart, All-Time Low badge, inflated-discount notice on `/product/{slug}`, and Deal Quality Score badges on `/deals`
+- [x] Implement `store_listings.match_locked` matcher guard, `product_redirects` 301 redirects in `ProductController::show()`, `CatalogMdmService` (`mergeProducts`, `splitListing`, `unlockListing`), and Admin MDM controls in `/admin/products` (`permission:catalog.moderate`)
+- [x] Implement `search_logs` & seeded `search_synonyms`, cached `SearchSynonymService` query expansion in `/search` & `/api/suggest`, `/admin/search-intelligence` (`permission:search.view` / `search.manage`), and `ZeroResultSearchWidget` registered via `DashboardWidgetRegistry`
+- [x] Run migrations, `npm run build`, route/config/view cache check, full `php artisan test` (`54 passed, 879 assertions`), benchmark `ProductMatcherService::matchAll()` (`11` queries across `7,402` listings), commit, and push
 
 ---
 

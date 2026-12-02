@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Pricing\PriceIntelligenceService;
 use App\Models\Product;
+use App\Models\ProductRedirect;
 use App\Services\ProductSearchService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 
 /**
  * Displays dedicated canonical SEO product comparison pages (/product/{slug})
@@ -15,9 +18,10 @@ class ProductController extends Controller
 {
     public function __construct(
         private readonly ProductSearchService $searchService,
+        private readonly PriceIntelligenceService $priceIntelligence,
     ) {}
 
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         $product = Product::query()
             ->where('slug', $slug)
@@ -26,7 +30,20 @@ class ProductController extends Controller
                 $query->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
-            ->firstOrFail();
+            ->first();
+
+        if ($product === null) {
+            $redirect = ProductRedirect::query()
+                ->with('targetProduct:id,slug')
+                ->where('old_slug', $slug)
+                ->first();
+
+            if ($redirect?->targetProduct?->slug) {
+                return redirect()->route('product.show', $redirect->targetProduct->slug, 301);
+            }
+
+            abort(404);
+        }
 
         abort_if($product->listings->isEmpty(), 404);
 
@@ -48,6 +65,7 @@ class ProductController extends Controller
         $departmentLabel = $departmentSlug ? (config("categories.departments.{$departmentSlug}.label") ?? null) : null;
         $categoryLabel = $product->category ? (config("categories.items.{$product->category}.label") ?? null) : null;
 
+        $priceIntel = $this->priceIntelligence->analyze($product, $minPrice, $maxPrice);
         $relatedProducts = $this->fetchRelatedProducts($product, $departmentSlug);
         $schemaJsonLd = $this->buildProductJsonLd($product, $listings, $minPrice, $maxPrice, $imageUrl);
 
@@ -64,6 +82,7 @@ class ProductController extends Controller
             'departmentSlug' => $departmentSlug,
             'departmentLabel' => $departmentLabel,
             'categoryLabel' => $categoryLabel,
+            'priceIntel' => $priceIntel,
             'relatedProducts' => $relatedProducts,
             'schemaJsonLd' => $schemaJsonLd,
         ]);

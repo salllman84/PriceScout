@@ -18,6 +18,7 @@ use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
+use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\AuditLog;
 use App\Models\Store;
 use App\Models\StoreListing;
@@ -71,6 +72,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertSame([
             'Overview',
             'Click Analytics',
+            'Search Intelligence',
             'Stores & Scrapers',
             'Products & Affiliates',
             'Marketing & Settings',
@@ -81,6 +83,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertSame([
             'Overview',
             'Click Analytics',
+            'Search Intelligence',
             'Stores & Scrapers',
             'Products & Affiliates',
             'Marketing & Settings',
@@ -95,12 +98,19 @@ class OopRoleAndMonetizationTest extends TestCase
         $registry->register(new ClickVelocityWidget());
         $registry->register(new ScraperFleetSlaWidget());
         $registry->register(new OpenReportsQueueWidget());
+        $registry->register(new ZeroResultSearchWidget());
 
         $editorWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new EditorRole()));
         $this->assertSame(['catalog_health', 'open_reports_queue'], $editorWidgets);
 
         $marketerWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new MarketerRole()));
-        $this->assertSame(['catalog_health', 'click_velocity', 'scraper_fleet_sla', 'open_reports_queue'], $marketerWidgets);
+        $this->assertSame([
+            'catalog_health',
+            'click_velocity',
+            'scraper_fleet_sla',
+            'open_reports_queue',
+            'zero_result_searches',
+        ], $marketerWidgets);
 
         $superWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new SuperAdminRole()));
         $this->assertSame([
@@ -108,6 +118,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'click_velocity',
             'scraper_fleet_sla',
             'open_reports_queue',
+            'zero_result_searches',
             'recent_audit_activity',
         ], $superWidgets);
     }

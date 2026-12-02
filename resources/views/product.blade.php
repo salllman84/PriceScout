@@ -112,6 +112,32 @@
                             Featured
                         </span>
                     @endif
+
+                    @if (!empty($priceIntel['is_all_time_low']))
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-teal-600 text-white">
+                            All-Time Low
+                        </span>
+                    @endif
+
+                    @if (!empty($priceIntel['is_inflated_discount']))
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200" title="Recent price drop still sits near or above the 30-day median price">
+                            Recent Price Spike Detected
+                        </span>
+                    @endif
+
+                    @if (($priceDrop >= 1 || ($storeCount >= 2 && $savings > 0)) && isset($priceIntel['deal_quality_score']))
+                        @php
+                            $pScore = (int) $priceIntel['deal_quality_score'];
+                            $pScoreClass = $pScore >= 75
+                                ? 'bg-emerald-600 text-white'
+                                : ($pScore >= 50
+                                    ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                                    : 'bg-slate-100 text-slate-700');
+                        @endphp
+                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold tabular-nums {{ $pScoreClass }}">
+                            Deal Score: {{ $pScore }}/100
+                        </span>
+                    @endif
                 </div>
 
                 <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight break-words">
@@ -248,6 +274,88 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    </section>
+
+    {{-- 30d / 90d Price History & All-Time Low Chart --}}
+    @php
+        $series30 = $priceIntel['series_30d'] ?? [];
+        $series90 = $priceIntel['series_90d'] ?? [];
+        $allTimeLowPkr = $priceIntel['all_time_low_pkr'] ?? null;
+        $median30dPkr = $priceIntel['median_30d_pkr'] ?? null;
+    @endphp
+    <section
+        aria-labelledby="price-history-heading"
+        class="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-8"
+        data-price-history-widget
+        data-series-30d='@json($series30)'
+        data-series-90d='@json($series90)'
+    >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 id="price-history-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+                    Price History &amp; Market Intelligence
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Daily lowest recorded PKR price across verified stores.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    data-chart-range="30d"
+                    aria-pressed="true"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer"
+                >
+                    30 Days
+                </button>
+                <button
+                    type="button"
+                    data-chart-range="90d"
+                    aria-pressed="false"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                >
+                    90 Days
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Current Best</div>
+                <div class="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                    Rs. {{ number_format((float) ($priceIntel['current_min_pkr'] ?? $minPrice), 0) }}
+                </div>
+            </div>
+            <div class="rounded-xl {{ !empty($priceIntel['is_all_time_low']) ? 'bg-teal-50 border-teal-200' : 'bg-slate-50 border-slate-200' }} border px-4 py-3">
+                <div class="text-[11px] font-semibold uppercase tracking-wide {{ !empty($priceIntel['is_all_time_low']) ? 'text-teal-700' : 'text-slate-500' }}">
+                    All-Time Low
+                </div>
+                <div class="mt-0.5 text-base font-bold {{ !empty($priceIntel['is_all_time_low']) ? 'text-teal-900' : 'text-slate-900' }} tabular-nums">
+                    {{ $allTimeLowPkr !== null ? 'Rs. ' . number_format((float) $allTimeLowPkr, 0) : 'Tracking' }}
+                </div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">30-Day Median</div>
+                <div class="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                    {{ $median30dPkr !== null ? 'Rs. ' . number_format((float) $median30dPkr, 0) : 'Building baseline' }}
+                </div>
+            </div>
+        </div>
+
+        @if (!empty($priceIntel['is_inflated_discount']))
+            <div class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900">
+                <strong>Heads up:</strong> The advertised price drop still sits near or above the 30-day typical median (Rs. {{ number_format((float) $median30dPkr, 0) }}), which can happen after short-term pre-sale markups.
+            </div>
+        @endif
+
+        <div class="mt-5 relative" data-chart-stage>
+            <div
+                data-chart-tooltip
+                class="hidden pointer-events-none absolute z-10 rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-xs shadow-lg whitespace-nowrap"
+            ></div>
+            <div data-chart-canvas class="w-full overflow-hidden"></div>
         </div>
     </section>
 

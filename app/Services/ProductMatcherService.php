@@ -487,6 +487,7 @@ class ProductMatcherService
             'product_url',
             'image_url',
             'is_active',
+            'match_locked',
             'last_scraped_at',
             'created_at',
             'updated_at',
@@ -574,6 +575,29 @@ class ProductMatcherService
             $category = $listing->category;
             $department = $listing->department ?? ($category ? config("categories.items.{$category}.department") : null);
             $department = is_string($department) && $department !== '' ? $department : null;
+
+            // Preserve admin catalog locks: keep the assigned product_id intact while
+            // still counting the listing's price toward current_min_price_pkr below.
+            if ((bool) $listing->match_locked && $listing->product_id !== null && isset($productsById[(int) $listing->product_id])) {
+                $lockedProductId = (int) $listing->product_id;
+                $cur = $productsById[$lockedProductId];
+                if ($cur['image_url'] === null && $listing->image_url !== null) {
+                    $cur['image_url'] = $listing->image_url;
+                    $cur['updated_at'] = $now;
+                    $productsById[$lockedProductId] = $cur;
+                    $dirtyExistingProductIds[$lockedProductId] = true;
+                }
+
+                $pendingListings[] = [
+                    'listing' => $listing,
+                    'target' => $lockedProductId,
+                    'department' => $listing->department ?? $department,
+                    'variant_key' => $listing->variant_key,
+                    'pta_status' => $listing->pta_status,
+                ];
+
+                continue;
+            }
 
             $brand = $this->extractBrand($rawTitle);
             $modelNumber = $this->extractModelNumber($rawTitle, $brand, $category);
@@ -993,6 +1017,23 @@ class ProductMatcherService
                 );
             }
 
+            if ($listingUpdates !== []) {
+                $updatedListingIds = array_column($listingUpdates, 'id');
+                foreach (array_chunk($updatedListingIds, self::BATCH_CHUNK_SIZE) as $chunk) {
+                    $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+                    DB::update(
+                        "UPDATE price_histories
+                         SET product_id = (
+                             SELECT store_listings.product_id
+                             FROM store_listings
+                             WHERE store_listings.id = price_histories.store_listing_id
+                         )
+                         WHERE store_listing_id IN ({$placeholders})",
+                        $chunk
+                    );
+                }
+            }
+
             $this->pruneOrphanedProducts();
 
             if ($onlyUnmatched && $touchedExistingCanonicalIds !== []) {
@@ -1031,6 +1072,10 @@ class ProductMatcherService
      */
     public function matchListing(StoreListing $listing): bool
     {
+        if ((bool) $listing->match_locked && $listing->product_id !== null) {
+            return false;
+        }
+
         $rawTitle = $listing->raw_title;
         $category = $listing->category;
         $department = $listing->department ?? ($category ? config("categories.items.{$category}.department") : null);

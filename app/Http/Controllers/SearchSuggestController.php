@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Search\SearchSynonymService;
 use App\Services\ProductSearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,12 +14,14 @@ class SearchSuggestController extends Controller
 {
     public function __construct(
         private readonly ProductSearchService $searchService,
+        private readonly SearchSynonymService $synonymService,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
     {
         $query = trim((string) $request->query('q', ''));
-        $suggestions = $this->searchService->fetchSuggestions($query, 6);
+        $expanded = $this->synonymService->expand($query);
+        $suggestions = $this->searchService->fetchSuggestions($expanded, 6);
 
         return response()->json($suggestions->values()->all());
     }

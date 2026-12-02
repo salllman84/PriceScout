@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\StoreScraperInterface;
+use App\Domain\Pricing\PriceHistoryRecorder;
 use App\Models\ScrapeLog;
 use App\Models\Store;
 use App\Models\StoreListing;
@@ -53,6 +54,7 @@ class ScrapeOrchestrator
 
     public function __construct(
         private readonly CurrencyNormalizer $currencyNormalizer,
+        private readonly PriceHistoryRecorder $historyRecorder,
     ) {}
 
     /**
@@ -134,21 +136,30 @@ class ScrapeOrchestrator
                 DB::transaction(function () use ($store, $validByUrl, $now): void {
                     $existingRows = StoreListing::query()
                         ->where('store_id', $store->id)
-                        ->get(['id', 'product_url', 'is_active']);
+                        ->get(['id', 'product_url', 'is_active', 'product_id', 'normalized_price_pkr']);
 
                     $existingIdsByUrl = [];
+                    $existingProductIdsById = [];
+                    $existingPriceById = [];
                     $activeIds = [];
 
                     foreach ($existingRows as $existingRow) {
-                        $existingIdsByUrl[$existingRow->product_url] = (int) $existingRow->id;
+                        $rowId = (int) $existingRow->id;
+                        $existingIdsByUrl[$existingRow->product_url] = $rowId;
+                        $existingProductIdsById[$rowId] = $existingRow->product_id !== null
+                            ? (int) $existingRow->product_id
+                            : null;
+                        $existingPriceById[$rowId] = (int) round((float) $existingRow->normalized_price_pkr);
+
                         if ((bool) $existingRow->is_active) {
-                            $activeIds[] = (int) $existingRow->id;
+                            $activeIds[] = $rowId;
                         }
                     }
 
                     $toUpdate = [];
                     $toInsert = [];
                     $keptIds = [];
+                    $historyCandidates = [];
 
                     foreach ($validByUrl as $url => $row) {
                         if (isset($existingIdsByUrl[$url])) {
@@ -157,6 +168,12 @@ class ScrapeOrchestrator
                             $toUpdate[] = array_merge($row, [
                                 'id' => $id,
                             ]);
+                            $historyCandidates[] = [
+                                'store_listing_id' => $id,
+                                'product_id' => $existingProductIdsById[$id] ?? null,
+                                'price_pkr' => (int) round((float) $row['normalized_price_pkr']),
+                                'in_stock' => true,
+                            ];
                         } else {
                             $toInsert[] = array_merge($row, [
                                 'product_id' => null,
@@ -189,6 +206,34 @@ class ScrapeOrchestrator
                         StoreListing::insert($chunk);
                     }
 
+                    if ($toInsert !== []) {
+                        $insertedUrls = array_column($toInsert, 'product_url');
+                        $insertedIdByUrl = [];
+
+                        foreach (array_chunk($insertedUrls, self::BATCH_CHUNK_SIZE) as $urlChunk) {
+                            $insertedRows = StoreListing::query()
+                                ->where('store_id', $store->id)
+                                ->whereIn('product_url', $urlChunk)
+                                ->get(['id', 'product_url']);
+
+                            foreach ($insertedRows as $insertedRow) {
+                                $insertedIdByUrl[$insertedRow->product_url] = (int) $insertedRow->id;
+                            }
+                        }
+
+                        foreach ($toInsert as $insertRow) {
+                            $newId = $insertedIdByUrl[$insertRow['product_url']] ?? null;
+                            if ($newId !== null) {
+                                $historyCandidates[] = [
+                                    'store_listing_id' => $newId,
+                                    'product_id' => null,
+                                    'price_pkr' => (int) round((float) $insertRow['normalized_price_pkr']),
+                                    'in_stock' => true,
+                                ];
+                            }
+                        }
+                    }
+
                     $staleIds = array_values(array_filter(
                         $activeIds,
                         fn (int $id): bool => !isset($keptIds[$id])
@@ -202,6 +247,17 @@ class ScrapeOrchestrator
                                 'updated_at' => $now,
                             ]);
                     }
+
+                    foreach ($staleIds as $staleId) {
+                        $historyCandidates[] = [
+                            'store_listing_id' => $staleId,
+                            'product_id' => $existingProductIdsById[$staleId] ?? null,
+                            'price_pkr' => $existingPriceById[$staleId] ?? 0,
+                            'in_stock' => false,
+                        ];
+                    }
+
+                    $this->historyRecorder->recordBatch($historyCandidates, $now);
                 });
             }
 

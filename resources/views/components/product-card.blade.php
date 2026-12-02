@@ -14,6 +14,9 @@
     $ptaLabel = $product->ptaLabel();
     $priceDrop = $product->priceDropAmount();
     $productUrl = $product->slug ? route('product.show', $product->slug) : null;
+    $dealScore = $product->getAttribute('deal_quality_score');
+    $isAllTimeLow = (bool) $product->getAttribute('is_all_time_low');
+    $isInflatedDiscount = (bool) $product->getAttribute('is_inflated_discount');
 @endphp
 
 <article class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -109,6 +112,32 @@
                     @if ($priceDrop >= 1)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 tabular-nums">
                             ↓ Dropped Rs. {{ number_format($priceDrop, 0) }}
+                        </span>
+                    @endif
+
+                    @if ($isAllTimeLow)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-teal-600 text-white">
+                            All-Time Low
+                        </span>
+                    @endif
+
+                    @if ($isInflatedDiscount)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200" title="Recent drop follows an earlier price spike above the 30-day median">
+                            Volatile Pricing
+                        </span>
+                    @endif
+
+                    @if ($dealScore !== null)
+                        @php
+                            $dealScoreInt = (int) $dealScore;
+                            $dealBadgeClasses = $dealScoreInt >= 75
+                                ? 'bg-emerald-600 text-white'
+                                : ($dealScoreInt >= 50
+                                    ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                                    : 'bg-slate-100 text-slate-700 border border-slate-200');
+                        @endphp
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold tabular-nums {{ $dealBadgeClasses }}">
+                            Deal Score {{ $dealScoreInt }}/100
                         </span>
                     @endif
                 </div>

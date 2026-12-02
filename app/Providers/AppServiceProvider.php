@@ -8,6 +8,7 @@ use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
+use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\PriceReport;
 use App\Services\CatalogNavigationService;
 use App\Services\SiteSettingsService;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register($app->make(ClickVelocityWidget::class));
             $registry->register($app->make(ScraperFleetSlaWidget::class));
             $registry->register($app->make(OpenReportsQueueWidget::class));
+            $registry->register($app->make(ZeroResultSearchWidget::class));
             $registry->register($app->make(RecentAuditActivityWidget::class));
 
             return $registry;

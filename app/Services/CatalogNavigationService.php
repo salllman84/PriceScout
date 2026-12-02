@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Search\SearchSynonymService;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -32,6 +33,7 @@ class CatalogNavigationService
         Cache::forget(self::CACHE_KEY_MENU);
         Cache::forget(self::CACHE_KEY_HOME);
         SiteSettingsService::clearCache();
+        SearchSynonymService::clearCache();
     }
 
     /**
