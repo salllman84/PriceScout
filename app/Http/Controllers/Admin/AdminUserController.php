@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,10 @@ use Illuminate\Validation\Rule;
  */
 class AdminUserController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function index(): View
     {
         $users = User::query()
@@ -36,7 +41,7 @@ class AdminUserController extends Controller
             'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
         ]);
 
-        User::query()->create([
+        $created = User::query()->create([
             'name' => trim((string) $validated['name']),
             'email' => strtolower(trim((string) $validated['email'])),
             'password' => (string) $validated['password'],
@@ -45,9 +50,23 @@ class AdminUserController extends Controller
             'email_verified_at' => now(),
         ]);
 
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'user.created',
+            target: $created,
+            before: null,
+            after: [
+                'name' => $created->name,
+                'email' => $created->email,
+                'role' => $created->role,
+                'is_active' => true,
+            ],
+            request: $request,
+        );
+
         return redirect()
             ->route('admin.users.index')
-            ->with('admin_status', 'Created internal team member '.$validated['email'].'.');
+            ->with('admin_status', 'Created internal team member '.$created->email.'.');
     }
 
     public function updateRole(Request $request, User $user): RedirectResponse
@@ -60,7 +79,17 @@ class AdminUserController extends Controller
             return back()->withErrors(['role' => 'You cannot demote your own Super Admin account.']);
         }
 
+        $before = ['role' => $user->role];
         $user->update(['role' => $validated['role']]);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'user.role_updated',
+            target: $user,
+            before: $before,
+            after: ['role' => $user->role],
+            request: $request,
+        );
 
         return back()->with('admin_status', "Updated role for {$user->email} to {$user->roleLabel()}.");
     }
@@ -71,7 +100,17 @@ class AdminUserController extends Controller
             return back()->withErrors(['user' => 'You cannot deactivate your own active session.']);
         }
 
+        $before = ['is_active' => (bool) $user->is_active];
         $user->update(['is_active' => ! $user->is_active]);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'user.toggled',
+            target: $user,
+            before: $before,
+            after: ['is_active' => (bool) $user->is_active],
+            request: $request,
+        );
 
         return back()->with(
             'admin_status',
@@ -86,6 +125,15 @@ class AdminUserController extends Controller
         ]);
 
         $user->update(['password' => (string) $validated['password']]);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'user.password_reset',
+            target: $user,
+            before: null,
+            after: ['password_reset' => true, 'email' => $user->email],
+            request: $request,
+        );
 
         return back()->with('admin_status', "Password reset for {$user->email}.");
     }

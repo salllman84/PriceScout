@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Domain\Roles;
+
+/**
+ * Growth & monetization role extending EditorRole with referral analytics,
+ * store scraper controls, affiliate management, and site marketing settings.
+ */
+class MarketerRole extends EditorRole
+{
+    public function key(): string
+    {
+        return 'marketer';
+    }
+
+    public function label(): string
+    {
+        return 'Marketer';
+    }
+
+    public function badgeClasses(): string
+    {
+        return 'bg-sky-500/20 text-sky-300 border border-sky-400/30';
+    }
+
+    public function permissions(): array
+    {
+        return array_values(array_unique(array_merge(parent::permissions(), [
+            'analytics.view',
+            'analytics.export',
+            'stores.view',
+            'stores.manage',
+            'affiliates.manage',
+            'featured.manage',
+            'settings.manage',
+        ])));
+    }
+
+    public function navigation(): array
+    {
+        return [
+            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
+            $this->navItem('Click Analytics', 'admin.analytics.index', ['admin.analytics.*']),
+            $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
+            $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
+            $this->navItem('Marketing & Settings', 'admin.settings.index', ['admin.settings.*']),
+            $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports'),
+        ];
+    }
+
+    public function defaultWidgetKeys(): array
+    {
+        return [
+            'catalog_health',
+            'click_velocity',
+            'scraper_fleet_sla',
+            'open_reports_queue',
+        ];
+    }
+}

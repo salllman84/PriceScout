@@ -17,9 +17,6 @@
     </div>
 
     <div class="flex items-center gap-3">
-        <span class="text-xs font-semibold text-slate-600 tabular-nums">
-            {{ number_format($totalClicks) }} total referral {{ \Illuminate\Support\Str::plural('click', $totalClicks) }}
-        </span>
         <a
             href="{{ route('admin.analytics.export', ['period' => $period]) }}"
             class="inline-flex items-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition"
@@ -27,6 +24,39 @@
             Download CSV Report
         </a>
     </div>
+</div>
+
+{{-- Traffic Quality & Channel Breakdown --}}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500">Valid Billable Clicks</div>
+            <div class="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">{{ number_format($totalClicks) }}</div>
+            <div class="mt-1 text-[11px] text-slate-500">Counted toward store attribution ({{ strtoupper($period) }})</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs">
+            <div class="text-xs font-medium text-amber-800">Filtered Bot / Duplicate Clicks</div>
+            <div class="mt-1 text-2xl font-bold text-amber-900 tabular-nums">{{ number_format($filteredClicks) }}</div>
+            <div class="mt-1 text-[11px] text-amber-700">Excluded automatically from billing</div>
+        </div>
+    </div>
+
+    <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Monetization Channel Breakdown (Billable)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            @foreach ($channelBreakdown as $ch)
+                <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                    <div class="text-xs font-medium text-slate-500">{{ $ch['label'] }}</div>
+                    <div class="mt-1 flex items-baseline justify-between">
+                        <span class="text-lg font-bold text-slate-900 tabular-nums">{{ number_format($ch['clicks']) }}</span>
+                        <span class="text-xs font-semibold text-indigo-600 tabular-nums">{{ $ch['share_percent'] }}%</span>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-400 mt-0.5">{{ $ch['channel'] }}</div>
+                </div>
+            @endforeach
+        </div>
+    </section>
 </div>
 
 {{-- Per-Store Click Breakdown --}}
@@ -41,8 +71,9 @@
                 <tr>
                     <th class="px-4 py-3">Store</th>
                     <th class="px-4 py-3 text-right">Active Listings</th>
-                    <th class="px-4 py-3 text-right">Clicks ({{ strtoupper($period) }})</th>
-                    <th class="px-4 py-3 w-48">Traffic Share</th>
+                    <th class="px-4 py-3 text-right">Valid Billable Clicks</th>
+                    <th class="px-4 py-3 text-right">Filtered Bot/Dup</th>
+                    <th class="px-4 py-3 w-48">Billable Share</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 bg-white">
@@ -52,7 +83,8 @@
                             <x-store-badge :store="$row['store']" size="sm" :show-currency="true" name-class="font-semibold text-slate-900" />
                         </td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ number_format($row['active_listings']) }}</td>
-                        <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900">{{ number_format($row['clicks']) }}</td>
+                        <td class="px-4 py-3 text-right font-bold tabular-nums text-emerald-700">{{ number_format($row['clicks']) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-amber-700">{{ number_format($row['filtered_clicks']) }}</td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-2 text-xs">
                                 <div class="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
@@ -83,7 +115,8 @@
                         <th class="px-4 py-3">Product</th>
                         <th class="px-4 py-3">Store</th>
                         <th class="px-4 py-3 text-right">Price</th>
-                        <th class="px-4 py-3 text-right">Clicks</th>
+                        <th class="px-4 py-3 text-right">Billable Clicks</th>
+                        <th class="px-4 py-3 text-right">Filtered</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -106,8 +139,11 @@
                             <td class="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">
                                 {{ $listing->formattedNormalizedPricePkr() }}
                             </td>
-                            <td class="px-4 py-3 text-right font-bold text-slate-900 tabular-nums">
+                            <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums">
                                 {{ number_format($row['clicks']) }}
+                            </td>
+                            <td class="px-4 py-3 text-right text-amber-700 tabular-nums">
+                                {{ number_format($row['filtered_clicks']) }}
                             </td>
                         </tr>
                     @endforeach
@@ -116,7 +152,7 @@
         </div>
     @else
         <div class="p-6 text-center text-sm text-slate-500">
-            No referral clicks recorded during this period yet.
+            No valid billable referral clicks recorded during this period yet.
         </div>
     @endif
 </section>

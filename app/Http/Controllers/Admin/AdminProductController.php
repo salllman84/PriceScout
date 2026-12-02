@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\StoreListing;
+use App\Services\AuditLogger;
 use App\Services\CatalogNavigationService;
 use App\Services\ProductSearchService;
 use Illuminate\Contracts\View\View;
@@ -19,6 +20,7 @@ class AdminProductController extends Controller
 {
     public function __construct(
         private readonly ProductSearchService $searchService,
+        private readonly AuditLogger $auditLogger,
     ) {}
 
     public function index(Request $request): View
@@ -61,10 +63,20 @@ class AdminProductController extends Controller
         ]);
     }
 
-    public function toggleFeatured(Product $product): RedirectResponse
+    public function toggleFeatured(Request $request, Product $product): RedirectResponse
     {
+        $before = ['is_featured' => (bool) $product->is_featured];
         $product->update(['is_featured' => ! $product->is_featured]);
         CatalogNavigationService::clearCache();
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'product.featured_toggled',
+            target: $product,
+            before: $before,
+            after: ['is_featured' => (bool) $product->is_featured],
+            request: $request,
+        );
 
         return back()->with(
             'admin_status',
@@ -88,19 +100,39 @@ class AdminProductController extends Controller
             ],
         ]);
 
+        $before = ['custom_affiliate_url' => $listing->custom_affiliate_url];
         $customUrl = trim((string) ($validated['custom_affiliate_url'] ?? ''));
 
         $listing->update([
             'custom_affiliate_url' => $customUrl !== '' ? $customUrl : null,
         ]);
 
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'listing.affiliate_updated',
+            target: $listing,
+            before: $before,
+            after: ['custom_affiliate_url' => $listing->custom_affiliate_url],
+            request: $request,
+        );
+
         return back()->with('admin_status', 'Updated custom affiliate link for listing #'.$listing->id.'.');
     }
 
-    public function toggleListingActive(StoreListing $listing): RedirectResponse
+    public function toggleListingActive(Request $request, StoreListing $listing): RedirectResponse
     {
+        $before = ['is_active' => (bool) $listing->is_active];
         $listing->update(['is_active' => ! $listing->is_active]);
         CatalogNavigationService::clearCache();
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'listing.toggled',
+            target: $listing,
+            before: $before,
+            after: ['is_active' => (bool) $listing->is_active],
+            request: $request,
+        );
 
         return back()->with(
             'admin_status',

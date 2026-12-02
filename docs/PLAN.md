@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 11 — Production Admin, Marketing & Business Management Platform |
+| **Active Phase** | Phase 12A — Enterprise OOP Refactor, Polymorphic Widgets, Strategy/Decorator Monetization & Audit Trail |
 | **Status** | ✅ Complete |
-| **Last Updated** | 2026-12-02 |
-| **Next Step** | Set `ADMIN_EMAIL` & `ADMIN_PASSWORD` in Railway environment variables and push/deploy |
+| **Last Updated** | 2026-12-03 |
+| **Next Step** | Railway auto-deploy runs migrations (`outbound_click_events` bot-filter columns & `audit_logs`); verify live `/admin` & `/admin/audit-logs` |
 
 ---
 
@@ -219,6 +219,18 @@
 - [x] Implement idempotent `AdminUserSeeder`, `pricescout:reset-admin-password {email}`, `EnsureUserHasRole` RBAC middleware, full auth views (`/admin/login`, forgot/reset password, profile), and redirect `/ops` → `/admin`
 - [x] Build dedicated dark-sidebar admin UI (`layouts/admin.blade.php`) with Overview, 7d/30d/All-Time Analytics & CSV export, Stores & Scraper failure diagnostics, Products & Custom Affiliate overrides, Cached Marketing/Site Settings, Public Price Reports modal + queue, and Team Management
 - [x] Rebuild Vite assets, add `Phase11AdminAndBusinessPlatformTest` (`42 passed`), sync docs, commit, and push to GitHub
+
+---
+
+## Phase 12A: Enterprise OOP Architecture Refactor, Polymorphic Widgets, Strategy/Decorator Monetization & Audit Trail
+> _Deliverables: Multi-level `StaffRoleInterface` hierarchy (`SuperAdminRole extends MarketerRole extends EditorRole`), Super Admin role preview impersonation, `DashboardWidgetRegistry` + 5 polymorphic widgets, Strategy (`OutboundClickResolver`) + Decorator (`BotClickFilter`) monetization pipeline, and immutable `audit_logs` governance._
+
+- [x] Build polymorphic `app/Domain/Roles/` hierarchy (`StaffRoleInterface`, `AbstractStaffRole`, `EditorRole`, `MarketerRole`, `SuperAdminRole`, `StaffRoleFactory`), `User::roleProfile()` / `hasPermission()`, `EnsureUserHasPermission` (`permission:...`), and permission-driven `layouts/admin.blade.php` sidebar
+- [x] Implement Super Admin "Preview as Role" impersonation (`POST /admin/impersonate` & `POST /admin/impersonate/stop`) with prominent amber preview banner and audit logging
+- [x] Implement `app/Domain/Widgets/` (`DashboardWidgetInterface`, `AbstractDashboardWidget`, `DashboardWidgetRegistry`, and 5 concrete widgets) wired into `AdminDashboardController` and `admin/dashboard.blade.php`
+- [x] Add `channel`, `is_valid_billable`, `filter_reason`, and salted `ip_hash` migration to `outbound_click_events`, build `app/Domain/Monetization/` (`OutboundUrlStrategyInterface`, 3 concrete strategies, `OutboundClickResolver`, `BotClickFilter`), update `OutboundClickController` and `AdminAnalyticsController` (billable vs filtered metrics + channel CSV export)
+- [x] Create `audit_logs` migration, immutable `AuditLog` model, `AuditLogger` service, wire all admin mutations, and build `GET /admin/audit-logs` (`permission:audit.view`) with JSON diff viewer
+- [x] Update `docs/ARCHITECTURE.md`, `docs/PLAN.md`, and `README.md`, add `OopRoleAndMonetizationTest` & `Phase12AEnterpriseOopTest` (`49 passed`), verify `npm run build` & `config/route/view:cache`, commit, and push
 
 ---
 

@@ -12,10 +12,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Provides time-windowed outbound referral analytics (7d / 30d / All-Time)
- * from outbound_click_events plus downloadable CSV reports for B2B pitches.
+ * separating valid billable clicks from filtered bot/duplicate traffic,
+ * breaking down performance by monetization channel, and exporting B2B CSVs.
  */
 class AdminAnalyticsController extends Controller
 {
+    private const CHANNEL_LABELS = [
+        'custom_affiliate' => 'Custom Affiliate Link',
+        'store_affiliate' => 'Store Affiliate Template',
+        'utm_referral' => 'Default UTM Referral',
+    ];
+
     public function index(Request $request): View
     {
         $period = $this->normalizePeriod((string) $request->query('period', '7d'));
@@ -35,7 +42,29 @@ class AdminAnalyticsController extends Controller
                 return;
             }
 
-            fputcsv($out, ['Section', 'Period', 'Store', 'Product', 'Active Listings', 'Clicks', 'Share %']);
+            fputcsv($out, [
+                'Section',
+                'Period',
+                'Label / Store',
+                'Product',
+                'Active Listings',
+                'Valid Billable Clicks',
+                'Filtered Bot/Duplicate Clicks',
+                'Share %',
+            ]);
+
+            foreach ($data['channelBreakdown'] as $row) {
+                fputcsv($out, [
+                    'Monetization Channel',
+                    $period,
+                    $row['label'].' ('.$row['channel'].')',
+                    '-',
+                    '-',
+                    $row['clicks'],
+                    '-',
+                    $row['share_percent'].'%',
+                ]);
+            }
 
             foreach ($data['storeBreakdown'] as $row) {
                 fputcsv($out, [
@@ -45,6 +74,7 @@ class AdminAnalyticsController extends Controller
                     '-',
                     $row['active_listings'],
                     $row['clicks'],
+                    $row['filtered_clicks'],
                     $row['share_percent'].'%',
                 ]);
             }
@@ -57,6 +87,7 @@ class AdminAnalyticsController extends Controller
                     $row['title'],
                     '-',
                     $row['clicks'],
+                    $row['filtered_clicks'],
                     '-',
                 ]);
             }
@@ -78,14 +109,43 @@ class AdminAnalyticsController extends Controller
             default => null,
         };
 
-        $eventQuery = OutboundClickEvent::query();
+        $baseQuery = OutboundClickEvent::query();
         if ($cutoff !== null) {
-            $eventQuery->where('clicked_at', '>=', $cutoff);
+            $baseQuery->where('clicked_at', '>=', $cutoff);
         }
 
-        $totalClicks = (int) (clone $eventQuery)->count();
+        $validQuery = (clone $baseQuery)->where('is_valid_billable', true);
+        $filteredQuery = (clone $baseQuery)->where('is_valid_billable', false);
 
-        $clicksByStore = (clone $eventQuery)
+        $validClicks = (int) (clone $validQuery)->count();
+        $filteredClicks = (int) (clone $filteredQuery)->count();
+
+        $clicksByChannel = (clone $validQuery)
+            ->selectRaw('channel, COUNT(*) as aggregate')
+            ->groupBy('channel')
+            ->pluck('aggregate', 'channel')
+            ->all();
+
+        $channelBreakdown = [];
+        foreach (self::CHANNEL_LABELS as $channelKey => $label) {
+            $count = (int) ($clicksByChannel[$channelKey] ?? 0);
+            $share = $validClicks > 0 ? round(($count / $validClicks) * 100, 1) : 0.0;
+
+            $channelBreakdown[] = [
+                'channel' => $channelKey,
+                'label' => $label,
+                'clicks' => $count,
+                'share_percent' => $share,
+            ];
+        }
+
+        $validByStore = (clone $validQuery)
+            ->selectRaw('store_id, COUNT(*) as aggregate')
+            ->groupBy('store_id')
+            ->pluck('aggregate', 'store_id')
+            ->all();
+
+        $filteredByStore = (clone $filteredQuery)
             ->selectRaw('store_id, COUNT(*) as aggregate')
             ->groupBy('store_id')
             ->pluck('aggregate', 'store_id')
@@ -96,19 +156,21 @@ class AdminAnalyticsController extends Controller
             ->orderBy('id')
             ->get();
 
-        $storeBreakdown = $stores->map(function (Store $store) use ($clicksByStore, $totalClicks): array {
-            $clicks = (int) ($clicksByStore[$store->id] ?? 0);
-            $share = $totalClicks > 0 ? round(($clicks / $totalClicks) * 100, 1) : 0.0;
+        $storeBreakdown = $stores->map(function (Store $store) use ($validByStore, $filteredByStore, $validClicks): array {
+            $clicks = (int) ($validByStore[$store->id] ?? 0);
+            $filtered = (int) ($filteredByStore[$store->id] ?? 0);
+            $share = $validClicks > 0 ? round(($clicks / $validClicks) * 100, 1) : 0.0;
 
             return [
                 'store' => $store,
                 'clicks' => $clicks,
+                'filtered_clicks' => $filtered,
                 'active_listings' => (int) $store->active_listings_count,
                 'share_percent' => $share,
             ];
         })->sortByDesc('clicks')->values();
 
-        $topListingCounts = (clone $eventQuery)
+        $topListingCounts = (clone $validQuery)
             ->selectRaw('store_listing_id, COUNT(*) as aggregate')
             ->groupBy('store_listing_id')
             ->orderByDesc('aggregate')
@@ -117,6 +179,15 @@ class AdminAnalyticsController extends Controller
             ->all();
 
         $listingIds = array_keys($topListingCounts);
+        $filteredByListing = $listingIds !== []
+            ? (clone $filteredQuery)
+                ->whereIn('store_listing_id', $listingIds)
+                ->selectRaw('store_listing_id, COUNT(*) as aggregate')
+                ->groupBy('store_listing_id')
+                ->pluck('aggregate', 'store_listing_id')
+                ->all()
+            : [];
+
         $listingsById = $listingIds !== []
             ? StoreListing::query()
                 ->with([
@@ -139,12 +210,15 @@ class AdminAnalyticsController extends Controller
                 'listing' => $listing,
                 'title' => $listing->product ? $listing->product->displayTitle() : $listing->raw_title,
                 'clicks' => (int) $clicks,
+                'filtered_clicks' => (int) ($filteredByListing[(int) $listingId] ?? 0),
             ];
         }
 
         return [
             'period' => $period,
-            'totalClicks' => $totalClicks,
+            'totalClicks' => $validClicks,
+            'filteredClicks' => $filteredClicks,
+            'channelBreakdown' => $channelBreakdown,
             'storeBreakdown' => $storeBreakdown,
             'topListings' => $topListings,
         ];

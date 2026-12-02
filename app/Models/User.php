@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Domain\Roles\StaffRoleFactory;
+use App\Domain\Roles\StaffRoleInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
@@ -53,7 +56,54 @@ class User extends Authenticatable
     }
 
     /**
-     * Check whether the user holds at least one of the allowed roles.
+     * Return the user's true persisted role object (ignoring any active preview session).
+     */
+    public function baseRoleProfile(): StaffRoleInterface
+    {
+        return StaffRoleFactory::make($this->role);
+    }
+
+    /**
+     * Determine whether this Super Admin is currently previewing a lower role.
+     */
+    public function isImpersonatingRole(): bool
+    {
+        if (! $this->isSuperAdmin() || ! app()->bound('session')) {
+            return false;
+        }
+
+        try {
+            $preview = session('admin_impersonated_role');
+
+            return is_string($preview)
+                && in_array($preview, [self::ROLE_MARKETER, self::ROLE_EDITOR], true);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Resolve the active role profile (honoring Super Admin role preview mode).
+     */
+    public function roleProfile(): StaffRoleInterface
+    {
+        if ($this->isImpersonatingRole()) {
+            return StaffRoleFactory::make((string) session('admin_impersonated_role'));
+        }
+
+        return $this->baseRoleProfile();
+    }
+
+    /**
+     * Evaluate permission against the active role profile.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        return $this->roleProfile()->can($permission);
+    }
+
+    /**
+     * Check whether the user's underlying role key matches any supplied key.
      */
     public function hasRole(string ...$roles): bool
     {
@@ -67,6 +117,6 @@ class User extends Authenticatable
 
     public function roleLabel(): string
     {
-        return self::ROLES[$this->role] ?? ucfirst((string) $this->role);
+        return $this->baseRoleProfile()->label();
     }
 }

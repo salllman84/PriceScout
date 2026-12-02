@@ -19,6 +19,10 @@ class OutboundClickEvent extends Model
         'store_listing_id',
         'store_id',
         'product_id',
+        'channel',
+        'is_valid_billable',
+        'filter_reason',
+        'ip_hash',
         'clicked_at',
     ];
 
@@ -28,6 +32,7 @@ class OutboundClickEvent extends Model
     protected function casts(): array
     {
         return [
+            'is_valid_billable' => 'boolean',
             'clicked_at' => 'datetime',
         ];
     }

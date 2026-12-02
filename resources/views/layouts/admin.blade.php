@@ -11,57 +11,17 @@
     @php
         /** @var \App\Models\User $currentUser */
         $currentUser = auth()->user();
-        $isSuperAdmin = $currentUser->hasRole('super_admin');
-        $canMarketing = $currentUser->hasRole('super_admin', 'marketer');
-        $navItems = [
-            [
-                'label' => 'Overview',
-                'route' => 'admin.dashboard',
-                'active' => request()->routeIs('admin.dashboard'),
-                'visible' => true,
-            ],
-            [
-                'label' => 'Click Analytics',
-                'route' => 'admin.analytics.index',
-                'active' => request()->routeIs('admin.analytics.*'),
-                'visible' => $canMarketing,
-            ],
-            [
-                'label' => 'Stores & Scrapers',
-                'route' => 'admin.stores.index',
-                'active' => request()->routeIs('admin.stores.*'),
-                'visible' => $canMarketing,
-            ],
-            [
-                'label' => 'Products & Affiliates',
-                'route' => 'admin.products.index',
-                'active' => request()->routeIs('admin.products.*', 'admin.listings.*'),
-                'visible' => true,
-            ],
-            [
-                'label' => 'Marketing & Settings',
-                'route' => 'admin.settings.index',
-                'active' => request()->routeIs('admin.settings.*'),
-                'visible' => $canMarketing,
-            ],
-            [
-                'label' => 'Price Reports',
-                'route' => 'admin.reports.index',
-                'active' => request()->routeIs('admin.reports.*'),
-                'visible' => true,
-                'badge' => ($openReportsCount ?? 0) > 0 ? (int) $openReportsCount : null,
-            ],
-            [
-                'label' => 'Team Management',
-                'route' => 'admin.users.index',
-                'active' => request()->routeIs('admin.users.*'),
-                'visible' => $isSuperAdmin,
-            ],
+        $baseRole = $currentUser->baseRoleProfile();
+        $activeRole = $currentUser->roleProfile();
+        $isPreviewing = $currentUser->isImpersonatingRole();
+        $navItems = $activeRole->navigation();
+        $badgeCounts = [
+            'open_reports' => (int) ($openReportsCount ?? 0),
         ];
     @endphp
 
     <div class="min-h-screen flex flex-col lg:flex-row">
-        {{-- Dark Operations Sidebar --}}
+        {{-- Dark Operations Sidebar driven purely by polymorphic StaffRoleInterface::navigation() --}}
         <aside class="w-full lg:w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col justify-between">
             <div>
                 <div class="px-5 h-16 flex items-center justify-between border-b border-slate-800">
@@ -88,15 +48,19 @@
 
                 <nav data-mobile-menu-panel class="hidden lg:block px-3 py-4 space-y-1" aria-label="Admin sections">
                     @foreach ($navItems as $item)
-                        @continue(! $item['visible'])
+                        @php
+                            $isActive = request()->routeIs(...$item['active_patterns']);
+                            $badgeKey = $item['badge_key'] ?? null;
+                            $badgeCount = $badgeKey ? ($badgeCounts[$badgeKey] ?? 0) : 0;
+                        @endphp
                         <a
                             href="{{ route($item['route']) }}"
-                            class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ $item['active'] ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
+                            class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ $isActive ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                         >
                             <span>{{ $item['label'] }}</span>
-                            @if (! empty($item['badge']))
+                            @if ($badgeCount > 0)
                                 <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white tabular-nums">
-                                    {{ $item['badge'] }}
+                                    {{ $badgeCount }}
                                 </span>
                             @endif
                         </a>
@@ -108,10 +72,35 @@
                 <div class="rounded-xl bg-slate-800/70 p-3">
                     <div class="text-xs font-semibold text-white truncate">{{ $currentUser->name }}</div>
                     <div class="text-[11px] text-slate-400 truncate">{{ $currentUser->email }}</div>
-                    <span class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                        {{ $currentUser->roleLabel() }}
+                    <span class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide {{ $activeRole->badgeClasses() }}">
+                        {{ $activeRole->label() }}
                     </span>
                 </div>
+
+                @if ($baseRole->can('roles.impersonate'))
+                    <form method="POST" action="{{ route('admin.impersonate.start') }}" class="rounded-xl bg-slate-800/50 border border-slate-700/70 p-2.5 space-y-2">
+                        @csrf
+                        <label for="impersonate-role" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Preview as Role
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <select
+                                id="impersonate-role"
+                                name="role"
+                                class="flex-1 min-h-[30px] px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none"
+                            >
+                                @foreach (\App\Domain\Roles\StaffRoleFactory::previewableRoles() as $previewRole)
+                                    <option value="{{ $previewRole->key() }}" @selected($activeRole->key() === $previewRole->key())>
+                                        {{ $previewRole->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="min-h-[30px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold cursor-pointer">
+                                Go
+                            </button>
+                        </div>
+                    </form>
+                @endif
 
                 <div class="flex flex-col gap-1.5 text-xs">
                     <a href="{{ route('admin.profile') }}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">
@@ -132,6 +121,20 @@
 
         {{-- Main Content --}}
         <div class="flex-1 min-w-0 flex flex-col">
+            @if ($isPreviewing)
+                <div class="bg-amber-400 text-slate-950 px-5 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-amber-500">
+                    <div class="text-xs sm:text-sm font-semibold">
+                        Previewing as {{ $activeRole->label() }} — Permissions, widgets, and sidebar reflect {{ $activeRole->label() }} access only.
+                    </div>
+                    <form method="POST" action="{{ route('admin.impersonate.stop') }}">
+                        @csrf
+                        <button type="submit" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+                            Exit Preview
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             <header class="bg-white border-b border-slate-200 px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
                 <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">
                     @yield('heading', 'Admin Operations')

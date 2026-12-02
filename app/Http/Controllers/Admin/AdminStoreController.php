@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Services\AuditLogger;
 use App\Services\CatalogNavigationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,10 @@ use Illuminate\Http\Request;
  */
 class AdminStoreController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function index(): View
     {
         $stores = Store::query()
@@ -33,10 +38,22 @@ class AdminStoreController extends Controller
         ]);
     }
 
-    public function toggle(Store $store): RedirectResponse
+    public function toggle(Request $request, Store $store): RedirectResponse
     {
-        $store->update(['is_active' => ! $store->is_active]);
+        $before = ['is_active' => (bool) $store->is_active];
+        $newState = ! $store->is_active;
+
+        $store->update(['is_active' => $newState]);
         CatalogNavigationService::clearCache();
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'store.toggled',
+            target: $store,
+            before: $before,
+            after: ['is_active' => (bool) $store->is_active],
+            request: $request,
+        );
 
         return redirect()
             ->route('admin.stores.index')
@@ -60,10 +77,20 @@ class AdminStoreController extends Controller
         ]);
 
         $template = trim((string) ($validated['affiliate_url_template'] ?? ''));
+        $before = ['affiliate_url_template' => $store->affiliate_url_template];
 
         $store->update([
             'affiliate_url_template' => $template !== '' ? $template : null,
         ]);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'store.affiliate_updated',
+            target: $store,
+            before: $before,
+            after: ['affiliate_url_template' => $store->affiliate_url_template],
+            request: $request,
+        );
 
         return redirect()
             ->route('admin.stores.index')

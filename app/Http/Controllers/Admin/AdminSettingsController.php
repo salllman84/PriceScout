@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
 use App\Services\CatalogNavigationService;
 use App\Services\SiteSettingsService;
 use Illuminate\Contracts\View\View;
@@ -17,6 +18,7 @@ class AdminSettingsController extends Controller
 {
     public function __construct(
         private readonly SiteSettingsService $settingsService,
+        private readonly AuditLogger $auditLogger,
     ) {}
 
     public function index(): View
@@ -64,7 +66,8 @@ class AdminSettingsController extends Controller
             'adsense_client_id' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $this->settingsService->setMany([
+        $before = $this->settingsService->all();
+        $after = [
             'announcement_enabled' => $request->boolean('announcement_enabled') ? '1' : '0',
             'announcement_text' => trim((string) ($validated['announcement_text'] ?? '')),
             'announcement_url' => trim((string) ($validated['announcement_url'] ?? '')),
@@ -72,16 +75,40 @@ class AdminSettingsController extends Controller
             'search_console_meta' => trim((string) ($validated['search_console_meta'] ?? '')),
             'adsense_enabled' => $request->boolean('adsense_enabled') ? '1' : '0',
             'adsense_client_id' => trim((string) ($validated['adsense_client_id'] ?? '')),
-        ]);
+        ];
+
+        $this->settingsService->setMany($after);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'settings.updated',
+            target: null,
+            before: $before,
+            after: $after,
+            request: $request,
+        );
 
         return redirect()
             ->route('admin.settings.index')
             ->with('admin_status', 'Marketing & site settings saved.');
     }
 
-    public function clearCache(): RedirectResponse
+    public function clearCache(Request $request): RedirectResponse
     {
         CatalogNavigationService::clearCache();
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'cache.cleared',
+            target: null,
+            before: null,
+            after: ['keys' => [
+                CatalogNavigationService::CACHE_KEY_MENU,
+                CatalogNavigationService::CACHE_KEY_HOME,
+                SiteSettingsService::CACHE_KEY,
+            ]],
+            request: $request,
+        );
 
         return back()->with('admin_status', 'Navigation, homepage & site settings cache cleared.');
     }

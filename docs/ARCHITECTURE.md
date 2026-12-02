@@ -368,3 +368,73 @@ sequenceDiagram
         Orchestrator->>Orchestrator: Continue to next store
     end
 ```
+
+---
+
+## 6. Enterprise OOP Architecture (Phase 12A)
+
+To eliminate procedural role checks (`if ($user->role === ...)`), hardcoded dashboard views, and monolithic click redirects, the internal operations & monetization layer is structured around pure Object-Oriented Domain Modules under `app/Domain/`:
+
+### 6.1 Multi-Level Inheritance & Polymorphic RBAC (`app/Domain/Roles/`)
+
+```mermaid
+classDiagram
+    class StaffRoleInterface {
+        <<interface>>
+        +key() string
+        +label() string
+        +badgeClasses() string
+        +permissions() array
+        +can(permission) bool
+        +canAny(permissions) bool
+        +navigation() array
+        +defaultWidgetKeys() array
+    }
+    class AbstractStaffRole {
+        <<abstract>>
+        +can(permission) bool
+        +canAny(permissions) bool
+        #navItem(...) array
+    }
+    class EditorRole
+    class MarketerRole
+    class SuperAdminRole
+    class StaffRoleFactory {
+        +make(role) StaffRoleInterface
+        +previewableRoles() array
+    }
+
+    StaffRoleInterface <|.. AbstractStaffRole
+    AbstractStaffRole <|-- EditorRole
+    EditorRole <|-- MarketerRole
+    MarketerRole <|-- SuperAdminRole
+    StaffRoleFactory ..> StaffRoleInterface : creates
+```
+
+- **Inheritance & Polymorphism:** `SuperAdminRole extends MarketerRole extends EditorRole extends AbstractStaffRole`. Each subclass accumulates permissions via `parent::permissions()` while overriding `navigation()`, `label()`, and `defaultWidgetKeys()`.
+- **Factory + User Integration:** [`StaffRoleFactory`](app/Domain/Roles/StaffRoleFactory.php) resolves persisted role strings into role instances; `User::roleProfile()` honors Super Admin `admin_impersonated_role` preview sessions while `User::baseRoleProfile()` keeps underlying Super Admin identity intact so exiting preview mode is always reachable.
+- **Permission Middleware:** [`EnsureUserHasPermission`](app/Http/Middleware/EnsureUserHasPermission.php) (`permission:...`) replaces role string checks across `routes/web.php`, and `layouts/admin.blade.php` renders sidebar links purely from `$activeRole->navigation()`.
+
+### 6.2 Registry + Polymorphic Dashboard Widgets (`app/Domain/Widgets/`)
+
+- `DashboardWidgetInterface` and `AbstractDashboardWidget` encapsulate `isAuthorizedFor(StaffRoleInterface $role)` via `requiredPermission()`.
+- [`DashboardWidgetRegistry`](app/Domain/Widgets/DashboardWidgetRegistry.php) (registered as a singleton in `AppServiceProvider`) filters and priority-sorts 5 concrete widget classes:
+  - [`CatalogHealthWidget`](app/Domain/Widgets/CatalogHealthWidget.php) (`overview.view`)
+  - [`ClickVelocityWidget`](app/Domain/Widgets/ClickVelocityWidget.php) (`analytics.view`)
+  - [`ScraperFleetSlaWidget`](app/Domain/Widgets/ScraperFleetSlaWidget.php) (`stores.view`)
+  - [`OpenReportsQueueWidget`](app/Domain/Widgets/OpenReportsQueueWidget.php) (`reports.view`)
+  - [`RecentAuditActivityWidget`](app/Domain/Widgets/RecentAuditActivityWidget.php) (`audit.view`)
+- `AdminDashboardController` and `admin/dashboard.blade.php` iterate polymorphically over `DashboardWidgetRegistry::forRole($user->roleProfile())`.
+
+### 6.3 Strategy + Decorator Monetization Pipeline (`app/Domain/Monetization/`)
+
+- **Strategy Pattern (`OutboundUrlStrategyInterface`):** [`OutboundClickResolver`](app/Domain/Monetization/OutboundClickResolver.php) picks the highest-priority supported strategy:
+  1. [`PerListingAffiliateStrategy`](app/Domain/Monetization/PerListingAffiliateStrategy.php) (`custom_affiliate`)
+  2. [`StoreTemplateAffiliateStrategy`](app/Domain/Monetization/StoreTemplateAffiliateStrategy.php) (`store_affiliate`)
+  3. [`DefaultUtmReferralStrategy`](app/Domain/Monetization/DefaultUtmReferralStrategy.php) (`utm_referral`)
+  *(Template strategies inherit shared URL interpolation from [`AbstractTemplateAffiliateStrategy`](app/Domain/Monetization/AbstractTemplateAffiliateStrategy.php).)*
+- **Decorator / Quality Filter ([`BotClickFilter`](app/Domain/Monetization/BotClickFilter.php)):** Evaluates User-Agent crawler signatures and a 10-minute deduplication window keyed by `(store_listing_id, salted SHA-256 ip_hash)`. Redirects remain 100% frictionless (`302`), while only `is_valid_billable = true` clicks increment `store_listings.outbound_clicks` and billable analytics.
+
+### 6.4 Immutable Governance Audit Trail
+
+- [`AuditLog`](app/Models/AuditLog.php) (no `updated_at`, Eloquent `updating`/`deleting` guards throwing `LogicException`) and [`AuditLogger`](app/Services/AuditLogger.php) record before/after JSON diffs, actor identity, target model morph info, and request metadata for every mutation across stores, listings, products, site settings, cache clears, price reports, team users, and role impersonation events (exposed via `GET /admin/audit-logs`, `permission:audit.view`).

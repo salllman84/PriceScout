@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAnalyticsController;
+use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminImpersonationController;
 use App\Http\Controllers\Admin\AdminProductController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSettingsController;
@@ -55,45 +57,85 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/reset-password/{token}', [AdminAuthController::class, 'showResetPassword'])->name('password.reset');
     Route::post('/reset-password', [AdminAuthController::class, 'resetPassword'])->name('password.update');
 
-    // Authenticated Admin Team Routes (all internal roles)
-    Route::middleware(['auth', 'role:super_admin,marketer,editor'])->group(function (): void {
+    // Authenticated Admin Team Routes guarded via polymorphic permissions
+    Route::middleware(['auth', 'permission:overview.view'])->group(function (): void {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
         Route::get('/profile', [AdminAuthController::class, 'showProfile'])->name('profile');
         Route::post('/profile', [AdminAuthController::class, 'updateProfile'])->name('profile.update');
 
-        Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
-        Route::post('/listings/{listing}/toggle', [AdminProductController::class, 'toggleListingActive'])->name('listings.toggle');
+        // Role impersonation (exit stays accessible while underlying Super Admin previews a lower role)
+        Route::post('/impersonate', [AdminImpersonationController::class, 'start'])
+            ->middleware('permission:roles.impersonate')
+            ->name('impersonate.start');
+        Route::post('/impersonate/stop', [AdminImpersonationController::class, 'stop'])
+            ->name('impersonate.stop');
 
-        Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
-        Route::post('/reports/{report}/status', [AdminReportController::class, 'updateStatus'])->name('reports.status');
+        // Catalog & Price Reports
+        Route::get('/products', [AdminProductController::class, 'index'])
+            ->middleware('permission:catalog.view')
+            ->name('products.index');
+        Route::post('/listings/{listing}/toggle', [AdminProductController::class, 'toggleListingActive'])
+            ->middleware('permission:catalog.moderate')
+            ->name('listings.toggle');
 
-        // Analytics, Stores, Monetization & Site Settings (Super Admin + Marketer only)
-        Route::middleware('role:super_admin,marketer')->group(function (): void {
-            Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
-            Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])->name('analytics.export');
+        Route::get('/reports', [AdminReportController::class, 'index'])
+            ->middleware('permission:reports.view')
+            ->name('reports.index');
+        Route::post('/reports/{report}/status', [AdminReportController::class, 'updateStatus'])
+            ->middleware('permission:reports.manage')
+            ->name('reports.status');
 
-            Route::get('/stores', [AdminStoreController::class, 'index'])->name('stores.index');
-            Route::post('/stores/{store}/toggle', [AdminStoreController::class, 'toggle'])->name('stores.toggle');
-            Route::post('/stores/{store}/affiliate', [AdminStoreController::class, 'updateAffiliate'])->name('stores.affiliate');
+        // Analytics
+        Route::get('/analytics', [AdminAnalyticsController::class, 'index'])
+            ->middleware('permission:analytics.view')
+            ->name('analytics.index');
+        Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])
+            ->middleware('permission:analytics.export')
+            ->name('analytics.export');
 
-            Route::post('/products/{product}/featured', [AdminProductController::class, 'toggleFeatured'])->name('products.featured');
-            Route::post('/listings/{listing}/affiliate', [AdminProductController::class, 'updateListingAffiliate'])->name('listings.affiliate');
+        // Stores & Scrapers
+        Route::get('/stores', [AdminStoreController::class, 'index'])
+            ->middleware('permission:stores.view')
+            ->name('stores.index');
+        Route::post('/stores/{store}/toggle', [AdminStoreController::class, 'toggle'])
+            ->middleware('permission:stores.manage')
+            ->name('stores.toggle');
+        Route::post('/stores/{store}/affiliate', [AdminStoreController::class, 'updateAffiliate'])
+            ->middleware('permission:stores.manage')
+            ->name('stores.affiliate');
 
-            Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
-            Route::post('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
-            Route::post('/cache/clear', [AdminSettingsController::class, 'clearCache'])->name('cache.clear');
-        });
+        // Monetization & Site Settings
+        Route::post('/products/{product}/featured', [AdminProductController::class, 'toggleFeatured'])
+            ->middleware('permission:featured.manage')
+            ->name('products.featured');
+        Route::post('/listings/{listing}/affiliate', [AdminProductController::class, 'updateListingAffiliate'])
+            ->middleware('permission:affiliates.manage')
+            ->name('listings.affiliate');
 
-        // Team Management (Super Admin only)
-        Route::middleware('role:super_admin')->group(function (): void {
+        Route::get('/settings', [AdminSettingsController::class, 'index'])
+            ->middleware('permission:settings.manage')
+            ->name('settings.index');
+        Route::post('/settings', [AdminSettingsController::class, 'update'])
+            ->middleware('permission:settings.manage')
+            ->name('settings.update');
+        Route::post('/cache/clear', [AdminSettingsController::class, 'clearCache'])
+            ->middleware('permission:settings.manage')
+            ->name('cache.clear');
+
+        // Super Admin Governance (Team Management & Immutable Audit Log)
+        Route::middleware('permission:users.manage')->group(function (): void {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
             Route::post('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
             Route::post('/users/{user}/toggle', [AdminUserController::class, 'toggleActive'])->name('users.toggle');
             Route::post('/users/{user}/password', [AdminUserController::class, 'resetPassword'])->name('users.password');
         });
+
+        Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])
+            ->middleware('permission:audit.view')
+            ->name('audit.index');
     });
 });
 

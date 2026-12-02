@@ -1,12 +1,16 @@
 @extends('layouts.admin')
 
-@section('title', 'Products & Affiliate Links')
-@section('heading', 'Products & Custom Affiliate Overrides')
+@php
+    $actor = auth()->user();
+    $canFeature = $actor->hasPermission('featured.manage');
+    $canAffiliate = $actor->hasPermission('affiliates.manage');
+    $canModerate = $actor->hasPermission('catalog.moderate');
+@endphp
+
+@section('title', $canAffiliate ? 'Products & Affiliates' : 'Products & Catalog')
+@section('heading', $canAffiliate ? 'Products & Custom Affiliate Overrides' : 'Products & Catalog Moderation')
 
 @section('content')
-@php
-    $canMarketing = auth()->user()->hasRole('super_admin', 'marketer');
-@endphp
 
 {{-- Search & Filters --}}
 <form method="GET" action="{{ route('admin.products.index') }}" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
@@ -71,7 +75,7 @@
                     </div>
                 </div>
 
-                @if ($canMarketing)
+                @if ($canFeature)
                     <form method="POST" action="{{ route('admin.products.featured', $product) }}">
                         @csrf
                         <button
@@ -101,7 +105,7 @@
                         </div>
 
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
-                            @if ($canMarketing)
+                            @if ($canAffiliate)
                                 <form method="POST" action="{{ route('admin.listings.affiliate', $listing) }}" class="flex items-center gap-1.5">
                                     @csrf
                                     <input
@@ -117,15 +121,17 @@
                                 </form>
                             @endif
 
-                            <form method="POST" action="{{ route('admin.listings.toggle', $listing) }}">
-                                @csrf
-                                <button
-                                    type="submit"
-                                    class="min-h-[32px] px-2.5 py-1 rounded-lg border font-semibold cursor-pointer {{ $listing->is_active ? 'border-rose-200 text-rose-700 hover:bg-rose-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}"
-                                >
-                                    {{ $listing->is_active ? 'Deactivate' : 'Activate' }}
-                                </button>
-                            </form>
+                            @if ($canModerate)
+                                <form method="POST" action="{{ route('admin.listings.toggle', $listing) }}">
+                                    @csrf
+                                    <button
+                                        type="submit"
+                                        class="min-h-[32px] px-2.5 py-1 rounded-lg border font-semibold cursor-pointer {{ $listing->is_active ? 'border-rose-200 text-rose-700 hover:bg-rose-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}"
+                                    >
+                                        {{ $listing->is_active ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 @endforeach

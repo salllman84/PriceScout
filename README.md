@@ -104,8 +104,8 @@ docker exec pricescout-app php artisan schedule:list
 | `/product/{slug}` | Canonical SEO product comparison page with savings banner, `"Updated X ago"` freshness, related items & JSON-LD `AggregateOffer` |
 | `/search?q=headset+under+5000` | Smart natural-language search across departments, budgets, brands, PTA tiers & stores |
 | `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
-| `/out/{listing}` | Outbound click tracker (`outbound_clicks` + `outbound_click_events`) supporting per-listing `custom_affiliate_url`, store template, or `utm_source=pricescout` fallback |
-| `/admin` | Internal session-authenticated Admin, Marketing & Business platform (`super_admin`, `marketer`, `editor` roles; never linked publicly) |
+| `/out/{listing}` | Outbound click tracker (`OutboundClickResolver` + `BotClickFilter` writing billable/bot-filtered `outbound_click_events`) supporting `custom_affiliate`, `store_affiliate`, or `utm_referral` |
+| `/admin` | Internal session-authenticated Admin platform driven by polymorphic RBAC (`super_admin`, `marketer`, `editor`), widget registry, and `/admin/audit-logs`; never linked publicly |
 | `/ops` | Redirects (`302`) to `/admin` |
 | `/sitemap.xml` | Dynamic XML sitemap index referencing static/budget pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
 | `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/`, `/deals` and disallowing `/out/`, `/api/`, `/admin`, `/ops` |

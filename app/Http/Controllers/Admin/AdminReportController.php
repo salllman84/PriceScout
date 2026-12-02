@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PriceReport;
+use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,10 @@ use Illuminate\Validation\Rule;
  */
 class AdminReportController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function index(Request $request): View
     {
         $statusParam = (string) $request->query('status', PriceReport::STATUS_OPEN);
@@ -56,6 +61,7 @@ class AdminReportController extends Controller
             ])],
         ]);
 
+        $before = ['status' => $report->status];
         $newStatus = $validated['status'];
 
         $report->update([
@@ -63,6 +69,15 @@ class AdminReportController extends Controller
             'resolved_by' => $newStatus === PriceReport::STATUS_OPEN ? null : $request->user()?->id,
             'resolved_at' => $newStatus === PriceReport::STATUS_OPEN ? null : now(),
         ]);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'report.status_updated',
+            target: $report,
+            before: $before,
+            after: ['status' => $newStatus],
+            request: $request,
+        );
 
         return back()->with('admin_status', "Report #{$report->id} marked {$newStatus}.");
     }

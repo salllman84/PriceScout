@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ? route('admin.login')
             : route('home'));
         $middleware->alias([
-            'role' => \App\Http\Middleware\EnsureUserHasRole::class,
+            'permission' => \App\Http\Middleware\EnsureUserHasPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

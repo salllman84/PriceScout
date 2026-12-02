@@ -288,15 +288,16 @@ class Phase11AdminAndBusinessPlatformTest extends TestCase
 
         $this->actingAs($marketer)->get('/admin/analytics?period=7d')
             ->assertStatus(200)
-            ->assertSee('1 total referral click');
+            ->assertSee('Valid Billable Clicks')
+            ->assertViewHas('totalClicks', 1);
 
         $this->actingAs($marketer)->get('/admin/analytics?period=30d')
             ->assertStatus(200)
-            ->assertSee('2 total referral clicks');
+            ->assertViewHas('totalClicks', 2);
 
         $this->actingAs($marketer)->get('/admin/analytics?period=all')
             ->assertStatus(200)
-            ->assertSee('3 total referral clicks');
+            ->assertViewHas('totalClicks', 3);
 
         $csv = $this->actingAs($marketer)->get('/admin/analytics/export?period=30d');
         $csv->assertStatus(200);

@@ -8,11 +8,12 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Enforces active internal team authentication and role-based access control on /admin routes.
+ * Enforces active internal authentication and polymorphic RBAC permissions
+ * (respecting active Super Admin role preview sessions) on /admin routes.
  */
-class EnsureUserHasRole
+class EnsureUserHasPermission
 {
-    public function handle(Request $request, Closure $next, string ...$roles): Response
+    public function handle(Request $request, Closure $next, string ...$permissions): Response
     {
         $user = $request->user();
 
@@ -32,8 +33,8 @@ class EnsureUserHasRole
                 ->withErrors(['email' => 'Your admin account has been deactivated.']);
         }
 
-        if ($roles !== [] && ! $user->hasRole(...$roles)) {
-            abort(403, 'You do not have permission to access this admin section.');
+        if ($permissions !== [] && ! $user->roleProfile()->canAny($permissions)) {
+            abort(403, 'You do not have permission to perform this action.');
         }
 
         $response = $next($request);
