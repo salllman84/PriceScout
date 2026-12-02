@@ -110,7 +110,7 @@ class SearchController extends Controller
                                 return [
                                     'title' => $product->displayTitle(),
                                     'category' => $product->category,
-                                    'is_featured' => (bool) ($deal['is_featured'] ?? $product->is_featured),
+                                    'is_featured' => $product->isCurrentlySponsored(),
                                     'variant_key' => $product->variant_key,
                                     'pta_label' => $product->ptaLabel(),
                                     'pta_classes' => $product->ptaBadgeClasses(),
@@ -300,11 +300,16 @@ class SearchController extends Controller
             ]);
         }
 
+        $sponsoredProducts = $request->integer('page', 1) <= 1 && $products->total() > 0
+            ? $this->searchService->fetchActiveSponsored($department, $category, 2, $keywords)
+            : collect();
+
         return view('search', [
             'query' => $rawQuery,
             'keywords' => $keywords,
             'sort' => $sort,
             'products' => $products,
+            'sponsoredProducts' => $sponsoredProducts,
             'departments' => $departmentConfig,
             'categories' => $categoryConfig,
             'brands' => $brands,

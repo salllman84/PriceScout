@@ -484,3 +484,34 @@ Phase 12B extends the OOP domain architecture with three bounded modules keeping
 
 - **Public Lead Capture:** Login-free `GET/POST /partner-with-us` ([`PartnerController`](app/Http/Controllers/PartnerController.php)) captures inquiries into `partner_leads` (`status = 'new'`).
 - **State Pattern Enforcement (`app/Domain/Partners/States/`):** [`LeadStateFactory`](app/Domain/Partners/States/LeadStateFactory.php) resolves [`LeadStateInterface`](app/Domain/Partners/States/LeadStateInterface.php) implementations ([`NewLeadState`](app/Domain/Partners/States/NewLeadState.php), [`ContactedLeadState`](app/Domain/Partners/States/ContactedLeadState.php), [`OnboardingLeadState`](app/Domain/Partners/States/OnboardingLeadState.php), [`ActivePartnerState`](app/Domain/Partners/States/ActivePartnerState.php), [`DeclinedLeadState`](app/Domain/Partners/States/DeclinedLeadState.php)). [`PartnerLeadService::transition()`](app/Domain/Partners/PartnerLeadService.php) throws [`InvalidLeadTransitionException`](app/Domain/Partners/States/InvalidLeadTransitionException.php) (returning HTTP `422` in [`AdminPartnerController`](app/Http/Controllers/Admin/AdminPartnerController.php)) for illegal jumps and records every transition via [`AuditLogger`](app/Services/AuditLogger.php).
+
+---
+
+## 9. Multi-Tenant Merchant Portal, Competitor Matrix & Scheduled Sponsorships (Phase 13)
+
+### 9.1 Multi-Branch Role Inheritance & Tenant Isolation (`app/Domain/Roles/`)
+
+```mermaid
+classDiagram
+    StaffRoleInterface <|.. AbstractStaffRole
+    AbstractStaffRole <|-- EditorRole
+    EditorRole <|-- MarketerRole
+    MarketerRole <|-- SuperAdminRole
+    AbstractStaffRole <|-- MerchantRole
+```
+
+- **Branching OOP Hierarchy:** [`MerchantRole`](app/Domain/Roles/MerchantRole.php) extends [`AbstractStaffRole`](app/Domain/Roles/AbstractStaffRole.php) as a peer branch orthogonal to `EditorRole → MarketerRole → SuperAdminRole`. It holds only partner permissions (`partner.overview`, `partner.analytics`, `partner.statement`, `partner.profile`, `partner.reports`) and never inherits internal `/admin` permissions.
+- **Strict Tenant Isolation (`EnsureMerchantScoped`):** `users.store_id` binds each merchant account to a single `Store`. [`EnsureUserHasPermission`](app/Http/Middleware/EnsureUserHasPermission.php) blocks `merchant` accounts (`403`) on `/admin/*`, while [`EnsureMerchantScoped`](app/Http/Middleware/EnsureMerchantScoped.php) resolves `User::scopedStore()` (supporting Super Admin merchant preview via `/admin/impersonate`) and blocks cross-store actions (`403`).
+
+### 9.2 Dedicated B2B Merchant Portal (`/partner/*`)
+
+- [`PartnerOverviewController`](app/Http/Controllers/PartnerPortal/PartnerOverviewController.php), [`PartnerAnalyticsController`](app/Http/Controllers/PartnerPortal/PartnerAnalyticsController.php) (reusing [`PartnerStatementBuilder`](app/Domain/Billing/PartnerStatementBuilder.php) & [`StatementExporterFactory`](app/Domain/Billing/StatementExporterFactory.php) polymorphically), [`PartnerProfileController`](app/Http/Controllers/PartnerPortal/PartnerProfileController.php) (strictly whitelisting fulfillment/contact fields), and [`PartnerReportController`](app/Http/Controllers/PartnerPortal/PartnerReportController.php) (merchant dispute responses shown in `/admin/reports`) render inside [layouts/partner.blade.php](resources/views/layouts/partner.blade.php) driven by `MerchantRole::navigation()`.
+
+### 9.3 Competitor Price-Gap Matrix & 8th Polymorphic Widget
+
+- [`CompetitorMatrixService`](app/Domain/Pricing/CompetitorMatrixService.php) aggregates win counts, win rate %, average price delta (PKR & %), and department leaders across active multi-store matched SKUs using a single batched SQL join cached for 30 minutes (`pricescout:competitor_matrix`).
+- Powers both `/admin/analytics` and the 8th dashboard widget [`CompetitorLeaderWidget`](app/Domain/Widgets/CompetitorLeaderWidget.php) registered cleanly in [`AppServiceProvider`](app/Providers/AppServiceProvider.php).
+
+### 9.4 Scheduled Sponsored Deal Placements
+
+- `products` adds `sponsored_starts_at`, `sponsored_ends_at`, and `sponsored_priority` (indexed via `idx_products_sponsored_window`). `Product::scopeCurrentlySponsored()` / `isCurrentlySponsored()` governs top `Sponsored` placements across `/deals`, `/department/{department}`, `/search`, and `/product/{slug}`, automatically expiring without cron intervention.

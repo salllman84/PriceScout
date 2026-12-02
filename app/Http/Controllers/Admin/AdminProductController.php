@@ -41,6 +41,7 @@ class AdminProductController extends Controller
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
             ->orderByDesc('is_featured')
+            ->orderByDesc('sponsored_priority')
             ->orderByDesc('id');
 
         if ($activeDepartment !== null) {
@@ -68,7 +69,45 @@ class AdminProductController extends Controller
 
     public function toggleFeatured(Request $request, Product $product): RedirectResponse
     {
-        $before = ['is_featured' => (bool) $product->is_featured];
+        $before = [
+            'is_featured' => (bool) $product->is_featured,
+            'sponsored_starts_at' => $product->sponsored_starts_at?->toIso8601String(),
+            'sponsored_ends_at' => $product->sponsored_ends_at?->toIso8601String(),
+            'sponsored_priority' => (int) $product->sponsored_priority,
+        ];
+
+        if ($request->input('mode') === 'schedule') {
+            $validated = $request->validate([
+                'sponsored_starts_at' => ['nullable', 'date'],
+                'sponsored_ends_at' => ['nullable', 'date', 'after_or_equal:sponsored_starts_at'],
+                'sponsored_priority' => ['required', 'integer', 'min:0', 'max:255'],
+            ]);
+
+            $product->update([
+                'is_featured' => $request->boolean('is_featured'),
+                'sponsored_starts_at' => $validated['sponsored_starts_at'] ?? null,
+                'sponsored_ends_at' => $validated['sponsored_ends_at'] ?? null,
+                'sponsored_priority' => (int) $validated['sponsored_priority'],
+            ]);
+            CatalogNavigationService::clearCache();
+
+            $this->auditLogger->log(
+                actor: $request->user(),
+                action: 'product.sponsored_scheduled',
+                target: $product,
+                before: $before,
+                after: [
+                    'is_featured' => (bool) $product->is_featured,
+                    'sponsored_starts_at' => $product->sponsored_starts_at?->toIso8601String(),
+                    'sponsored_ends_at' => $product->sponsored_ends_at?->toIso8601String(),
+                    'sponsored_priority' => (int) $product->sponsored_priority,
+                ],
+                request: $request,
+            );
+
+            return back()->with('admin_status', 'Updated sponsored placement schedule for '.$product->displayTitle().'.');
+        }
+
         $product->update(['is_featured' => ! $product->is_featured]);
         CatalogNavigationService::clearCache();
 

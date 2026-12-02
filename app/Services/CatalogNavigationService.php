@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Search\SearchSynonymService;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,7 @@ class CatalogNavigationService
         Cache::forget(self::CACHE_KEY_HOME);
         SiteSettingsService::clearCache();
         SearchSynonymService::clearCache();
+        CompetitorMatrixService::clearCache();
     }
 
     /**

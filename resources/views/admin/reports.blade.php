@@ -54,6 +54,18 @@
                             </p>
                         @endif
 
+                        @if ($report->merchant_response)
+                            <div class="text-xs sm:text-sm text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 space-y-0.5">
+                                <div class="text-[11px] font-bold uppercase tracking-wide text-teal-700">
+                                    Merchant Partner Response
+                                    @if ($report->merchant_responded_at)
+                                        · {{ $report->merchant_responded_at->diffForHumans() }}
+                                    @endif
+                                </div>
+                                <p>{{ $report->merchant_response }}</p>
+                            </div>
+                        @endif
+
                         <div class="text-[11px] text-slate-400">
                             Reported {{ $report->created_at?->diffForHumans() }}
                             @if ($report->reporter_ip)

@@ -174,4 +174,67 @@
         </div>
     @endif
 </section>
+
+{{-- Competitor Price-Gap Intelligence Matrix --}}
+@if (!empty($competitorMatrix))
+    <section id="competitor-matrix" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden space-y-5 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Competitor Price-Gap Intelligence Matrix</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Store pricing competitiveness across {{ number_format($competitorMatrix['multi_store_products']) }} active multi-store matched products (30-min cache).
+                </p>
+            </div>
+        </div>
+
+        {{-- Department Leaders Strip --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            @foreach ($competitorMatrix['department_leaders'] as $deptRow)
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{{ $deptRow['label'] }}</div>
+                    @if ($deptRow['leader_store'])
+                        <div class="text-sm font-bold text-slate-900 truncate">{{ $deptRow['leader_store']->name }}</div>
+                        <div class="text-xs text-emerald-700 font-semibold tabular-nums">
+                            {{ number_format($deptRow['win_count']) }} wins ({{ $deptRow['win_rate_pct'] }}%)
+                        </div>
+                    @else
+                        <div class="text-xs text-slate-400">No multi-store overlap</div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Store</th>
+                        <th class="px-4 py-3 text-right">Matched SKUs</th>
+                        <th class="px-4 py-3 text-right">Lowest-Price Wins</th>
+                        <th class="px-4 py-3 text-right">Win Rate %</th>
+                        <th class="px-4 py-3 text-right">Avg Delta vs Cheapest</th>
+                        <th class="px-4 py-3">Top Winning Dept</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white text-xs sm:text-sm">
+                    @foreach ($competitorMatrix['store_rows'] as $row)
+                        <tr>
+                            <td class="px-4 py-3">
+                                <x-store-badge :store="$row['store']" size="sm" name-class="font-semibold text-slate-900" />
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ number_format($row['competed_products']) }}</td>
+                            <td class="px-4 py-3 text-right font-bold tabular-nums text-emerald-700">{{ number_format($row['win_count']) }}</td>
+                            <td class="px-4 py-3 text-right font-bold tabular-nums text-indigo-700">{{ $row['win_rate_pct'] }}%</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-slate-700">
+                                +Rs. {{ number_format($row['avg_delta_pkr'], 0) }}
+                                <span class="text-slate-400">(+{{ $row['avg_delta_pct'] }}%)</span>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">{{ $row['top_department_label'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif
 @endsection

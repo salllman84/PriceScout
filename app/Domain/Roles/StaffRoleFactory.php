@@ -15,6 +15,7 @@ final class StaffRoleFactory
         return match ($role) {
             'super_admin' => new SuperAdminRole(),
             'marketer' => new MarketerRole(),
+            'merchant' => new MerchantRole(),
             default => new EditorRole(),
         };
     }
@@ -29,6 +30,7 @@ final class StaffRoleFactory
         return [
             new MarketerRole(),
             new EditorRole(),
+            new MerchantRole(),
         ];
     }
 }

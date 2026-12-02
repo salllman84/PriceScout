@@ -269,6 +269,20 @@
         </div>
     @endif
 
+    @if (!empty($sponsoredProducts) && $sponsoredProducts->isNotEmpty())
+        <section aria-label="Sponsored Department Picks" class="mb-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-amber-800">Sponsored Picks</h2>
+                <span class="text-[11px] text-slate-400">Promoted in {{ $departmentLabel }}</span>
+            </div>
+            <div class="space-y-4">
+                @foreach ($sponsoredProducts as $sponsoredProduct)
+                    <x-product-card :product="$sponsoredProduct" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($products->total() > 0)
         {{-- Results Count & Sort Pills --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">

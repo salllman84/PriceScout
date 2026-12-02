@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Store;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Super Admin team management for internal Admin, Marketer, and Editor accounts.
+ * Super Admin team & partner management for Admin, Marketer, Editor, and Merchant accounts.
  */
 class AdminUserController extends Controller
 {
@@ -22,13 +23,15 @@ class AdminUserController extends Controller
     public function index(): View
     {
         $users = User::query()
-            ->orderByRaw("CASE role WHEN 'super_admin' THEN 0 WHEN 'marketer' THEN 1 ELSE 2 END ASC")
+            ->with('store:id,name,slug')
+            ->orderByRaw("CASE role WHEN 'super_admin' THEN 0 WHEN 'marketer' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END ASC")
             ->orderBy('name')
             ->get();
 
         return view('admin.users', [
             'users' => $users,
             'roles' => User::ROLES,
+            'stores' => Store::query()->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
 
@@ -39,13 +42,24 @@ class AdminUserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
+            'store_id' => [
+                Rule::requiredIf(fn () => $request->input('role') === User::ROLE_MERCHANT),
+                'nullable',
+                'integer',
+                'exists:stores,id',
+            ],
         ]);
+
+        $storeId = $validated['role'] === User::ROLE_MERCHANT && ! empty($validated['store_id'])
+            ? (int) $validated['store_id']
+            : null;
 
         $created = User::query()->create([
             'name' => trim((string) $validated['name']),
             'email' => strtolower(trim((string) $validated['email'])),
             'password' => (string) $validated['password'],
             'role' => $validated['role'],
+            'store_id' => $storeId,
             'is_active' => true,
             'email_verified_at' => now(),
         ]);
@@ -59,6 +73,7 @@ class AdminUserController extends Controller
                 'name' => $created->name,
                 'email' => $created->email,
                 'role' => $created->role,
+                'store_id' => $created->store_id,
                 'is_active' => true,
             ],
             request: $request,
@@ -66,28 +81,41 @@ class AdminUserController extends Controller
 
         return redirect()
             ->route('admin.users.index')
-            ->with('admin_status', 'Created internal team member '.$created->email.'.');
+            ->with('admin_status', 'Created account '.$created->email.' ('.$created->roleLabel().').');
     }
 
     public function updateRole(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
             'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
+            'store_id' => [
+                Rule::requiredIf(fn () => $request->input('role') === User::ROLE_MERCHANT),
+                'nullable',
+                'integer',
+                'exists:stores,id',
+            ],
         ]);
 
         if ($request->user()?->id === $user->id && $validated['role'] !== User::ROLE_SUPER_ADMIN) {
             return back()->withErrors(['role' => 'You cannot demote your own Super Admin account.']);
         }
 
-        $before = ['role' => $user->role];
-        $user->update(['role' => $validated['role']]);
+        $storeId = $validated['role'] === User::ROLE_MERCHANT && ! empty($validated['store_id'])
+            ? (int) $validated['store_id']
+            : null;
+
+        $before = ['role' => $user->role, 'store_id' => $user->store_id];
+        $user->update([
+            'role' => $validated['role'],
+            'store_id' => $storeId,
+        ]);
 
         $this->auditLogger->log(
             actor: $request->user(),
             action: 'user.role_updated',
             target: $user,
             before: $before,
-            after: ['role' => $user->role],
+            after: ['role' => $user->role, 'store_id' => $user->store_id],
             request: $request,
         );
 

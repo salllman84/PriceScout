@@ -16,6 +16,10 @@ use App\Http\Controllers\DealsController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\OutboundClickController;
 use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\PartnerPortal\PartnerAnalyticsController;
+use App\Http\Controllers\PartnerPortal\PartnerOverviewController;
+use App\Http\Controllers\PartnerPortal\PartnerProfileController;
+use App\Http\Controllers\PartnerPortal\PartnerReportController;
 use App\Http\Controllers\PriceReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
@@ -64,20 +68,24 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/reset-password/{token}', [AdminAuthController::class, 'showResetPassword'])->name('password.reset');
     Route::post('/reset-password', [AdminAuthController::class, 'resetPassword'])->name('password.update');
 
-    // Authenticated Admin Team Routes guarded via polymorphic permissions
+    // Logout & Super Admin preview exit stay reachable across both staff and merchant preview sessions
+    Route::middleware('auth')->group(function (): void {
+        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+        Route::post('/impersonate/stop', [AdminImpersonationController::class, 'stop'])
+            ->name('impersonate.stop');
+    });
+
+    // Authenticated Admin Team Routes guarded via polymorphic permissions (blocked for Merchant accounts)
     Route::middleware(['auth', 'permission:overview.view'])->group(function (): void {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
-        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
         Route::get('/profile', [AdminAuthController::class, 'showProfile'])->name('profile');
         Route::post('/profile', [AdminAuthController::class, 'updateProfile'])->name('profile.update');
 
-        // Role impersonation (exit stays accessible while underlying Super Admin previews a lower role)
+        // Role impersonation
         Route::post('/impersonate', [AdminImpersonationController::class, 'start'])
             ->middleware('permission:roles.impersonate')
             ->name('impersonate.start');
-        Route::post('/impersonate/stop', [AdminImpersonationController::class, 'stop'])
-            ->name('impersonate.stop');
 
         // Catalog & Price Reports
         Route::get('/products', [AdminProductController::class, 'index'])
@@ -188,6 +196,34 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->name('audit.index');
     });
 });
+
+// Multi-Tenant B2B Merchant Self-Service Portal (/partner — strictly store-scoped via EnsureMerchantScoped)
+Route::prefix('partner')
+    ->middleware(['auth', 'merchant'])
+    ->name('partner.')
+    ->group(function (): void {
+        Route::get('/', PartnerOverviewController::class)
+            ->middleware('merchant:partner.overview')
+            ->name('overview');
+        Route::get('/analytics', [PartnerAnalyticsController::class, 'index'])
+            ->middleware('merchant:partner.analytics')
+            ->name('analytics');
+        Route::get('/statement', [PartnerAnalyticsController::class, 'statement'])
+            ->middleware('merchant:partner.statement')
+            ->name('statement');
+        Route::get('/profile', [PartnerProfileController::class, 'show'])
+            ->middleware('merchant:partner.profile')
+            ->name('profile');
+        Route::post('/profile', [PartnerProfileController::class, 'update'])
+            ->middleware('merchant:partner.profile')
+            ->name('profile.update');
+        Route::get('/reports', [PartnerReportController::class, 'index'])
+            ->middleware('merchant:partner.reports')
+            ->name('reports');
+        Route::post('/reports/{report}/respond', [PartnerReportController::class, 'respond'])
+            ->middleware('merchant:partner.reports')
+            ->name('reports.respond');
+    });
 
 // Programmatic SEO Budget Landing Pages (explicit constraints independent of config load timing)
 Route::get('/{department}/{category}/under-{budget}', [DepartmentController::class, 'budgetCategory'])

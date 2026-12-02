@@ -9,7 +9,7 @@
     $ptaClasses = $deal['pta_classes'] ?? ($product ? $product->ptaBadgeClasses() : 'bg-slate-100 text-slate-700');
     $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
     $priceDropPkr = (float) ($deal['price_drop_pkr'] ?? ($product ? $product->priceDropAmount() : 0));
-    $isFeatured = (bool) ($deal['is_featured'] ?? ($product?->is_featured ?? false));
+    $isFeatured = (bool) ($deal['is_featured'] ?? ($product ? $product->isCurrentlySponsored() : false));
 @endphp
 
 <a
@@ -36,7 +36,7 @@
             </span>
             @if ($isFeatured)
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
-                    Featured
+                    Sponsored
                 </span>
             @endif
         </span>

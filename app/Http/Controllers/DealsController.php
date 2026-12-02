@@ -27,9 +27,11 @@ class DealsController extends Controller
             : null;
 
         $result = $this->searchService->fetchDeals($activeDepartment, self::PER_PAGE);
+        $sponsoredProducts = $this->searchService->fetchActiveSponsored($activeDepartment, null, 3);
 
         return view('deals', [
             'products' => $result['products'],
+            'sponsoredProducts' => $sponsoredProducts,
             'isFallbackSavings' => $result['is_fallback_savings'],
             'totalPriceDrops' => $result['total_price_drops'],
             'departments' => $departments,

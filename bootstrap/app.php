@@ -13,11 +13,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin') || $request->is('admin/*')
-            ? route('admin.login')
-            : route('home'));
+        $middleware->redirectGuestsTo(fn (Request $request) => (
+            $request->is('admin')
+            || $request->is('admin/*')
+            || $request->is('partner')
+            || $request->is('partner/*')
+        ) ? route('admin.login') : route('home'));
         $middleware->alias([
             'permission' => \App\Http\Middleware\EnsureUserHasPermission::class,
+            'merchant' => \App\Http\Middleware\EnsureMerchantScoped::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

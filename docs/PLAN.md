@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 12C (Final Enterprise Suite) — Self-Healing Scrapers, B2B Billing & Partner State Machine |
+| **Active Phase** | Phase 13 — Multi-Tenant Merchant Portal (`/partner`), `MerchantRole` Branch, Competitor Matrix & Scheduled Sponsored Deals |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-03 |
-| **Next Step** | Production live (Railway + Aiven MySQL); optionally set `SCRAPER_PROXY_URL`, `GITHUB_ACTIONS_TOKEN`, and `GITHUB_REPO` env vars to enable proxy routing & remote workflow triggers |
+| **Next Step** | Production live (Railway + Aiven MySQL); Railway auto-deploy runs Phase 13 migrations (`users.store_id`, `price_reports.merchant_response`, `products.sponsored_*`) and exposes `/partner` |
 
 ---
 
@@ -252,6 +252,17 @@
 - [x] Add `cpc_rate_pkr`, `is_verified_partner`, `use_proxy`, `shipping_summary`, `warranty_summary`, and `partner_contact_email` migration, build `app/Domain/Billing/` (`PartnerStatementDto`, `PartnerStatementBuilder`, `StatementExporterInterface`, `CsvPartnerStatementExporter`, `PrintableHtmlStatementExporter`, `StatementExporterFactory`), storefront trust chips, and Open/Closed `RevenueEstimateWidget`
 - [x] Create `partner_leads` migration, `app/Domain/Partners/States/` State Machine (`NewLeadState` → `ContactedLeadState` → `OnboardingLeadState` → `ActivePartnerState` / `DeclinedLeadState`, `InvalidLeadTransitionException`), public `/partner-with-us`, and `/admin/partners` (`permission:partners.view` / `partners.manage`)
 - [x] Run migrations, `npm run build`, route/config/view cache checks, `Phase12CScrapersBillingAndPartnersTest` + full `php artisan test` (`58 passed, 947 assertions`), commit, and push
+
+---
+
+## Phase 13: Multi-Tenant Merchant Portal (`/partner`), `MerchantRole` Branch, Competitor Matrix & Scheduled Sponsored Deals
+> _Deliverables: Multi-branch `MerchantRole extends AbstractStaffRole`, `users.store_id` tenant scoping (`EnsureMerchantScoped`), Super Admin merchant impersonation, `/partner` portal (`Overview`, `Traffic & Statements`, `Store Profile`, `Price Disputes`), `CompetitorMatrixService` + 8th `CompetitorLeaderWidget`, and scheduled `Product::scopeCurrentlySponsored()` placements._
+
+- [x] Add `users.store_id` & `price_reports.merchant_response` migration, implement multi-branch `MerchantRole extends AbstractStaffRole`, `EnsureMerchantScoped`, `AdminAuthController` login routing, `AdminUserController` store binding, and `AdminImpersonationController` merchant preview
+- [x] Build `/partner` self-service portal (`layouts/partner.blade.php` + 4 `PartnerPortal` controllers reusing `PartnerStatementBuilder` & `StatementExporterFactory` polymorphically with strict store-ID ownership guards)
+- [x] Implement cached batched `CompetitorMatrixService`, `/admin/analytics#competitor-matrix`, and 8th Open/Closed `CompetitorLeaderWidget` in `AppServiceProvider`
+- [x] Add `sponsored_starts_at`, `sponsored_ends_at`, and `sponsored_priority` migration + `Product::scopeCurrentlySponsored()` across `/deals`, `/department/{dept}`, `/search`, and `/admin/products` scheduling controls
+- [x] Run migrations, `npm run build`, route/config/view cache checks, `Phase13MerchantPortalAndMatrixTest` + full `php artisan test` (`60 passed, 1,039 assertions`), benchmark CompetitorMatrix (`4` queries, `48.5 ms` across `757` multi-store products), commit, and push
 
 ---
 

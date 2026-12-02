@@ -8,11 +8,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Throwable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'role', 'store_id', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -25,8 +26,10 @@ class User extends Authenticatable
 
     public const ROLE_EDITOR = 'editor';
 
+    public const ROLE_MERCHANT = 'merchant';
+
     /**
-     * Supported internal admin roles and display labels.
+     * Supported roles and display labels (internal staff + store-scoped merchant branch).
      *
      * @var array<string, string>
      */
@@ -34,6 +37,7 @@ class User extends Authenticatable
         self::ROLE_SUPER_ADMIN => 'Super Admin',
         self::ROLE_MARKETER => 'Marketer',
         self::ROLE_EDITOR => 'Editor',
+        self::ROLE_MERCHANT => 'Merchant Partner',
     ];
 
     protected $attributes = [
@@ -51,8 +55,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'store_id' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
     }
 
     /**
@@ -64,7 +74,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine whether this Super Admin is currently previewing a lower role.
+     * Determine whether this Super Admin is currently previewing a lower staff or merchant role.
      */
     public function isImpersonatingRole(): bool
     {
@@ -76,10 +86,37 @@ class User extends Authenticatable
             $preview = session('admin_impersonated_role');
 
             return is_string($preview)
-                && in_array($preview, [self::ROLE_MARKETER, self::ROLE_EDITOR], true);
+                && in_array($preview, [self::ROLE_MARKETER, self::ROLE_EDITOR, self::ROLE_MERCHANT], true);
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * Resolve the effective tenant Store ID (honoring Super Admin merchant preview mode).
+     */
+    public function scopedStoreId(): ?int
+    {
+        if ($this->isImpersonatingRole() && session('admin_impersonated_role') === self::ROLE_MERCHANT) {
+            $previewStoreId = (int) session('admin_impersonated_store_id');
+
+            return $previewStoreId > 0 ? $previewStoreId : null;
+        }
+
+        return $this->store_id !== null ? (int) $this->store_id : null;
+    }
+
+    /**
+     * Load the tenant Store model assigned to this user (or active merchant preview).
+     */
+    public function scopedStore(): ?Store
+    {
+        $storeId = $this->scopedStoreId();
+        if ($storeId === null) {
+            return null;
+        }
+
+        return Store::query()->find($storeId);
     }
 
     /**
@@ -113,6 +150,18 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->role === self::ROLE_SUPER_ADMIN;
+    }
+
+    public function isMerchant(): bool
+    {
+        return $this->role === self::ROLE_MERCHANT;
+    }
+
+    public function portalHomeRoute(): string
+    {
+        return $this->roleProfile()->key() === self::ROLE_MERCHANT
+            ? 'partner.overview'
+            : 'admin.dashboard';
     }
 
     public function roleLabel(): string

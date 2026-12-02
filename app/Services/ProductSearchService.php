@@ -197,7 +197,11 @@ class ProductSearchService
                 $q->with('store:id,name,slug,currency,logo_path')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
-            ->orderByRaw('CASE WHEN products.is_featured = 1 THEN 0 ELSE 1 END ASC')
+            ->orderByRaw(
+                'CASE WHEN products.is_featured = 1 AND (products.sponsored_starts_at IS NULL OR products.sponsored_starts_at <= ?) AND (products.sponsored_ends_at IS NULL OR products.sponsored_ends_at >= ?) THEN 0 ELSE 1 END ASC',
+                [now(), now()]
+            )
+            ->orderByDesc('products.sponsored_priority')
             ->orderByRaw("CASE WHEN {$storeCountExpr} >= 2 THEN 0 ELSE 1 END ASC")
             ->orderByRaw("CASE WHEN COALESCE(products.image_url, '') <> '' THEN 0 ELSE 1 END ASC")
             ->orderByDesc('active_store_count')
@@ -218,7 +222,7 @@ class ProductSearchService
 
                 return [
                     'product' => $product,
-                    'is_featured' => (bool) $product->is_featured,
+                    'is_featured' => $product->isCurrentlySponsored(),
                     'store_count' => $storeCount,
                     'min_pkr' => $minPrice,
                     'savings_pkr' => max(0, round($maxPrice - $minPrice, 0)),
@@ -368,6 +372,47 @@ class ProductSearchService
             ->whereRaw('(previous_min_price_pkr - current_min_price_pkr) >= 1')
             ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
             ->count();
+    }
+
+    /**
+     * Fetch active scheduled Sponsored Deal products optionally scoped by department and category.
+     *
+     * @return Collection<int, Product>
+     */
+    public function fetchActiveSponsored(
+        ?string $department = null,
+        ?string $category = null,
+        int $limit = 3,
+        ?string $keywords = null,
+    ): Collection {
+        $query = Product::query()
+            ->currentlySponsored()
+            ->whereHas('listings', fn (Builder $q) => $this->scopeActiveListings($q))
+            ->with(['listings' => function ($listingQuery): void {
+                $this->scopeActiveListings($listingQuery);
+                $listingQuery->with('store:id,name,slug,currency,logo_path')
+                    ->orderBy('normalized_price_pkr', 'asc');
+            }])
+            ->orderByDesc('sponsored_priority')
+            ->orderByDesc('id')
+            ->limit($limit);
+
+        if ($department !== null && $department !== '') {
+            $this->applyDepartmentScope($query, $department);
+        }
+
+        if ($category !== null && $category !== '') {
+            $query->where('category', $category);
+        }
+
+        if ($keywords !== null && trim($keywords) !== '') {
+            $this->applyKeywordFilter($query, $keywords);
+        }
+
+        $sponsored = $query->get();
+        $this->annotateOfferPrices($sponsored);
+
+        return $sponsored;
     }
 
     /**

@@ -288,6 +288,10 @@ class DepartmentController extends Controller
             lockedBudget: $lockedBudget,
         );
 
+        $sponsoredProducts = $request->integer('page', 1) <= 1
+            ? $this->searchService->fetchActiveSponsored($department, $activeCategory, 3)
+            : collect();
+
         return view('department', [
             'departmentSlug' => $department,
             'departmentLabel' => $departmentMeta['label'],
@@ -297,6 +301,7 @@ class DepartmentController extends Controller
             'budgetPresets' => $budgetPresetLinks,
             'supportsPta' => $supportsPta,
             'products' => $products,
+            'sponsoredProducts' => $sponsoredProducts,
             'brands' => $brands,
             'stores' => $stores,
             'activeCategory' => $activeCategory,

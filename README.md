@@ -106,10 +106,11 @@ docker exec pricescout-app php artisan schedule:list
 | `/search?q=headset+under+5000` | Smart natural-language search with cached synonym/typo expansion across departments, budgets, brands, PTA tiers & stores |
 | `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
 | `/out/{listing}` | Outbound click tracker (`OutboundClickResolver` + `BotClickFilter` writing billable/bot-filtered `outbound_click_events`) supporting `custom_affiliate`, `store_affiliate`, or `utm_referral` |
-| `/admin` | Internal session-authenticated Admin platform driven by polymorphic RBAC (`super_admin`, `marketer`, `editor`), 7-widget Open/Closed registry (including Revenue Estimate & Zero-Result Search Demand), Catalog Merge/Split MDM, `/admin/search-intelligence`, `/admin/partners` State Machine, CSV/HTML B2B Partner Billing Statements, Dry-Run URL Tester, and `/admin/audit-logs`; never linked publicly |
+| `/admin` | Internal session-authenticated Admin platform driven by polymorphic RBAC (`super_admin`, `marketer`, `editor`), 8-widget Open/Closed registry (including Competitor Win-Rate Leaders, Revenue Estimate & Zero-Result Search Demand), Catalog MDM, `/admin/search-intelligence`, `/admin/partners` State Machine, CSV/HTML B2B Billing Statements, Dry-Run URL Tester, and `/admin/audit-logs`; never linked publicly |
+| `/partner` | Store-scoped multi-tenant B2B Merchant Self-Service Portal (`MerchantRole`, `EnsureMerchantScoped`) with category win-rate benchmark, CSV/HTML billing statements, fulfillment/warranty profile, and shopper dispute responses |
 | `/ops` | Redirects (`302`) to `/admin` |
 | `/sitemap.xml` | Dynamic XML sitemap index referencing static/budget pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
-| `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/`, `/deals` and disallowing `/out/`, `/api/`, `/admin`, `/ops` |
+| `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/`, `/deals` and disallowing `/out/`, `/api/`, `/admin`, `/partner`, `/ops` |
 
 ---
 

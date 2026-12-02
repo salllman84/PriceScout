@@ -37,6 +37,8 @@ class PriceReport extends Model
         'store_listing_id',
         'issue_type',
         'details',
+        'merchant_response',
+        'merchant_responded_at',
         'reporter_ip',
         'status',
         'resolved_by',
@@ -50,6 +52,7 @@ class PriceReport extends Model
     {
         return [
             'resolved_at' => 'datetime',
+            'merchant_responded_at' => 'datetime',
         ];
     }
 

@@ -238,6 +238,21 @@
             </div>
         </div>
 
+        {{-- Sponsored Search Top Slot --}}
+        @if (!empty($sponsoredProducts) && $sponsoredProducts->isNotEmpty())
+            <section aria-label="Sponsored Search Placements" class="mb-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-amber-800">Sponsored Picks</h2>
+                    <span class="text-[11px] text-slate-400">Active promoted placement</span>
+                </div>
+                <div class="space-y-4">
+                    @foreach ($sponsoredProducts as $sponsoredProduct)
+                        <x-product-card :product="$sponsoredProduct" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Product Comparison Cards --}}
         <div class="space-y-5">
             @foreach ($products as $product)

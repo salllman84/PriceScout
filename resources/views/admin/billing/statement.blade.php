@@ -10,13 +10,20 @@
 <body class="bg-slate-100 text-slate-900 antialiased p-4 sm:p-8 print:bg-white print:p-0">
     <div class="max-w-4xl mx-auto space-y-4">
         {{-- Top Action Bar (Hidden in Print/PDF) --}}
+        @php
+            $isMerchantRoute = request()->routeIs('partner.*') || auth()->user()?->roleProfile()->key() === 'merchant';
+            $backRoute = $isMerchantRoute ? route('partner.analytics') : route('admin.analytics.index');
+            $csvRoute = $isMerchantRoute
+                ? route('partner.statement', ['range' => $statement->range, 'format' => 'csv'])
+                : route('admin.analytics.statement', ['store' => $store, 'range' => $statement->range, 'format' => 'csv']);
+        @endphp
         <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-            <a href="{{ route('admin.analytics.index') }}" class="text-xs font-semibold text-indigo-700 hover:text-indigo-800">
+            <a href="{{ $backRoute }}" class="text-xs font-semibold text-indigo-700 hover:text-indigo-800">
                 ← Back to Analytics
             </a>
             <div class="flex items-center gap-2">
                 <a
-                    href="{{ route('admin.analytics.statement', ['store' => $store, 'range' => $statement->range, 'format' => 'csv']) }}"
+                    href="{{ $csvRoute }}"
                     class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
                 >
                     Download CSV Statement

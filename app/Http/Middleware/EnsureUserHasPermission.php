@@ -33,7 +33,13 @@ class EnsureUserHasPermission
                 ->withErrors(['email' => 'Your admin account has been deactivated.']);
         }
 
-        if ($permissions !== [] && ! $user->roleProfile()->canAny($permissions)) {
+        $roleProfile = $user->roleProfile();
+
+        if ($roleProfile->key() === 'merchant') {
+            abort(403, 'Merchant accounts are restricted to the /partner portal.');
+        }
+
+        if ($permissions !== [] && ! $roleProfile->canAny($permissions)) {
             abort(403, 'You do not have permission to perform this action.');
         }
 

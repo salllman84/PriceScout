@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Billing\PartnerStatementBuilder;
 use App\Domain\Billing\StatementExporterFactory;
+use App\Domain\Pricing\CompetitorMatrixService;
 use App\Http\Controllers\Controller;
 use App\Models\OutboundClickEvent;
 use App\Models\Store;
@@ -26,11 +27,14 @@ class AdminAnalyticsController extends Controller
         'utm_referral' => 'Default UTM Referral',
     ];
 
-    public function index(Request $request): View
+    public function index(Request $request, CompetitorMatrixService $matrixService): View
     {
         $period = $this->normalizePeriod((string) $request->query('period', '7d'));
 
-        return view('admin.analytics', $this->buildAnalyticsPayload($period));
+        return view('admin.analytics', array_merge(
+            $this->buildAnalyticsPayload($period),
+            ['competitorMatrix' => $matrixService->getMatrix()]
+        ));
     }
 
     public function export(Request $request): StreamedResponse

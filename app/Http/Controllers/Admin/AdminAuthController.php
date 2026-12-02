@@ -21,7 +21,7 @@ class AdminAuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check() && Auth::user()?->is_active) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->route(Auth::user()->portalHomeRoute());
         }
 
         return view('admin.auth.login');
@@ -52,6 +52,12 @@ class AdminAuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        /** @var User $signedIn */
+        $signedIn = Auth::user();
+        if ($signedIn->roleProfile()->key() === User::ROLE_MERCHANT) {
+            return redirect()->route('partner.overview');
+        }
 
         return redirect()->intended(route('admin.dashboard'));
     }

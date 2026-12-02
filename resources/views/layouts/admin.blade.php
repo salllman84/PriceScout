@@ -81,23 +81,37 @@
                     <form method="POST" action="{{ route('admin.impersonate.start') }}" class="rounded-xl bg-slate-800/50 border border-slate-700/70 p-2.5 space-y-2">
                         @csrf
                         <label for="impersonate-role" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                            Preview as Role
+                            Preview Role / Portal
                         </label>
-                        <div class="flex items-center gap-1.5">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <select
+                                    id="impersonate-role"
+                                    name="role"
+                                    class="flex-1 min-h-[30px] px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none"
+                                >
+                                    @foreach (\App\Domain\Roles\StaffRoleFactory::previewableRoles() as $previewRole)
+                                        <option value="{{ $previewRole->key() }}" @selected($activeRole->key() === $previewRole->key())>
+                                            {{ $previewRole->label() }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="min-h-[30px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold cursor-pointer">
+                                    Go
+                                </button>
+                            </div>
                             <select
-                                id="impersonate-role"
-                                name="role"
-                                class="flex-1 min-h-[30px] px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none"
+                                name="store_id"
+                                aria-label="Store for merchant preview"
+                                class="w-full min-h-[28px] px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-300 focus:outline-none"
                             >
-                                @foreach (\App\Domain\Roles\StaffRoleFactory::previewableRoles() as $previewRole)
-                                    <option value="{{ $previewRole->key() }}" @selected($activeRole->key() === $previewRole->key())>
-                                        {{ $previewRole->label() }}
+                                <option value="">Select store (if Merchant)...</option>
+                                @foreach (($impersonationStores ?? collect()) as $impStore)
+                                    <option value="{{ $impStore->id }}" @selected((int) session('admin_impersonated_store_id') === (int) $impStore->id)>
+                                        {{ $impStore->name }}
                                     </option>
                                 @endforeach
                             </select>
-                            <button type="submit" class="min-h-[30px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold cursor-pointer">
-                                Go
-                            </button>
                         </div>
                     </form>
                 @endif

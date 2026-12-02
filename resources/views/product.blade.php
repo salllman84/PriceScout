@@ -107,9 +107,9 @@
                         Available at {{ $storeCount }} {{ \Illuminate\Support\Str::plural('store', $storeCount) }}
                     </span>
 
-                    @if ($product->is_featured)
+                    @if ($product->isCurrentlySponsored())
                         <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
-                            Featured
+                            Sponsored
                         </span>
                     @endif
 

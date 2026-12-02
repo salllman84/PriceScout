@@ -9,8 +9,8 @@
     <form method="POST" action="{{ route('admin.users.store') }}" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
         @csrf
         <div>
-            <h2 class="text-base font-bold text-slate-900">Add Team Member</h2>
-            <p class="text-xs text-slate-500">Create an Admin, Marketer, or Editor account.</p>
+            <h2 class="text-base font-bold text-slate-900">Add Team / Partner Account</h2>
+            <p class="text-xs text-slate-500">Create an Admin, Marketer, Editor, or store-scoped Merchant Partner account.</p>
         </div>
 
         <div>
@@ -28,6 +28,16 @@
             <select id="user-role" name="role" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none">
                 @foreach ($roles as $key => $label)
                     <option value="{{ $key }}" @selected(old('role', 'editor') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label for="user-store" class="block text-xs font-semibold text-slate-700 mb-1">Assigned Store (Required for Merchant role)</label>
+            <select id="user-store" name="store_id" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none">
+                <option value="">None (Internal Team Only)</option>
+                @foreach ($stores as $st)
+                    <option value="{{ $st->id }}" @selected((int) old('store_id') === (int) $st->id)>{{ $st->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -58,6 +68,11 @@
                                 <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $member->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
                                     {{ $member->is_active ? 'Active' : 'Inactive' }}
                                 </span>
+                                @if ($member->store)
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                                        Store: {{ $member->store->name }}
+                                    </span>
+                                @endif
                                 @if ($member->id === auth()->id())
                                     <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700">You</span>
                                 @endif
@@ -66,15 +81,21 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            <form method="POST" action="{{ route('admin.users.role', $member) }}" class="flex items-center gap-1.5">
+                            <form method="POST" action="{{ route('admin.users.role', $member) }}" class="flex flex-wrap items-center gap-1.5">
                                 @csrf
                                 <select name="role" class="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800">
                                     @foreach ($roles as $key => $label)
                                         <option value="{{ $key }}" @selected($member->role === $key)>{{ $label }}</option>
                                     @endforeach
                                 </select>
+                                <select name="store_id" class="min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700">
+                                    <option value="">No store</option>
+                                    @foreach ($stores as $st)
+                                        <option value="{{ $st->id }}" @selected((int) $member->store_id === (int) $st->id)>{{ $st->name }}</option>
+                                    @endforeach
+                                </select>
                                 <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">
-                                    Set Role
+                                    Save Role
                                 </button>
                             </form>
 

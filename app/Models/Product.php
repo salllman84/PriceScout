@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -63,6 +65,9 @@ class Product extends Model
         'category',
         'department',
         'is_featured',
+        'sponsored_starts_at',
+        'sponsored_ends_at',
+        'sponsored_priority',
         'image_url',
         'current_min_price_pkr',
         'previous_min_price_pkr',
@@ -78,10 +83,53 @@ class Product extends Model
     {
         return [
             'is_featured' => 'boolean',
+            'sponsored_starts_at' => 'datetime',
+            'sponsored_ends_at' => 'datetime',
+            'sponsored_priority' => 'integer',
             'current_min_price_pkr' => 'float',
             'previous_min_price_pkr' => 'float',
             'price_dropped_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Scope products currently within an active sponsored schedule window.
+     */
+    public function scopeCurrentlySponsored(Builder $query, ?Carbon $at = null): Builder
+    {
+        $now = $at ?? now();
+
+        return $query->where('products.is_featured', true)
+            ->where(function (Builder $q) use ($now): void {
+                $q->whereNull('products.sponsored_starts_at')
+                    ->orWhere('products.sponsored_starts_at', '<=', $now);
+            })
+            ->where(function (Builder $q) use ($now): void {
+                $q->whereNull('products.sponsored_ends_at')
+                    ->orWhere('products.sponsored_ends_at', '>=', $now);
+            });
+    }
+
+    /**
+     * Check whether this product's sponsored placement is currently live.
+     */
+    public function isCurrentlySponsored(?Carbon $at = null): bool
+    {
+        if (! (bool) $this->is_featured) {
+            return false;
+        }
+
+        $now = $at ?? now();
+
+        if ($this->sponsored_starts_at !== null && $this->sponsored_starts_at->gt($now)) {
+            return false;
+        }
+
+        if ($this->sponsored_ends_at !== null && $this->sponsored_ends_at->lt($now)) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

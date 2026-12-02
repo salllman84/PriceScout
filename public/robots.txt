@@ -6,6 +6,7 @@ Allow: /deals
 Disallow: /out/
 Disallow: /api/
 Disallow: /admin
+Disallow: /partner
 Disallow: /ops
 
 Sitemap: /sitemap.xml

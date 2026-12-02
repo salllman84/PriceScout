@@ -6,14 +6,17 @@ use App\Domain\Monetization\DefaultUtmReferralStrategy;
 use App\Domain\Monetization\OutboundClickResolver;
 use App\Domain\Monetization\PerListingAffiliateStrategy;
 use App\Domain\Monetization\StoreTemplateAffiliateStrategy;
+use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Roles\AbstractStaffRole;
 use App\Domain\Roles\EditorRole;
 use App\Domain\Roles\MarketerRole;
+use App\Domain\Roles\MerchantRole;
 use App\Domain\Roles\StaffRoleFactory;
 use App\Domain\Roles\StaffRoleInterface;
 use App\Domain\Roles\SuperAdminRole;
 use App\Domain\Widgets\CatalogHealthWidget;
 use App\Domain\Widgets\ClickVelocityWidget;
+use App\Domain\Widgets\CompetitorLeaderWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
@@ -61,13 +64,26 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertInstanceOf(SuperAdminRole::class, StaffRoleFactory::make('super_admin'));
         $this->assertInstanceOf(MarketerRole::class, StaffRoleFactory::make('marketer'));
         $this->assertInstanceOf(EditorRole::class, StaffRoleFactory::make('editor'));
+        $this->assertInstanceOf(MerchantRole::class, StaffRoleFactory::make('merchant'));
         $this->assertInstanceOf(EditorRole::class, StaffRoleFactory::make('unknown_role'));
+
+        // Multi-branch verification: MerchantRole branches directly from AbstractStaffRole (orthogonal to EditorRole).
+        $merchant = new MerchantRole();
+        $this->assertInstanceOf(StaffRoleInterface::class, $merchant);
+        $this->assertInstanceOf(AbstractStaffRole::class, $merchant);
+        $this->assertNotInstanceOf(EditorRole::class, $merchant);
+        $this->assertTrue($merchant->can('partner.overview'));
+        $this->assertFalse($merchant->can('overview.view'));
+        $this->assertFalse($merchant->can('catalog.moderate'));
     }
 
     public function test_polymorphic_navigation_and_widget_registry_filter_by_role(): void
     {
         $editorNav = array_column((new EditorRole())->navigation(), 'label');
         $this->assertSame(['Overview', 'Products & Catalog', 'Price Reports'], $editorNav);
+
+        $merchantNav = array_column((new MerchantRole())->navigation(), 'label');
+        $this->assertSame(['Partner Overview', 'Traffic & Statements', 'Store Profile', 'Price Disputes'], $merchantNav);
 
         $marketerNav = array_column((new MarketerRole())->navigation(), 'label');
         $this->assertSame([
@@ -101,8 +117,11 @@ class OopRoleAndMonetizationTest extends TestCase
         $registry->register(new ClickVelocityWidget());
         $registry->register(new RevenueEstimateWidget());
         $registry->register(new ScraperFleetSlaWidget());
+        $registry->register(new CompetitorLeaderWidget(new CompetitorMatrixService()));
         $registry->register(new OpenReportsQueueWidget());
         $registry->register(new ZeroResultSearchWidget());
+
+        $this->assertSame([], $registry->forRole(new MerchantRole()));
 
         $editorWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new EditorRole()));
         $this->assertSame(['catalog_health', 'open_reports_queue'], $editorWidgets);
@@ -113,6 +132,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'click_velocity',
             'revenue_estimate',
             'scraper_fleet_sla',
+            'competitor_leader',
             'open_reports_queue',
             'zero_result_searches',
         ], $marketerWidgets);
@@ -123,6 +143,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'click_velocity',
             'revenue_estimate',
             'scraper_fleet_sla',
+            'competitor_leader',
             'open_reports_queue',
             'zero_result_searches',
             'recent_audit_activity',

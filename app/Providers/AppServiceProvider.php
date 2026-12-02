@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Widgets\CatalogHealthWidget;
 use App\Domain\Widgets\ClickVelocityWidget;
+use App\Domain\Widgets\CompetitorLeaderWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
@@ -11,9 +12,11 @@ use App\Domain\Widgets\RevenueEstimateWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
 use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\PriceReport;
+use App\Models\Store;
 use App\Services\CatalogNavigationService;
 use App\Services\SiteSettingsService;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register($app->make(ClickVelocityWidget::class));
             $registry->register($app->make(RevenueEstimateWidget::class));
             $registry->register($app->make(ScraperFleetSlaWidget::class));
+            $registry->register($app->make(CompetitorLeaderWidget::class));
             $registry->register($app->make(OpenReportsQueueWidget::class));
             $registry->register($app->make(ZeroResultSearchWidget::class));
             $registry->register($app->make(RecentAuditActivityWidget::class));
@@ -77,11 +81,35 @@ class AppServiceProvider extends ServiceProvider
                 $openReportsCount = PriceReport::query()
                     ->where('status', PriceReport::STATUS_OPEN)
                     ->count();
+
+                $impersonationStores = Auth::user()?->baseRoleProfile()->can('roles.impersonate')
+                    ? Store::query()->orderBy('name')->get(['id', 'name'])
+                    : collect();
             } catch (Throwable) {
                 $openReportsCount = 0;
+                $impersonationStores = collect();
             }
 
-            $view->with('openReportsCount', $openReportsCount);
+            $view->with([
+                'openReportsCount' => $openReportsCount,
+                'impersonationStores' => $impersonationStores,
+            ]);
+        });
+
+        View::composer('layouts.partner', function ($view): void {
+            try {
+                $storeId = Auth::user()?->scopedStoreId();
+                $openPartnerReportsCount = $storeId !== null
+                    ? PriceReport::query()
+                        ->where('status', PriceReport::STATUS_OPEN)
+                        ->whereHas('listing', fn ($q) => $q->where('store_id', $storeId))
+                        ->count()
+                    : 0;
+            } catch (Throwable) {
+                $openPartnerReportsCount = 0;
+            }
+
+            $view->with('openPartnerReportsCount', $openPartnerReportsCount);
         });
     }
 }

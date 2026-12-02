@@ -60,6 +60,7 @@ class MarketerRole extends EditorRole
             'catalog_health',
             'click_velocity',
             'revenue_estimate',
+            'competitor_leader',
             'scraper_fleet_sla',
             'open_reports_queue',
             'zero_result_searches',
