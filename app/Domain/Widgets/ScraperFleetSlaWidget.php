@@ -58,7 +58,7 @@ class ScraperFleetSlaWidget extends AbstractDashboardWidget
         $recentTotalRuns = ScrapeLog::query()->where('started_at', '>=', now()->subDays(30))->count();
         $recentSuccessRuns = ScrapeLog::query()
             ->where('started_at', '>=', now()->subDays(30))
-            ->where('status', 'success')
+            ->whereIn('status', ['success', 'partial'])
             ->count();
 
         $uptimePercent = $recentTotalRuns > 0

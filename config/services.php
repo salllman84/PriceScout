@@ -46,4 +46,17 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    'scraper' => [
+        'proxy_url' => env('SCRAPER_PROXY_URL'),
+        'timeout' => (int) env('SCRAPER_TIMEOUT_SECONDS', 20),
+        'connect_timeout' => (int) env('SCRAPER_CONNECT_TIMEOUT_SECONDS', 10),
+    ],
+
+    'github' => [
+        'token' => env('GITHUB_ACTIONS_TOKEN'),
+        'repo' => env('GITHUB_REPO'),
+        'ref' => env('GITHUB_WORKFLOW_REF', 'master'),
+        'workflow' => env('GITHUB_SCRAPE_WORKFLOW', 'daily-scrape.yml'),
+    ],
+
 ];

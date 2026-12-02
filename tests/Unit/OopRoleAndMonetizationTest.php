@@ -17,6 +17,7 @@ use App\Domain\Widgets\ClickVelocityWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
+use App\Domain\Widgets\RevenueEstimateWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
 use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\AuditLog;
@@ -73,6 +74,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Overview',
             'Click Analytics',
             'Search Intelligence',
+            'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
             'Marketing & Settings',
@@ -84,6 +86,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Overview',
             'Click Analytics',
             'Search Intelligence',
+            'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
             'Marketing & Settings',
@@ -96,6 +99,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $registry->register(new RecentAuditActivityWidget());
         $registry->register(new CatalogHealthWidget(new ProductSearchService()));
         $registry->register(new ClickVelocityWidget());
+        $registry->register(new RevenueEstimateWidget());
         $registry->register(new ScraperFleetSlaWidget());
         $registry->register(new OpenReportsQueueWidget());
         $registry->register(new ZeroResultSearchWidget());
@@ -107,6 +111,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertSame([
             'catalog_health',
             'click_velocity',
+            'revenue_estimate',
             'scraper_fleet_sla',
             'open_reports_queue',
             'zero_result_searches',
@@ -116,6 +121,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertSame([
             'catalog_health',
             'click_velocity',
+            'revenue_estimate',
             'scraper_fleet_sla',
             'open_reports_queue',
             'zero_result_searches',

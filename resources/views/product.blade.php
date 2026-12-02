@@ -223,6 +223,12 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <x-store-badge :store="$listing->store" size="md" name-class="text-base font-bold text-slate-900" />
 
+                            @if ($listing->store?->is_verified_partner)
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">
+                                    Verified Partner
+                                </span>
+                            @endif
+
                             @if ($listing->currency !== 'PKR')
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">
                                     {{ $listing->currency }} → PKR
@@ -241,6 +247,21 @@
                                 </span>
                             @endif
                         </div>
+
+                        @if ($listing->store?->shipping_summary || $listing->store?->warranty_summary)
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                                @if ($listing->store->shipping_summary)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80">
+                                        {{ $listing->store->shipping_summary }}
+                                    </span>
+                                @endif
+                                @if ($listing->store->warranty_summary)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80">
+                                        {{ $listing->store->warranty_summary }}
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
 
                         <p class="text-xs sm:text-sm text-slate-600 break-words">
                             {{ $listing->raw_title }}

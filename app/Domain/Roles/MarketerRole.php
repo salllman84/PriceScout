@@ -35,6 +35,8 @@ class MarketerRole extends EditorRole
             'settings.manage',
             'search.view',
             'search.manage',
+            'partners.view',
+            'partners.manage',
         ])));
     }
 
@@ -44,6 +46,7 @@ class MarketerRole extends EditorRole
             $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
             $this->navItem('Click Analytics', 'admin.analytics.index', ['admin.analytics.*']),
             $this->navItem('Search Intelligence', 'admin.search.index', ['admin.search.*']),
+            $this->navItem('Partner Pipeline', 'admin.partners.index', ['admin.partners.*']),
             $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
             $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
             $this->navItem('Marketing & Settings', 'admin.settings.index', ['admin.settings.*']),
@@ -56,6 +59,7 @@ class MarketerRole extends EditorRole
         return [
             'catalog_health',
             'click_velocity',
+            'revenue_estimate',
             'scraper_fleet_sla',
             'open_reports_queue',
             'zero_result_searches',

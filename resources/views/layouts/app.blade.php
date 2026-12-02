@@ -275,6 +275,8 @@
             <div class="flex flex-wrap items-center justify-center gap-3">
                 <a href="{{ route('deals') }}" class="font-medium text-emerald-700 hover:text-emerald-800 transition">Price Drops</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('partners.public') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Partner With Us</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
                 <span>Prices normalized to PKR for comparison. Purchases are completed directly on each store's website.</span>
             </div>
         </div>

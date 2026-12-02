@@ -460,3 +460,27 @@ Phase 12B extends the OOP domain architecture with three bounded modules keeping
 
 - **Demand Telemetry & Synonyms:** `search_logs` tracks non-empty, non-bot page-1 public queries (`BotClickFilter::isBotUserAgent()`), while [`SearchSynonymService`](app/Domain/Search/SearchSynonymService.php) caches `search_synonyms` (`pricescout:search_synonyms`, 30m TTL) and expands `/search` and `/api/suggest` queries prior to `SearchQueryParser`.
 - **Open/Closed Verification:** [`ZeroResultSearchWidget`](app/Domain/Widgets/ZeroResultSearchWidget.php) (`permission:search.view`) plugs into `DashboardWidgetRegistry` in `AppServiceProvider` alongside `AdminSearchIntelligenceController` (`/admin/search-intelligence`) without modifying `AdminDashboardController` or `admin/dashboard.blade.php`.
+
+---
+
+## 8. Self-Healing Scrapers, B2B Billing & Partner State Machine (Phase 12C)
+
+### 8.1 Strategy Pattern HTTP Transport & Partial-Failure Scraper Fleet (`app/Domain/Scraping/`)
+
+- **Strategy Contract & Factory:** [`HttpClientStrategyInterface`](app/Domain/Scraping/HttpClientStrategyInterface.php) (`get()`, `strategyKey()`) returns an immutable [`HttpResponseDto`](app/Domain/Scraping/HttpResponseDto.php). [`HttpClientStrategyFactory::forStore()`](app/Domain/Scraping/HttpClientStrategyFactory.php) selects between:
+  1. [`StandardBrowserHttpStrategy`](app/Domain/Scraping/StandardBrowserHttpStrategy.php): rotating desktop browser headers (`User-Agent`, `Accept`, `Accept-Language`, `Sec-Fetch-*`), configurable timeouts, and exponential-backoff retries on HTTP `429`/`5xx` and transport exceptions.
+  2. [`ProxyHttpStrategy`](app/Domain/Scraping/ProxyHttpStrategy.php): routes requests through `SCRAPER_PROXY_URL` when `stores.use_proxy` is enabled (allowing Cloudflare-challenged stores such as Czone, ZAH Computers, or Overclockers UK to bypass US cloud runner IP blocks without code edits).
+- **Partial-Failure Resilience & Ops Tools:** [`BaseStoreScraper::scrapePaginatedCategories()`](app/Scrapers/BaseStoreScraper.php) isolates category-level failures so valid categories continue and save rather than aborting the store run, recording structured diagnostics on `scrape_logs` (`status = 'partial'` alongside `'success'` and `'failed'`). [`AdminStoreController`](app/Http/Controllers/Admin/AdminStoreController.php) adds **Dry-Run URL Testing** (`POST /admin/stores/{store}/test-url`) and optional GitHub Actions `workflow_dispatch` triggers (`POST /admin/stores/trigger-scrape`).
+
+### 8.2 Polymorphic B2B Billing Statements & Revenue Widget (`app/Domain/Billing/`)
+
+- **Store Commercial Rate Cards:** `stores` adds `cpc_rate_pkr`, `is_verified_partner`, `use_proxy`, `shipping_summary`, `warranty_summary`, and `partner_contact_email` (rendered subtly on `/product/{slug}` offer rows when set).
+- **Statement Exporter Hierarchy:** [`PartnerStatementBuilder`](app/Domain/Billing/PartnerStatementBuilder.php) aggregates valid vs. filtered bot/duplicate clicks into a [`PartnerStatementDto`](app/Domain/Billing/PartnerStatementDto.php), exported polymorphically via [`StatementExporterFactory`](app/Domain/Billing/StatementExporterFactory.php) and [`StatementExporterInterface`](app/Domain/Billing/StatementExporterInterface.php):
+  - [`CsvPartnerStatementExporter`](app/Domain/Billing/CsvPartnerStatementExporter.php) (`format=csv`)
+  - [`PrintableHtmlStatementExporter`](app/Domain/Billing/PrintableHtmlStatementExporter.php) (`format=html` print/PDF invoice view)
+- **7th Dashboard Widget:** [`RevenueEstimateWidget`](app/Domain/Widgets/RevenueEstimateWidget.php) (`analytics.view`, priority `25`) registers in [`AppServiceProvider`](app/Providers/AppServiceProvider.php) without touching `AdminDashboardController` or `dashboard.blade.php`.
+
+### 8.3 B2B Merchant Lead Pipeline State Machine (`app/Domain/Partners/`)
+
+- **Public Lead Capture:** Login-free `GET/POST /partner-with-us` ([`PartnerController`](app/Http/Controllers/PartnerController.php)) captures inquiries into `partner_leads` (`status = 'new'`).
+- **State Pattern Enforcement (`app/Domain/Partners/States/`):** [`LeadStateFactory`](app/Domain/Partners/States/LeadStateFactory.php) resolves [`LeadStateInterface`](app/Domain/Partners/States/LeadStateInterface.php) implementations ([`NewLeadState`](app/Domain/Partners/States/NewLeadState.php), [`ContactedLeadState`](app/Domain/Partners/States/ContactedLeadState.php), [`OnboardingLeadState`](app/Domain/Partners/States/OnboardingLeadState.php), [`ActivePartnerState`](app/Domain/Partners/States/ActivePartnerState.php), [`DeclinedLeadState`](app/Domain/Partners/States/DeclinedLeadState.php)). [`PartnerLeadService::transition()`](app/Domain/Partners/PartnerLeadService.php) throws [`InvalidLeadTransitionException`](app/Domain/Partners/States/InvalidLeadTransitionException.php) (returning HTTP `422` in [`AdminPartnerController`](app/Http/Controllers/Admin/AdminPartnerController.php)) for illegal jumps and records every transition via [`AuditLogger`](app/Services/AuditLogger.php).

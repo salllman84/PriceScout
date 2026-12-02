@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Billing\PartnerStatementBuilder;
+use App\Domain\Billing\StatementExporterFactory;
 use App\Http\Controllers\Controller;
 use App\Models\OutboundClickEvent;
 use App\Models\Store;
 use App\Models\StoreListing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -227,5 +230,22 @@ class AdminAnalyticsController extends Controller
     private function normalizePeriod(string $period): string
     {
         return in_array($period, ['7d', '30d', 'all'], true) ? $period : '7d';
+    }
+
+    public function statement(
+        Request $request,
+        Store $store,
+        PartnerStatementBuilder $statementBuilder,
+        StatementExporterFactory $exporterFactory,
+    ): Response {
+        $range = (string) $request->query('range', '30d');
+        $format = strtolower(trim((string) $request->query('format', 'html')));
+        if (! in_array($format, ['csv', 'html'], true)) {
+            $format = 'html';
+        }
+
+        $statement = $statementBuilder->build($store, $range);
+
+        return $exporterFactory->make($format)->export($statement);
     }
 }

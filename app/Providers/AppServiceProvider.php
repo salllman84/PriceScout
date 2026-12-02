@@ -7,6 +7,7 @@ use App\Domain\Widgets\ClickVelocityWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
+use App\Domain\Widgets\RevenueEstimateWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
 use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\PriceReport;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
             $registry = new DashboardWidgetRegistry();
             $registry->register($app->make(CatalogHealthWidget::class));
             $registry->register($app->make(ClickVelocityWidget::class));
+            $registry->register($app->make(RevenueEstimateWidget::class));
             $registry->register($app->make(ScraperFleetSlaWidget::class));
             $registry->register($app->make(OpenReportsQueueWidget::class));
             $registry->register($app->make(ZeroResultSearchWidget::class));

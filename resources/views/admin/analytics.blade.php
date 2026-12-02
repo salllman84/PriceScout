@@ -74,6 +74,7 @@
                     <th class="px-4 py-3 text-right">Valid Billable Clicks</th>
                     <th class="px-4 py-3 text-right">Filtered Bot/Dup</th>
                     <th class="px-4 py-3 w-48">Billable Share</th>
+                    <th class="px-4 py-3 text-right">B2B Statement</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 bg-white">
@@ -91,6 +92,23 @@
                                     <div class="h-full bg-indigo-500" style="width: {{ min(100, $row['share_percent']) }}%"></div>
                                 </div>
                                 <span class="w-12 text-right tabular-nums text-slate-600">{{ $row['share_percent'] }}%</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap text-xs">
+                            <div class="inline-flex items-center gap-1.5">
+                                <a
+                                    href="{{ route('admin.analytics.statement', ['store' => $row['store'], 'range' => $period, 'format' => 'html']) }}"
+                                    target="_blank"
+                                    class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold"
+                                >
+                                    HTML Invoice
+                                </a>
+                                <a
+                                    href="{{ route('admin.analytics.statement', ['store' => $row['store'], 'range' => $period, 'format' => 'csv']) }}"
+                                    class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold"
+                                >
+                                    CSV
+                                </a>
                             </div>
                         </td>
                     </tr>

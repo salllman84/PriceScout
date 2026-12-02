@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
+use App\Http\Controllers\Admin\AdminPartnerController;
 use App\Http\Controllers\Admin\AdminProductController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSearchIntelligenceController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\DealsController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\OutboundClickController;
+use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PriceReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
@@ -32,6 +34,10 @@ Route::post('/product/{slug}/report', [PriceReportController::class, 'store'])
     ->name('product.report');
 Route::get('/out/{listing}', OutboundClickController::class)->name('out');
 Route::get('/api/suggest', SearchSuggestController::class)->name('api.suggest');
+Route::get('/partner-with-us', [PartnerController::class, 'show'])->name('partners.public');
+Route::post('/partner-with-us', [PartnerController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('partners.public.store');
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 Route::get('/sitemaps/pages.xml', [SitemapController::class, 'pages'])->name('sitemaps.pages');
@@ -118,17 +124,37 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/analytics/export', [AdminAnalyticsController::class, 'export'])
             ->middleware('permission:analytics.export')
             ->name('analytics.export');
+        Route::get('/analytics/statement/{store}', [AdminAnalyticsController::class, 'statement'])
+            ->middleware('permission:analytics.export')
+            ->name('analytics.statement');
+
+        // B2B Partner Lead Pipeline (State Machine)
+        Route::get('/partners', [AdminPartnerController::class, 'index'])
+            ->middleware('permission:partners.view')
+            ->name('partners.index');
+        Route::post('/partners/{lead}/transition', [AdminPartnerController::class, 'transition'])
+            ->middleware('permission:partners.manage')
+            ->name('partners.transition');
 
         // Stores & Scrapers
         Route::get('/stores', [AdminStoreController::class, 'index'])
             ->middleware('permission:stores.view')
             ->name('stores.index');
+        Route::post('/stores/trigger-scrape', [AdminStoreController::class, 'triggerScrape'])
+            ->middleware('permission:stores.manage')
+            ->name('stores.trigger-scrape');
         Route::post('/stores/{store}/toggle', [AdminStoreController::class, 'toggle'])
             ->middleware('permission:stores.manage')
             ->name('stores.toggle');
         Route::post('/stores/{store}/affiliate', [AdminStoreController::class, 'updateAffiliate'])
             ->middleware('permission:stores.manage')
             ->name('stores.affiliate');
+        Route::post('/stores/{store}/commercial', [AdminStoreController::class, 'updateCommercial'])
+            ->middleware('permission:stores.manage')
+            ->name('stores.commercial');
+        Route::post('/stores/{store}/test-url', [AdminStoreController::class, 'testUrl'])
+            ->middleware('permission:stores.manage')
+            ->name('stores.test-url');
 
         // Monetization & Site Settings
         Route::post('/products/{product}/featured', [AdminProductController::class, 'toggleFeatured'])

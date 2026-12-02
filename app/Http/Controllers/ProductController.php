@@ -27,7 +27,7 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->with(['listings' => function ($query): void {
                 $this->searchService->scopeActiveListings($query);
-                $query->with('store:id,name,slug,currency,logo_path')
+                $query->with('store:id,name,slug,currency,logo_path,is_verified_partner,shipping_summary,warranty_summary')
                     ->orderBy('normalized_price_pkr', 'asc');
             }])
             ->first();

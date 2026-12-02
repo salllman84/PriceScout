@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 12B — Price History Ledger & Charts, Catalog MDM & Search Intelligence |
+| **Active Phase** | Phase 12C (Final Enterprise Suite) — Self-Healing Scrapers, B2B Billing & Partner State Machine |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-03 |
-| **Next Step** | Railway auto-deploy runs Phase 12B migrations (`price_histories` baseline backfill, `match_locked`, `product_redirects`, `search_logs`, `search_synonyms`); verify live charts, MDM & `/admin/search-intelligence` |
+| **Next Step** | Production live (Railway + Aiven MySQL); optionally set `SCRAPER_PROXY_URL`, `GITHUB_ACTIONS_TOKEN`, and `GITHUB_REPO` env vars to enable proxy routing & remote workflow triggers |
 
 ---
 
@@ -242,6 +242,16 @@
 - [x] Implement `store_listings.match_locked` matcher guard, `product_redirects` 301 redirects in `ProductController::show()`, `CatalogMdmService` (`mergeProducts`, `splitListing`, `unlockListing`), and Admin MDM controls in `/admin/products` (`permission:catalog.moderate`)
 - [x] Implement `search_logs` & seeded `search_synonyms`, cached `SearchSynonymService` query expansion in `/search` & `/api/suggest`, `/admin/search-intelligence` (`permission:search.view` / `search.manage`), and `ZeroResultSearchWidget` registered via `DashboardWidgetRegistry`
 - [x] Run migrations, `npm run build`, route/config/view cache check, full `php artisan test` (`54 passed, 879 assertions`), benchmark `ProductMatcherService::matchAll()` (`11` queries across `7,402` listings), commit, and push
+
+---
+
+## Phase 12C (Final Enterprise Suite): Self-Healing Scrapers, B2B Billing & Partner State Machine
+> _Deliverables: Cloudflare/timeout diagnostics on Czone, ZAH & Overclockers UK, `HttpClientStrategyInterface` (`StandardBrowserHttpStrategy` + `ProxyHttpStrategy`), per-category partial-failure resilience (`status='partial'`), Dry-Run URL Tester + Cloud Scrape trigger, B2B CPC rate cards + `StatementExporterFactory` (CSV/HTML) + `RevenueEstimateWidget`, and `/partner-with-us` + `LeadStateInterface` pipeline._
+
+- [x] Diagnose Czone, ZAH Computers, and Overclockers UK HTTP behavior, build `app/Domain/Scraping/` (`HttpResponseDto`, `HttpClientStrategyInterface`, `StandardBrowserHttpStrategy`, `ProxyHttpStrategy`, `HttpClientStrategyFactory`), isolate category failures into `scrape_logs` `partial` diagnostics, and add Dry-Run URL Tester & Cloud Scrape Dispatch on `/admin/stores`
+- [x] Add `cpc_rate_pkr`, `is_verified_partner`, `use_proxy`, `shipping_summary`, `warranty_summary`, and `partner_contact_email` migration, build `app/Domain/Billing/` (`PartnerStatementDto`, `PartnerStatementBuilder`, `StatementExporterInterface`, `CsvPartnerStatementExporter`, `PrintableHtmlStatementExporter`, `StatementExporterFactory`), storefront trust chips, and Open/Closed `RevenueEstimateWidget`
+- [x] Create `partner_leads` migration, `app/Domain/Partners/States/` State Machine (`NewLeadState` → `ContactedLeadState` → `OnboardingLeadState` → `ActivePartnerState` / `DeclinedLeadState`, `InvalidLeadTransitionException`), public `/partner-with-us`, and `/admin/partners` (`permission:partners.view` / `partners.manage`)
+- [x] Run migrations, `npm run build`, route/config/view cache checks, `Phase12CScrapersBillingAndPartnersTest` + full `php artisan test` (`58 passed, 947 assertions`), commit, and push
 
 ---
 

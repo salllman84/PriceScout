@@ -3,64 +3,174 @@
 namespace App\Scrapers;
 
 use App\Contracts\StoreScraperInterface;
+use App\Domain\Scraping\HttpClientStrategyFactory;
+use App\Domain\Scraping\HttpClientStrategyInterface;
+use App\Domain\Scraping\HttpResponseDto;
+use App\Domain\Scraping\StandardBrowserHttpStrategy;
 use GuzzleHttp\Client;
+use Illuminate\Support\Str;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Shared base class for all store scrapers providing Guzzle HTTP setup,
- * polite request delays, pagination loops, price parsing, URL resolution,
+ * Shared base class for all store scrapers providing strategy-backed HTTP requests,
+ * polite delays, partial-failure resilience, price parsing, URL resolution,
  * and shared HTML / JSON-LD extraction helpers.
  */
 abstract class BaseStoreScraper implements StoreScraperInterface
 {
     protected Client $httpClient;
 
+    protected ?HttpClientStrategyInterface $httpStrategy = null;
+
+    /**
+     * @var list<array{category: string, page: int, url: string, status: int, error: string}>
+     */
+    protected array $categoryWarnings = [];
+
     private bool $hasMadeRequest = false;
+
+    private bool $customClientInjected = false;
 
     public function __construct(?Client $httpClient = null)
     {
-        $this->httpClient = $httpClient ?? new Client([
-            'timeout' => 20,
-            'connect_timeout' => 10,
-            'allow_redirects' => true,
-            'headers' => [
-                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-                'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-                'Accept-Language' => 'en-US,en;q=0.9',
-            ],
-        ]);
+        if ($httpClient !== null) {
+            $this->httpClient = $httpClient;
+            $this->customClientInjected = true;
+            $this->httpStrategy = new StandardBrowserHttpStrategy($httpClient);
+        } else {
+            $this->httpClient = new Client([
+                'timeout' => 20,
+                'connect_timeout' => 10,
+                'allow_redirects' => true,
+            ]);
+        }
     }
 
     /**
-     * Fetch raw HTML from a URL with a polite delay between requests.
+     * Inject the store-configured HTTP strategy (StandardBrowser vs. Proxy).
      */
-    protected function fetchHtml(string $url): string
+    public function useHttpStrategy(HttpClientStrategyInterface $strategy): static
     {
-        $this->applyPoliteDelay();
+        $this->httpStrategy = $strategy;
 
-        $response = $this->httpClient->get($url);
+        return $this;
+    }
 
-        return (string) $response->getBody();
+    public function hasCustomClient(): bool
+    {
+        return $this->customClientInjected;
     }
 
     /**
-     * Fetch optional paginated HTML (page > 1), returning null if the store
-     * returns a non-2xx status (e.g. 404 at the end of pagination).
+     * Return per-category HTTP/parse diagnostics captured during the last run.
+     *
+     * @return list<array{category: string, page: int, url: string, status: int, error: string}>
      */
-    protected function fetchOptionalHtml(string $url): ?string
+    public function getWarnings(): array
     {
-        $this->applyPoliteDelay();
+        return $this->categoryWarnings;
+    }
 
-        $response = $this->httpClient->get($url, ['http_errors' => false]);
-        if ($response->getStatusCode() >= 400) {
+    public function formatDiagnosticsSummary(): ?string
+    {
+        if ($this->categoryWarnings === []) {
             return null;
         }
 
-        return (string) $response->getBody();
+        $count = count($this->categoryWarnings);
+        $lines = array_map(
+            fn (array $w): string => "[{$w['category']} p{$w['page']}] {$w['error']}",
+            array_slice($this->categoryWarnings, 0, 5)
+        );
+
+        $suffix = $count > 5 ? ' (+'.($count - 5).' more)' : '';
+
+        return "{$count} category issue(s): ".implode(' | ', $lines).$suffix;
+    }
+
+    /**
+     * Live dry-run URL probe for Admin Stores testing without writing to DB.
+     *
+     * @return array{
+     *     url: string,
+     *     strategy: string,
+     *     status_code: int,
+     *     duration_ms: int,
+     *     page_title: ?string,
+     *     error: ?string,
+     *     items_found: int,
+     *     sample_items: list<array<string, mixed>>
+     * }
+     */
+    public function probeUrl(string $url, string $defaultCurrency = 'PKR'): array
+    {
+        $strategy = $this->resolveHttpStrategy();
+        $options = $this->customClientInjected ? ['retry_delay_ms' => 0] : ['retry_delay_ms' => 150];
+        $response = $strategy->get($url, $options);
+
+        $pageTitle = null;
+        if ($response->body !== '' && preg_match('/<title[^>]*>(.*?)<\/title>/is', $response->body, $m) === 1) {
+            $cleanTitle = trim(preg_replace('/\s+/', ' ', strip_tags($m[1])) ?? '');
+            $pageTitle = $cleanTitle !== '' ? Str::limit($cleanTitle, 140) : null;
+        }
+
+        $parsed = $response->isSuccessful() && $response->body !== ''
+            ? $this->parseDryRunHtml($response->body, $url, $defaultCurrency)
+            : [];
+
+        return [
+            'url' => $url,
+            'strategy' => $strategy->strategyKey(),
+            'status_code' => $response->statusCode,
+            'duration_ms' => $response->durationMs,
+            'page_title' => $pageTitle,
+            'error' => $response->error,
+            'items_found' => count($parsed),
+            'sample_items' => array_slice($parsed, 0, 5),
+        ];
+    }
+
+    /**
+     * Fetch a response using the configured HTTP strategy without throwing raw exceptions.
+     */
+    protected function fetchResponse(string $url): HttpResponseDto
+    {
+        $this->applyPoliteDelay();
+
+        $options = $this->customClientInjected ? ['retry_delay_ms' => 0] : [];
+
+        return $this->resolveHttpStrategy()->get($url, $options);
+    }
+
+    /**
+     * Fetch raw HTML from a URL via the active strategy.
+     */
+    protected function fetchHtml(string $url): string
+    {
+        $response = $this->fetchResponse($url);
+        if (! $response->isSuccessful()) {
+            throw new \RuntimeException($response->shortDiagnostic($url));
+        }
+
+        return $response->body;
+    }
+
+    /**
+     * Fetch optional paginated HTML (page > 1), returning null if non-2xx.
+     */
+    protected function fetchOptionalHtml(string $url): ?string
+    {
+        $response = $this->fetchResponse($url);
+        if (! $response->isSuccessful()) {
+            return null;
+        }
+
+        return $response->body;
     }
 
     /**
      * Scrape a map of canonical categories -> paths across up to $maxPages pages each.
+     * Isolates per-category failures so partial store catalogs succeed cleanly with diagnostics.
      *
      * @param  array<string, string|list<string>>  $categoryPaths
      * @param  callable(string, int): string  $urlBuilder
@@ -73,7 +183,9 @@ abstract class BaseStoreScraper implements StoreScraperInterface
         callable $pageParser,
         int $maxPages = 4,
     ): array {
+        $this->categoryWarnings = [];
         $allItems = [];
+        $failedPageOne = 0;
 
         foreach ($categoryPaths as $category => $paths) {
             foreach ((array) $paths as $path) {
@@ -81,15 +193,32 @@ abstract class BaseStoreScraper implements StoreScraperInterface
 
                 for ($page = 1; $page <= $maxPages; $page++) {
                     $url = $urlBuilder($path, $page);
-                    $html = $page === 1
-                        ? $this->fetchHtml($url)
-                        : $this->fetchOptionalHtml($url);
+                    $response = $this->fetchResponse($url);
 
-                    if ($html === null) {
+                    if (! $response->isSuccessful()) {
+                        if ($page === 1) {
+                            $failedPageOne++;
+                            $this->categoryWarnings[] = [
+                                'category' => (string) $category,
+                                'page' => 1,
+                                'url' => $url,
+                                'status' => $response->statusCode,
+                                'error' => $response->shortDiagnostic($url),
+                            ];
+                        } elseif ($response->statusCode !== 404) {
+                            $this->categoryWarnings[] = [
+                                'category' => (string) $category,
+                                'page' => $page,
+                                'url' => $url,
+                                'status' => $response->statusCode,
+                                'error' => $response->shortDiagnostic($url),
+                            ];
+                        }
+
                         break;
                     }
 
-                    $pageItems = $pageParser($html, $category);
+                    $pageItems = $pageParser($response->body, $category);
                     if ($pageItems === []) {
                         break;
                     }
@@ -112,7 +241,65 @@ abstract class BaseStoreScraper implements StoreScraperInterface
             }
         }
 
+        if ($failedPageOne > 0 && $allItems === []) {
+            throw new \RuntimeException($this->formatDiagnosticsSummary() ?? 'All category scrapes failed.');
+        }
+
         return $this->deduplicateByUrl($allItems);
+    }
+
+    /**
+     * Auto-extract sample items for Dry-Run URL testing across supported storefront patterns.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function parseDryRunHtml(string $html, string $url, string $defaultCurrency): array
+    {
+        $parts = parse_url($url);
+        $baseUrl = isset($parts['scheme'], $parts['host'])
+            ? $parts['scheme'].'://'.$parts['host']
+            : $url;
+
+        $jsonLd = $this->extractJsonLdItemListProducts($html, $baseUrl, $defaultCurrency);
+        if ($jsonLd !== []) {
+            return array_values($jsonLd);
+        }
+
+        $webx = $this->parseWebxProductCards($html, $baseUrl, $defaultCurrency);
+        if ($webx !== []) {
+            return array_values($webx);
+        }
+
+        $magento = $this->parseMagentoCards($html, $baseUrl, $defaultCurrency);
+        if ($magento !== []) {
+            return array_values($magento);
+        }
+
+        $woo = $this->parseWooCommerceCards(
+            $html,
+            $baseUrl,
+            $defaultCurrency,
+            '.product-grid-item, .product-small, li.product',
+            '.wd-entities-title a, .woocommerce-loop-product__title, .name a',
+            'a'
+        );
+
+        return array_values($woo);
+    }
+
+    private function resolveHttpStrategy(): HttpClientStrategyInterface
+    {
+        if ($this->httpStrategy !== null) {
+            return $this->httpStrategy;
+        }
+
+        if (function_exists('app') && app()->bound(HttpClientStrategyFactory::class)) {
+            $this->httpStrategy = app(HttpClientStrategyFactory::class)->forStore(null);
+        } else {
+            $this->httpStrategy = new StandardBrowserHttpStrategy();
+        }
+
+        return $this->httpStrategy;
     }
 
     /**

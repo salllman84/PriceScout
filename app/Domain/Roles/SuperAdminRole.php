@@ -45,6 +45,7 @@ class SuperAdminRole extends MarketerRole
         return [
             'catalog_health',
             'click_velocity',
+            'revenue_estimate',
             'scraper_fleet_sla',
             'open_reports_queue',
             'zero_result_searches',

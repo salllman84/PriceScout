@@ -101,11 +101,12 @@ docker exec pricescout-app php artisan schedule:list
 | `/department/laptops` | Laptops page with top brands bar and laptop-tuned PKR budget presets |
 | `/deals` | Recent PKR price drops across all 12 stores with 0–100 Deal Quality Scores, All-Time Low tags & multi-store savings fallback |
 | `/mobiles/under-50000` | Programmatic SEO budget landing pages (`/{department}/under-{budget}` and `/{department}/{category}/under-{budget}`) |
-| `/product/{slug}` | Canonical SEO product comparison page with 30d/90d interactive SVG price history chart, All-Time Low badge, savings banner, `"Updated X ago"` freshness & JSON-LD `AggregateOffer` (with 301 redirect support on merged slugs) |
+| `/product/{slug}` | Canonical SEO product comparison page with 30d/90d interactive SVG price history chart, All-Time Low badge, Verified Partner & warranty/shipping chips, savings banner, and JSON-LD `AggregateOffer` (with 301 redirect support on merged slugs) |
+| `/partner-with-us` | Public login-free B2B merchant partnership pitch & onboarding application (`partner_leads`) |
 | `/search?q=headset+under+5000` | Smart natural-language search with cached synonym/typo expansion across departments, budgets, brands, PTA tiers & stores |
 | `/api/suggest?q=iphone` | Fast JSON product autocomplete endpoint powering header & hero search bars |
 | `/out/{listing}` | Outbound click tracker (`OutboundClickResolver` + `BotClickFilter` writing billable/bot-filtered `outbound_click_events`) supporting `custom_affiliate`, `store_affiliate`, or `utm_referral` |
-| `/admin` | Internal session-authenticated Admin platform driven by polymorphic RBAC (`super_admin`, `marketer`, `editor`), 6-widget Open/Closed registry (including Zero-Result Search Demand), Catalog Merge/Split MDM, `/admin/search-intelligence`, and `/admin/audit-logs`; never linked publicly |
+| `/admin` | Internal session-authenticated Admin platform driven by polymorphic RBAC (`super_admin`, `marketer`, `editor`), 7-widget Open/Closed registry (including Revenue Estimate & Zero-Result Search Demand), Catalog Merge/Split MDM, `/admin/search-intelligence`, `/admin/partners` State Machine, CSV/HTML B2B Partner Billing Statements, Dry-Run URL Tester, and `/admin/audit-logs`; never linked publicly |
 | `/ops` | Redirects (`302`) to `/admin` |
 | `/sitemap.xml` | Dynamic XML sitemap index referencing static/budget pages (`/sitemaps/pages.xml`) and 1,000-URL product chunks (`/sitemaps/products-{page}.xml`) |
 | `/robots.txt` | Crawler rules allowing `/`, `/department/`, `/product/`, `/deals` and disallowing `/out/`, `/api/`, `/admin`, `/ops` |

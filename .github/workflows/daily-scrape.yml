@@ -50,6 +50,7 @@ jobs:
           DB_SSL_MODE: REQUIRED
           CACHE_STORE: database
           LOG_CHANNEL: stderr
+          SCRAPER_PROXY_URL: ${{ secrets.SCRAPER_PROXY_URL }}
         run: |
           php artisan migrate --force --no-interaction
           php artisan db:seed --class=StoreSeeder --force --no-interaction

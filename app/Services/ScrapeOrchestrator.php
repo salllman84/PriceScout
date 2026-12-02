@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Contracts\StoreScraperInterface;
 use App\Domain\Pricing\PriceHistoryRecorder;
+use App\Domain\Scraping\HttpClientStrategyFactory;
 use App\Models\ScrapeLog;
 use App\Models\Store;
 use App\Models\StoreListing;
+use App\Scrapers\BaseStoreScraper;
 use App\Scrapers\CzoneScraper;
 use App\Scrapers\EezePcScraper;
 use App\Scrapers\JunaidTechScraper;
@@ -55,6 +57,7 @@ class ScrapeOrchestrator
     public function __construct(
         private readonly CurrencyNormalizer $currencyNormalizer,
         private readonly PriceHistoryRecorder $historyRecorder,
+        private readonly HttpClientStrategyFactory $httpStrategyFactory,
     ) {}
 
     /**
@@ -113,7 +116,13 @@ class ScrapeOrchestrator
 
         try {
             $scraper = $this->resolveScraper($store->slug);
+            if ($scraper instanceof BaseStoreScraper && ! $scraper->hasCustomClient()) {
+                $scraper->useHttpStrategy($this->httpStrategyFactory->forStore($store));
+            }
+
             $rawItems = $scraper->scrape();
+            $warnings = $scraper instanceof BaseStoreScraper ? $scraper->getWarnings() : [];
+            $diagnostics = $scraper instanceof BaseStoreScraper ? $scraper->formatDiagnosticsSummary() : null;
             $itemsFound = count($rawItems);
 
             $now = now();
@@ -131,6 +140,10 @@ class ScrapeOrchestrator
             }
 
             $itemsUpdated = count($validByUrl);
+
+            if ($itemsUpdated === 0 && $warnings !== []) {
+                throw new \RuntimeException($diagnostics ?? 'Scraper returned 0 valid items alongside HTTP errors.');
+            }
 
             if ($validByUrl !== []) {
                 DB::transaction(function () use ($store, $validByUrl, $now): void {
@@ -261,13 +274,15 @@ class ScrapeOrchestrator
                 });
             }
 
+            $hasWarnings = $warnings !== [];
+
             return ScrapeLog::create([
                 'store_id' => $store->id,
-                'status' => 'success',
+                'status' => $hasWarnings ? 'partial' : 'success',
                 'items_found' => $itemsFound,
                 'items_updated' => $itemsUpdated,
                 'items_failed' => $itemsFailed,
-                'error_details' => null,
+                'error_details' => $hasWarnings ? Str::limit((string) $diagnostics, 2000) : null,
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);
@@ -332,7 +347,7 @@ class ScrapeOrchestrator
     /**
      * Resolve the scraper instance for a store slug.
      */
-    private function resolveScraper(string $slug): StoreScraperInterface
+    public function resolveScraper(string $slug): StoreScraperInterface
     {
         if (! isset(self::SCRAPER_MAP[$slug])) {
             throw new InvalidArgumentException("No scraper registered for store slug: {$slug}");

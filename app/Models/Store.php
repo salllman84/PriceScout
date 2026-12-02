@@ -23,6 +23,12 @@ class Store extends Model
         'currency',
         'logo_path',
         'affiliate_url_template',
+        'cpc_rate_pkr',
+        'is_verified_partner',
+        'use_proxy',
+        'shipping_summary',
+        'warranty_summary',
+        'partner_contact_email',
         'is_active',
     ];
 
@@ -35,6 +41,9 @@ class Store extends Model
     {
         return [
             'is_active' => 'boolean',
+            'cpc_rate_pkr' => 'decimal:2',
+            'is_verified_partner' => 'boolean',
+            'use_proxy' => 'boolean',
         ];
     }
 
@@ -116,6 +125,16 @@ class Store extends Model
     {
         return $this->hasOne(ScrapeLog::class)
             ->where('status', 'failed')
+            ->latestOfMany();
+    }
+
+    /**
+     * Get the most recent failed or partial scrape log recorded for this store.
+     */
+    public function latestProblemScrapeLog(): HasOne
+    {
+        return $this->hasOne(ScrapeLog::class)
+            ->whereIn('status', ['failed', 'partial'])
             ->latestOfMany();
     }
 }
