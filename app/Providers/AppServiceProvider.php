@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\System\SystemDiagnosticsService;
 use App\Domain\Widgets\CatalogHealthWidget;
 use App\Domain\Widgets\ClickVelocityWidget;
 use App\Domain\Widgets\CompetitorLeaderWidget;
@@ -10,6 +11,7 @@ use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\RevenueEstimateWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
+use App\Domain\Widgets\SystemHealthWidget;
 use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\PriceReport;
 use App\Models\Store;
@@ -29,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Domain\Catalog\CatalogGuardrailService::class);
+        $this->app->singleton(\App\Domain\Currency\CurrencyRateService::class);
+
         $this->app->singleton(DashboardWidgetRegistry::class, function ($app): DashboardWidgetRegistry {
             $registry = new DashboardWidgetRegistry();
             $registry->register($app->make(CatalogHealthWidget::class));
@@ -39,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register($app->make(OpenReportsQueueWidget::class));
             $registry->register($app->make(ZeroResultSearchWidget::class));
             $registry->register($app->make(RecentAuditActivityWidget::class));
+            $registry->register($app->make(SystemHealthWidget::class));
 
             return $registry;
         });

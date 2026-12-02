@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Catalog\CatalogGuardrailService;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreListing;
@@ -15,6 +16,10 @@ use Illuminate\Support\Str;
 class ProductMatcherService
 {
     private const BATCH_CHUNK_SIZE = 300;
+
+    public function __construct(
+        private ?CatalogGuardrailService $guardrailService = null,
+    ) {}
 
     /**
      * Ordered brand alias map (checked case-insensitively with word boundaries).
@@ -1282,7 +1287,23 @@ class ProductMatcherService
             }
         }
 
-        return $bestBrand;
+        $guardrails = $this->guardrails();
+        $dbMatch = $guardrails->detectAliasMatchInTitle($title);
+        if ($dbMatch !== null) {
+            if (
+                $dbMatch['position'] < $bestPos
+                || ($dbMatch['position'] === $bestPos && $dbMatch['length'] >= $bestLen)
+            ) {
+                $bestBrand = $dbMatch['brand'];
+            }
+        }
+
+        return $guardrails->normalizeBrand($bestBrand);
+    }
+
+    private function guardrails(): CatalogGuardrailService
+    {
+        return $this->guardrailService ??= app(CatalogGuardrailService::class);
     }
 
     /**
@@ -1598,6 +1619,12 @@ class ProductMatcherService
         $result = preg_replace('/(?<![A-Za-z0-9])'.preg_quote($brand, '/').'(?![A-Za-z0-9])/i', ' ', $title) ?? $title;
 
         foreach (self::BRAND_ALIASES as $alias => $canonical) {
+            if ($canonical === $brand) {
+                $result = preg_replace('/(?<![A-Za-z0-9])'.preg_quote($alias, '/').'(?![A-Za-z0-9])/i', ' ', $result) ?? $result;
+            }
+        }
+
+        foreach ($this->guardrails()->getGuardrails()['aliases'] as $alias => $canonical) {
             if ($canonical === $brand) {
                 $result = preg_replace('/(?<![A-Za-z0-9])'.preg_quote($alias, '/').'(?![A-Za-z0-9])/i', ' ', $result) ?? $result;
             }

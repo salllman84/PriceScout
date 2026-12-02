@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Domain\Catalog\CatalogGuardrailService;
+use App\Domain\Currency\CurrencyRateService;
 use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Search\SearchSynonymService;
 use App\Domain\Trust\StoreReliabilityScorer;
@@ -38,6 +40,8 @@ class CatalogNavigationService
         SearchSynonymService::clearCache();
         CompetitorMatrixService::clearCache();
         StoreReliabilityScorer::clearCache();
+        CurrencyRateService::clearCache();
+        CatalogGuardrailService::clearCache();
     }
 
     /**

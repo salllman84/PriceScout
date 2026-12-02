@@ -144,4 +144,77 @@
         </form>
     </section>
 </div>
+
+{{-- Multi-Currency FX Rates Manager --}}
+@if (isset($currencyRates))
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Currency &amp; FX Rates Manager</h2>
+                <p class="text-xs text-slate-500">
+                    Controls PKR normalization multipliers (<code class="bg-slate-100 px-1 rounded">rate × (1 + spread%)</code>) cached for 30m across all scrapers.
+                </p>
+            </div>
+            <form method="POST" action="{{ route('admin.settings.currency.sync') }}">
+                @csrf
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+                    Sync Live FX Rates
+                </button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach ($currencyRates as $fx)
+                <form method="POST" action="{{ route('admin.settings.currency.update') }}" class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 text-xs">
+                    @csrf
+                    <input type="hidden" name="currency_code" value="{{ $fx->currency_code }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-sm text-slate-900">1 {{ $fx->currency_code }} → PKR</div>
+                        <div class="text-[11px] text-slate-500">
+                            Effective: <strong class="text-emerald-700 tabular-nums">Rs. {{ number_format($fx->effectiveRate(), 2) }}</strong>
+                            · {{ strtoupper($fx->source) }}
+                            @if ($fx->fetched_at)
+                                ({{ $fx->fetched_at->diffForHumans() }})
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Base Rate (PKR)</label>
+                            <input
+                                type="number"
+                                step="0.0001"
+                                min="0.01"
+                                name="rate_to_pkr"
+                                value="{{ $fx->rate_to_pkr }}"
+                                required
+                                class="w-full min-h-[36px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs tabular-nums"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Buffer Spread (%)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="50"
+                                name="spread_percent"
+                                value="{{ $fx->spread_percent }}"
+                                required
+                                class="w-full min-h-[36px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs tabular-nums"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
+                            Save {{ $fx->currency_code }} Rate
+                        </button>
+                    </div>
+                </form>
+            @endforeach
+        </div>
+    </section>
+@endif
 @endsection

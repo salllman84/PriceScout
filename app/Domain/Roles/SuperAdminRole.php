@@ -29,6 +29,8 @@ class SuperAdminRole extends MarketerRole
             'users.manage',
             'audit.view',
             'roles.impersonate',
+            'system.view',
+            'system.manage',
         ])));
     }
 
@@ -37,6 +39,7 @@ class SuperAdminRole extends MarketerRole
         return array_merge(parent::navigation(), [
             $this->navItem('Team Management', 'admin.users.index', ['admin.users.*']),
             $this->navItem('Audit Log', 'admin.audit.index', ['admin.audit.*']),
+            $this->navItem('System & Webhooks', 'admin.system.index', ['admin.system.*']),
         ]);
     }
 
@@ -51,6 +54,7 @@ class SuperAdminRole extends MarketerRole
             'open_reports_queue',
             'zero_result_searches',
             'recent_audit_activity',
+            'system_health',
         ];
     }
 }

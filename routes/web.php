@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminCatalogRuleController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminGuideController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSearchIntelligenceController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminStoreController;
+use App\Http\Controllers\Admin\AdminSystemController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\DealsController;
@@ -98,6 +100,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('/profile', [AdminAuthController::class, 'showProfile'])->name('profile');
         Route::post('/profile', [AdminAuthController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/profile/sessions/revoke-others', [AdminAuthController::class, 'revokeOtherSessions'])
+            ->name('profile.sessions.revoke-others');
 
         // Role impersonation
         Route::post('/impersonate', [AdminImpersonationController::class, 'start'])
@@ -120,6 +124,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/listings/{listing}/unlock', [AdminProductController::class, 'unlockListing'])
             ->middleware('permission:catalog.moderate')
             ->name('listings.unlock');
+
+        // Brand Aliases & Spam Quarantine Guardrails
+        Route::get('/catalog-rules', [AdminCatalogRuleController::class, 'index'])
+            ->middleware('permission:catalog.moderate')
+            ->name('catalog-rules.index');
+        Route::middleware('permission:catalog.moderate')->group(function (): void {
+            Route::post('/catalog-rules/aliases', [AdminCatalogRuleController::class, 'storeAlias'])->name('catalog-rules.aliases.store');
+            Route::post('/catalog-rules/aliases/{alias}/toggle', [AdminCatalogRuleController::class, 'toggleAlias'])->name('catalog-rules.aliases.toggle');
+            Route::delete('/catalog-rules/aliases/{alias}', [AdminCatalogRuleController::class, 'destroyAlias'])->name('catalog-rules.aliases.destroy');
+            Route::post('/catalog-rules/quarantine', [AdminCatalogRuleController::class, 'storeRule'])->name('catalog-rules.quarantine.store');
+            Route::post('/catalog-rules/quarantine/{rule}/toggle', [AdminCatalogRuleController::class, 'toggleRule'])->name('catalog-rules.quarantine.toggle');
+            Route::delete('/catalog-rules/quarantine/{rule}', [AdminCatalogRuleController::class, 'destroyRule'])->name('catalog-rules.quarantine.destroy');
+        });
 
         // Search Intelligence & Synonym Dictionary
         Route::get('/search-intelligence', [AdminSearchIntelligenceController::class, 'index'])
@@ -207,22 +224,41 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/settings', [AdminSettingsController::class, 'update'])
             ->middleware('permission:settings.manage')
             ->name('settings.update');
+        Route::post('/settings/currency', [AdminSettingsController::class, 'updateCurrency'])
+            ->middleware('permission:settings.manage')
+            ->name('settings.currency.update');
+        Route::post('/settings/currency/sync', [AdminSettingsController::class, 'syncCurrency'])
+            ->middleware('permission:settings.manage')
+            ->name('settings.currency.sync');
         Route::post('/cache/clear', [AdminSettingsController::class, 'clearCache'])
             ->middleware('permission:settings.manage')
             ->name('cache.clear');
 
-        // Super Admin Governance (Team Management & Immutable Audit Log)
+        // Super Admin Governance (Team Management, Security, Audit Log & DevOps System Plane)
         Route::middleware('permission:users.manage')->group(function (): void {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
             Route::post('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
             Route::post('/users/{user}/toggle', [AdminUserController::class, 'toggleActive'])->name('users.toggle');
             Route::post('/users/{user}/password', [AdminUserController::class, 'resetPassword'])->name('users.password');
+            Route::post('/users/{user}/revoke-sessions', [AdminUserController::class, 'revokeSessions'])->name('users.revoke-sessions');
         });
 
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])
             ->middleware('permission:audit.view')
             ->name('audit.index');
+
+        Route::middleware('permission:system.view')->group(function (): void {
+            Route::get('/system', [AdminSystemController::class, 'index'])->name('system.index');
+        });
+        Route::middleware('permission:system.manage')->group(function (): void {
+            Route::post('/system/cache', [AdminSystemController::class, 'flushCache'])->name('system.cache');
+            Route::post('/system/prune', [AdminSystemController::class, 'pruneTelemetry'])->name('system.prune');
+            Route::post('/system/webhooks', [AdminSystemController::class, 'storeWebhook'])->name('system.webhooks.store');
+            Route::post('/system/webhooks/{webhook}/toggle', [AdminSystemController::class, 'toggleWebhook'])->name('system.webhooks.toggle');
+            Route::post('/system/webhooks/{webhook}/ping', [AdminSystemController::class, 'pingWebhook'])->name('system.webhooks.ping');
+            Route::delete('/system/webhooks/{webhook}', [AdminSystemController::class, 'destroyWebhook'])->name('system.webhooks.destroy');
+        });
     });
 });
 

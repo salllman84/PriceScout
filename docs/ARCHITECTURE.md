@@ -543,3 +543,30 @@ classDiagram
 
 - **Formal State Pattern (`app/Domain/Reports/States/`):** [`ReportStateFactory`](app/Domain/Reports/States/ReportStateFactory.php) resolves [`OpenReportState`](app/Domain/Reports/States/OpenReportState.php) (`open` → `in_review`, `resolved`, `dismissed`), [`InReviewReportState`](app/Domain/Reports/States/InReviewReportState.php) (`in_review` → `resolved`, `dismissed`), [`ResolvedReportState`](app/Domain/Reports/States/ResolvedReportState.php) (`resolved` → `open`), and [`DismissedReportState`](app/Domain/Reports/States/DismissedReportState.php) (`dismissed` → `open`).
 - [`PriceReportService::transition()`](app/Domain/Reports/PriceReportService.php) validates every move against the state graph, throws [`InvalidReportTransitionException`](app/Domain/Reports/States/InvalidReportTransitionException.php) (HTTP `422` in [`AdminReportController`](app/Http/Controllers/Admin/AdminReportController.php)), persists `resolution_notes`, and writes immutable entries via [`AuditLogger`](app/Services/AuditLogger.php).
+
+---
+
+## 11. DevOps Control Plane, Webhooks Bus, Live FX, Catalog Guardrails & Session Security (Phase 15)
+
+### 11.1 DevOps Control Plane & 9th Polymorphic Widget (`app/Domain/System/`)
+
+- **Super-Admin Governance (`/admin/system`, `permission:system.view` / `system.manage`):** Strictly gated to `SuperAdminRole` (`403` for Marketers, Editors, Merchants). [`SystemDiagnosticsService`](app/Domain/System/SystemDiagnosticsService.php) aggregates PHP/Laravel versions, OPcache status, DB driver/TLS encryption, Git SHA, table counts, and live warm/cold cache presence with selective per-scope cache flushing (`navigation`, `homepage`, `settings`, `competitor_matrix`, `store_reliability`, `search_synonyms`, `currency_rates`, `catalog_guardrails`, or `all`).
+- **Batched Telemetry Pruning ([`TelemetryPrunerService`](app/Domain/System/TelemetryPrunerService.php), `pricescout:prune-telemetry`):** Safely chunks deletes in 1,000-row batches for aged `search_logs`, `comparison_logs`, non-billable `outbound_click_events`, and closed `price_reports` while strictly preserving immutable `audit_logs`, active catalog entities, and billable click events.
+- **9th Polymorphic Dashboard Widget ([`SystemHealthWidget`](app/Domain/Widgets/SystemHealthWidget.php)):** Completes the 9-widget Open/Closed `DashboardWidgetRegistry` (`CatalogHealthWidget`, `ClickVelocityWidget`, `RevenueEstimateWidget`, `ScraperFleetSlaWidget`, `CompetitorLeaderWidget`, `OpenReportsQueueWidget`, `ZeroResultSearchWidget`, `RecentAuditActivityWidget`, `SystemHealthWidget`) without modifying `AdminDashboardController`.
+
+### 11.2 Outbound Webhook Event Bus (`app/Domain/Webhooks/`)
+
+- **Strategy + Factory Formatters:** [`WebhookFormatterFactory`](app/Domain/Webhooks/WebhookFormatterFactory.php) resolves [`WebhookPayloadFormatterInterface`](app/Domain/Webhooks/WebhookPayloadFormatterInterface.php) across [`GenericJsonWebhookFormatter`](app/Domain/Webhooks/GenericJsonWebhookFormatter.php), [`DiscordWebhookFormatter`](app/Domain/Webhooks/DiscordWebhookFormatter.php), [`SlackWebhookFormatter`](app/Domain/Webhooks/SlackWebhookFormatter.php), and [`TelegramWebhookFormatter`](app/Domain/Webhooks/TelegramWebhookFormatter.php).
+- **Fault-Isolated Delivery ([`WebhookDispatcherService`](app/Domain/Webhooks/WebhookDispatcherService.php)):** Fires HMAC-SHA256 signed (`X-PriceScout-Signature`) 5-second timeout POST notifications for `scraper.failed`, `scraper.partial`, `report.created`, `partner_lead.created`, and `price.alert_triggered` inside strict `try/catch` boundaries so external delivery failures never break scrapers or storefront requests.
+
+### 11.3 Live Multi-Currency FX Manager (`app/Domain/Currency/`)
+
+- [`CurrencyRateService`](app/Domain/Currency/CurrencyRateService.php) caches `currency_rates` (`pricescout:currency_rates`, 30m TTL) with configurable buffer spreads (`rate_to_pkr * (1 + spread_percent / 100)`) read transparently by [`CurrencyNormalizer`](app/Services/CurrencyNormalizer.php), plus 1-click admin live FX sync against `https://open.er-api.com/v6/latest/PKR` via `/admin/settings`.
+
+### 11.4 Dynamic Brand Aliases & Spam Quarantine Guardrails (`app/Domain/Catalog/`)
+
+- [`CatalogGuardrailService`](app/Domain/Catalog/CatalogGuardrailService.php) caches active `brand_aliases` and `catalog_quarantine_rules` into 2 DB queries per 30 minutes (`pricescout:catalog_guardrails`, zero per-row queries inside scrapers/matchers). [`ProductMatcherService`](app/Services/ProductMatcherService.php) resolves dynamic brand aliases, while [`ScrapeOrchestrator`](app/Services/ScrapeOrchestrator.php) quarantines mis-scraped accessories/junk pricing into `scrape_logs.items_skipped`. Managed under `/admin/catalog-rules` (`permission:catalog.moderate`).
+
+### 11.5 Brute-Force Lockout & Session Security (`app/Domain/Security/`)
+
+- [`AdminAuthController`](app/Http/Controllers/Admin/AdminAuthController.php) applies a 5-attempt / 15-minute `RateLimiter` keyed by `strtolower(email)|ip`, auditing lockouts as `auth.lockout`. [`SessionManagerService`](app/Domain/Security/SessionManagerService.php) lists active database sessions on `/admin/profile`, supports self-service **Sign Out Other Sessions**, and gives Super Admins **Force Logout** per team member on `/admin/users`.

@@ -100,6 +100,13 @@
                             </form>
 
                             @if ($member->id !== auth()->id())
+                                <form method="POST" action="{{ route('admin.users.revoke-sessions', $member) }}">
+                                    @csrf
+                                    <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg border border-amber-200 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer">
+                                        Force Logout
+                                    </button>
+                                </form>
+
                                 <form method="POST" action="{{ route('admin.users.toggle', $member) }}">
                                     @csrf
                                     <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer {{ $member->is_active ? 'border-rose-200 text-rose-700 hover:bg-rose-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">

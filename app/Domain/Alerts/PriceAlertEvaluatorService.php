@@ -2,6 +2,7 @@
 
 namespace App\Domain\Alerts;
 
+use App\Domain\Webhooks\WebhookDispatcherService;
 use App\Models\PriceAlert;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -12,6 +13,10 @@ use Throwable;
  */
 class PriceAlertEvaluatorService
 {
+    public function __construct(
+        private readonly ?WebhookDispatcherService $webhookDispatcher = null,
+    ) {}
+
     /**
      * @return array{checked: int, triggered: int, errors: int}
      */
@@ -78,6 +83,14 @@ class PriceAlertEvaluatorService
                         'updated_at' => $now,
                     ]);
             }
+        }
+
+        if ($triggeredCount > 0) {
+            ($this->webhookDispatcher ?? app(WebhookDispatcherService::class))->dispatch('price.alert_triggered', [
+                'triggered_count' => $triggeredCount,
+                'errors' => $errorCount,
+                'summary' => "{$triggeredCount} shopper price drop alert(s) triggered.",
+            ]);
         }
 
         return [

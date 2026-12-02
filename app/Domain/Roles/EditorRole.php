@@ -40,6 +40,7 @@ class EditorRole extends AbstractStaffRole
         return [
             $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
             $this->navItem('Products & Catalog', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
+            $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*']),
             $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*']),
             $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports'),
         ];

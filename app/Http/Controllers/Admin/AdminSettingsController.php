@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Currency\CurrencyRateService;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\CatalogNavigationService;
@@ -9,9 +10,10 @@ use App\Services\SiteSettingsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 /**
- * Manages cached marketing & monetization settings: announcement banner,
+ * Manages cached marketing & monetization settings, live FX exchange rates,
  * Google Analytics 4 ID, Search Console verification meta, and AdSense toggles.
  */
 class AdminSettingsController extends Controller
@@ -21,7 +23,7 @@ class AdminSettingsController extends Controller
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    public function index(): View
+    public function index(CurrencyRateService $currencyRates): View
     {
         return view('admin.settings', [
             'settings' => [
@@ -33,6 +35,7 @@ class AdminSettingsController extends Controller
                 'adsense_enabled' => $this->settingsService->adsenseEnabled(),
                 'adsense_client_id' => $this->settingsService->adsenseClientId(),
             ],
+            'currencyRates' => $currencyRates->allRates(),
         ]);
     }
 
@@ -111,5 +114,64 @@ class AdminSettingsController extends Controller
         );
 
         return back()->with('admin_status', 'Navigation, homepage & site settings cache cleared.');
+    }
+
+    public function updateCurrency(Request $request, CurrencyRateService $currencyRates): RedirectResponse
+    {
+        $validated = $request->validate([
+            'currency_code' => ['required', 'string', 'max:10', 'regex:/^[A-Za-z]{3,10}$/'],
+            'rate_to_pkr' => ['required', 'numeric', 'min:0.01', 'max:100000'],
+            'spread_percent' => ['required', 'numeric', 'min:0', 'max:50'],
+        ]);
+
+        $code = strtoupper(trim((string) $validated['currency_code']));
+        if ($code === 'PKR') {
+            return back()->withErrors(['currency_code' => 'PKR is the base currency and remains fixed at 1.0000.']);
+        }
+
+        $rate = $currencyRates->updateRate(
+            $code,
+            (float) $validated['rate_to_pkr'],
+            (float) $validated['spread_percent']
+        );
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'currency.updated',
+            target: $rate,
+            before: null,
+            after: [
+                'currency_code' => $rate->currency_code,
+                'rate_to_pkr' => $rate->rate_to_pkr,
+                'spread_percent' => $rate->spread_percent,
+                'effective_rate' => $rate->effectiveRate(),
+            ],
+            request: $request,
+        );
+
+        return back()->with('admin_status', "Updated {$rate->currency_code} → PKR rate ({$rate->effectiveRate()} effective).");
+    }
+
+    public function syncCurrency(Request $request, CurrencyRateService $currencyRates): RedirectResponse
+    {
+        try {
+            $summary = $currencyRates->syncFromApi();
+
+            $this->auditLogger->log(
+                actor: $request->user(),
+                action: 'currency.synced',
+                target: null,
+                before: null,
+                after: $summary,
+                request: $request,
+            );
+
+            return back()->with(
+                'admin_status',
+                'Synced live FX rates for '.implode(', ', $summary['updated']).'.'
+            );
+        } catch (Throwable $e) {
+            return back()->withErrors(['currency' => 'Live FX sync failed: '.$e->getMessage()]);
+        }
     }
 }

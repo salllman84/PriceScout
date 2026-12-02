@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Security\SessionManagerService;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Models\User;
@@ -164,5 +165,27 @@ class AdminUserController extends Controller
         );
 
         return back()->with('admin_status', "Password reset for {$user->email}.");
+    }
+
+    public function revokeSessions(
+        Request $request,
+        User $user,
+        SessionManagerService $sessionManager,
+    ): RedirectResponse {
+        $revoked = $sessionManager->revokeAllUserSessions($user->id);
+
+        $this->auditLogger->log(
+            actor: $request->user(),
+            action: 'security.user_sessions_revoked',
+            target: $user,
+            before: null,
+            after: [
+                'email' => $user->email,
+                'revoked_sessions' => $revoked,
+            ],
+            request: $request,
+        );
+
+        return back()->with('admin_status', "Force-signed out all active sessions for {$user->email} ({$revoked} terminated).");
     }
 }

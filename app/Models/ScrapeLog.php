@@ -21,6 +21,7 @@ class ScrapeLog extends Model
         'items_found',
         'items_updated',
         'items_failed',
+        'items_skipped',
         'error_details',
         'started_at',
         'finished_at',
@@ -37,6 +38,7 @@ class ScrapeLog extends Model
             'items_found' => 'integer',
             'items_updated' => 'integer',
             'items_failed' => 'integer',
+            'items_skipped' => 'integer',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

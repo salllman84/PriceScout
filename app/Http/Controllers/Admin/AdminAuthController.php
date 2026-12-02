@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Security\SessionManagerService;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
@@ -27,7 +30,7 @@ class AdminAuthController extends Controller
         return view('admin.auth.login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request, AuditLogger $auditLogger): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -37,20 +40,68 @@ class AdminAuthController extends Controller
         $email = trim((string) $credentials['email']);
         $password = (string) $credentials['password'];
         $remember = $request->boolean('remember');
+        $throttleKey = 'admin-login:'.strtolower($email).'|'.$request->ip();
 
         $candidate = User::query()->where('email', $email)->first();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = max(1, RateLimiter::availableIn($throttleKey));
+            $auditLogger->log(
+                actor: null,
+                action: 'auth.lockout',
+                target: $candidate,
+                before: null,
+                after: [
+                    'email' => strtolower($email),
+                    'ip' => $request->ip(),
+                    'retry_after_seconds' => $seconds,
+                ],
+                request: $request,
+            );
+
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors(['email' => "Too many login attempts. Please try again in {$seconds} seconds."]);
+        }
+
         if ($candidate !== null && ! $candidate->is_active && Hash::check($password, $candidate->password)) {
+            RateLimiter::hit($throttleKey, 900);
+
             return back()
                 ->withInput($request->only('email', 'remember'))
                 ->withErrors(['email' => 'Your admin account has been deactivated. Contact a Super Admin.']);
         }
 
         if (! Auth::attempt(['email' => $email, 'password' => $password, 'is_active' => true], $remember)) {
+            RateLimiter::hit($throttleKey, 900);
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                $seconds = max(1, RateLimiter::availableIn($throttleKey));
+                $auditLogger->log(
+                    actor: null,
+                    action: 'auth.lockout',
+                    target: $candidate,
+                    before: null,
+                    after: [
+                        'email' => strtolower($email),
+                        'ip' => $request->ip(),
+                        'attempts' => 5,
+                        'retry_after_seconds' => $seconds,
+                    ],
+                    request: $request,
+                );
+
+                return back()
+                    ->withInput($request->only('email', 'remember'))
+                    ->withErrors(['email' => "Too many failed login attempts. Account temporarily locked for {$seconds} seconds."]);
+            }
+
             return back()
                 ->withInput($request->only('email', 'remember'))
                 ->withErrors(['email' => 'The provided credentials do not match our records.']);
         }
 
+        RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
         /** @var User $signedIn */
@@ -123,11 +174,38 @@ class AdminAuthController extends Controller
             : back()->withInput($request->only('email'))->withErrors(['email' => __($status)]);
     }
 
-    public function showProfile(Request $request): View
+    public function showProfile(Request $request, SessionManagerService $sessionManager): View
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return view('admin.profile', [
-            'user' => $request->user(),
+            'user' => $user,
+            'sessions' => $sessionManager->activeSessionsForUser($user->id, $request->session()->getId()),
         ]);
+    }
+
+    public function revokeOtherSessions(
+        Request $request,
+        SessionManagerService $sessionManager,
+        AuditLogger $auditLogger,
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $revoked = $sessionManager->revokeOtherSessions($user->id, $request->session()->getId());
+
+        $auditLogger->log(
+            actor: $user,
+            action: 'security.sessions_revoked',
+            target: $user,
+            before: null,
+            after: ['revoked_sessions' => $revoked],
+            request: $request,
+        );
+
+        return redirect()
+            ->route('admin.profile')
+            ->with('admin_status', "Signed out {$revoked} other active session(s).");
     }
 
     public function updateProfile(Request $request): RedirectResponse

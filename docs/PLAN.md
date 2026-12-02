@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 14 — Shopper Compare Engine, Zero-Account Alerts, Store Reliability Scores, Buying Guides CMS & Report State Machine |
+| **Active Phase** | Phase 15 (Final Enterprise Phase) — DevOps Control Plane, Outbound Webhooks Bus, Live FX Manager, Catalog Guardrails & Security |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-03 |
-| **Next Step** | Production live (Railway + Aiven MySQL); Railway auto-deploy runs Phase 14 migrations (`comparison_logs`, `price_alerts`, `buying_guides`, `price_reports.resolution_notes`) and daily GitHub Actions evaluates triggered shopper alerts |
+| **Next Step** | Production enterprise roadmap complete (Phases 0–15 verified and pushed to `origin/master`; ready for Railway/Aiven auto-deploy) |
 
 ---
 
@@ -275,6 +275,18 @@
 - [x] Create `buying_guides` CMS (`GuideContentRenderer` XSS-safe Markdown + single-batch `[product:slug]` shortcodes, `GuideController` + `Article` JSON-LD + sitemap, `AdminGuideController` gated via `guides.view`/`guides.manage`)
 - [x] Implement `app/Domain/Reports/States/` (`OpenReportState`, `InReviewReportState`, `ResolvedReportState`, `DismissedReportState`, `ReportStateFactory`, `PriceReportService`) with HTTP `422` transition guards and `AuditLogger`
 - [x] Run migrations, `npm run build`, cache checks, `StoreReliabilityScorer` benchmark (`29.12 ms` across 12 stores, 4 batched domain SQL queries + 2 DB cache ops), `Phase14ShopperGrowthAndTrustTest` + full `php artisan test` (`65 passed, 1,153 assertions`), commit, and push
+
+---
+
+## Phase 15 (Final Enterprise Phase): DevOps Control Plane, Outbound Webhooks Bus, Live FX Manager, Catalog Guardrails & Session Security
+> _Deliverables: Super-Admin `/admin/system` diagnostics, selective cache flushing, batched `TelemetryPrunerService` (`pricescout:prune-telemetry`), 9th Open/Closed `SystemHealthWidget`, fault-isolated HMAC-signed `WebhookDispatcherService` (Generic JSON, Discord, Slack, Telegram), cached `CurrencyRateService` + 1-click live FX sync, cached `CatalogGuardrailService` + `/admin/catalog-rules`, and 5-attempt login lockout + DB session revocation._
+
+- [x] Build `app/Domain/System/` (`SystemDiagnosticsService`, `TelemetryPrunerService`, `PruneTelemetryCommand`), exclusive `SuperAdminRole` `system.view`/`system.manage` permissions & `/admin/system`, and 9th `SystemHealthWidget` in `AppServiceProvider`
+- [x] Build `app/Domain/Webhooks/` (`WebhookEndpoint`, `WebhookPayloadFormatterInterface`, 4 concrete formatters, `WebhookFormatterFactory`, fault-isolated HMAC-signed `WebhookDispatcherService`) integrated into scrapers, reports, partner leads, and triggered alerts
+- [x] Implement `currency_rates` + `CurrencyRateService` (`spread_percent`, 1-click live FX API sync), updated `CurrencyNormalizer`, and FX UI inside `/admin/settings`
+- [x] Implement `brand_aliases` & `catalog_quarantine_rules`, batched cached `CatalogGuardrailService` inside `ProductMatcherService` & `ScrapeOrchestrator` (`items_skipped`), and `/admin/catalog-rules` (`permission:catalog.moderate`)
+- [x] Implement 5-attempt `RateLimiter` login lockout (`auth.lockout` audit log) in `AdminAuthController`, `SessionManagerService`, self-service `/admin/profile` device revocation, and Super Admin **Force Logout** in `/admin/users`
+- [x] Update docs (`ARCHITECTURE.md`, `PLAN.md`, `README.md`, `AGENTS.md`), run migrations, `npm run build`, cache checks, and full `php artisan test` (`70 passed, 1,255 assertions`), commit, and push
 
 ---
 

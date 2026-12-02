@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Webhooks\WebhookDispatcherService;
 use App\Models\PriceReport;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +15,11 @@ use Illuminate\Validation\Rule;
  */
 class PriceReportController extends Controller
 {
-    public function store(Request $request, string $slug): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        string $slug,
+        WebhookDispatcherService $webhookDispatcher,
+    ): RedirectResponse {
         $product = Product::query()->where('slug', $slug)->firstOrFail();
 
         $validated = $request->validate([
@@ -28,13 +32,21 @@ class PriceReportController extends Controller
             'details' => ['nullable', 'string', 'max:500'],
         ]);
 
-        PriceReport::query()->create([
+        $report = PriceReport::query()->create([
             'product_id' => $product->id,
             'store_listing_id' => $validated['store_listing_id'] ?? null,
             'issue_type' => $validated['issue_type'],
             'details' => filled($validated['details'] ?? null) ? trim((string) $validated['details']) : null,
             'reporter_ip' => $request->ip(),
             'status' => PriceReport::STATUS_OPEN,
+        ]);
+
+        $webhookDispatcher->dispatch('report.created', [
+            'report_id' => $report->id,
+            'product' => $product->displayTitle(),
+            'product_slug' => $product->slug,
+            'issue_type' => $report->issue_type,
+            'summary' => "New {$report->issue_type} report on {$product->displayTitle()}",
         ]);
 
         return redirect()

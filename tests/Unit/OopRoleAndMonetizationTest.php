@@ -22,6 +22,7 @@ use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\RevenueEstimateWidget;
 use App\Domain\Widgets\ScraperFleetSlaWidget;
+use App\Domain\Widgets\SystemHealthWidget;
 use App\Domain\Widgets\ZeroResultSearchWidget;
 use App\Models\AuditLog;
 use App\Models\Store;
@@ -80,7 +81,7 @@ class OopRoleAndMonetizationTest extends TestCase
     public function test_polymorphic_navigation_and_widget_registry_filter_by_role(): void
     {
         $editorNav = array_column((new EditorRole())->navigation(), 'label');
-        $this->assertSame(['Overview', 'Products & Catalog', 'Buying Guides', 'Price Reports'], $editorNav);
+        $this->assertSame(['Overview', 'Products & Catalog', 'Catalog Rules', 'Buying Guides', 'Price Reports'], $editorNav);
 
         $merchantNav = array_column((new MerchantRole())->navigation(), 'label');
         $this->assertSame(['Partner Overview', 'Traffic & Statements', 'Store Profile', 'Price Disputes'], $merchantNav);
@@ -93,6 +94,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
+            'Catalog Rules',
             'Buying Guides',
             'Marketing & Settings',
             'Price Reports',
@@ -106,15 +108,18 @@ class OopRoleAndMonetizationTest extends TestCase
             'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
+            'Catalog Rules',
             'Buying Guides',
             'Marketing & Settings',
             'Price Reports',
             'Team Management',
             'Audit Log',
+            'System & Webhooks',
         ], $superNav);
 
         $registry = new DashboardWidgetRegistry();
         $registry->register(new RecentAuditActivityWidget());
+        $registry->register(new SystemHealthWidget(new \App\Domain\System\SystemDiagnosticsService()));
         $registry->register(new CatalogHealthWidget(new ProductSearchService()));
         $registry->register(new ClickVelocityWidget());
         $registry->register(new RevenueEstimateWidget());
@@ -149,6 +154,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'open_reports_queue',
             'zero_result_searches',
             'recent_audit_activity',
+            'system_health',
         ], $superWidgets);
     }
 

@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Contracts\StoreScraperInterface;
+use App\Domain\Catalog\CatalogGuardrailService;
 use App\Domain\Pricing\PriceHistoryRecorder;
 use App\Domain\Scraping\HttpClientStrategyFactory;
+use App\Domain\Webhooks\WebhookDispatcherService;
 use App\Models\ScrapeLog;
 use App\Models\Store;
 use App\Models\StoreListing;
@@ -58,6 +60,8 @@ class ScrapeOrchestrator
         private readonly CurrencyNormalizer $currencyNormalizer,
         private readonly PriceHistoryRecorder $historyRecorder,
         private readonly HttpClientStrategyFactory $httpStrategyFactory,
+        private ?WebhookDispatcherService $webhookDispatcher = null,
+        private ?CatalogGuardrailService $guardrailService = null,
     ) {}
 
     /**
@@ -113,6 +117,10 @@ class ScrapeOrchestrator
         $itemsFound = 0;
         $itemsUpdated = 0;
         $itemsFailed = 0;
+        $itemsSkipped = 0;
+
+        $guardrails = $this->guardrailService ?? app(CatalogGuardrailService::class);
+        $webhooks = $this->webhookDispatcher ?? app(WebhookDispatcherService::class);
 
         try {
             $scraper = $this->resolveScraper($store->slug);
@@ -132,6 +140,18 @@ class ScrapeOrchestrator
                 $normalizedRow = $this->prepareListingRow($store, $item, $now);
                 if ($normalizedRow === null) {
                     $itemsFailed++;
+
+                    continue;
+                }
+
+                $quarantineReason = $guardrails->shouldQuarantine(
+                    (string) $normalizedRow['raw_title'],
+                    $normalizedRow['category'],
+                    (float) $normalizedRow['normalized_price_pkr'],
+                );
+
+                if ($quarantineReason !== null) {
+                    $itemsSkipped++;
 
                     continue;
                 }
@@ -276,27 +296,51 @@ class ScrapeOrchestrator
 
             $hasWarnings = $warnings !== [];
 
-            return ScrapeLog::create([
+            $log = ScrapeLog::create([
                 'store_id' => $store->id,
                 'status' => $hasWarnings ? 'partial' : 'success',
                 'items_found' => $itemsFound,
                 'items_updated' => $itemsUpdated,
                 'items_failed' => $itemsFailed,
+                'items_skipped' => $itemsSkipped,
                 'error_details' => $hasWarnings ? Str::limit((string) $diagnostics, 2000) : null,
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);
+
+            if ($log->status === 'partial') {
+                $webhooks->dispatch('scraper.partial', [
+                    'store' => $store->name,
+                    'store_slug' => $store->slug,
+                    'items_updated' => $itemsUpdated,
+                    'items_skipped' => $itemsSkipped,
+                    'error' => Str::limit((string) $diagnostics, 250),
+                    'summary' => "Partial scrape warning for {$store->name} ({$itemsUpdated} updated)",
+                ]);
+            }
+
+            return $log;
         } catch (Throwable $e) {
-            return ScrapeLog::create([
+            $log = ScrapeLog::create([
                 'store_id' => $store->id,
                 'status' => 'failed',
                 'items_found' => $itemsFound,
                 'items_updated' => $itemsUpdated,
                 'items_failed' => $itemsFailed,
+                'items_skipped' => $itemsSkipped,
                 'error_details' => Str::limit($e->getMessage(), 2000),
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);
+
+            $webhooks->dispatch('scraper.failed', [
+                'store' => $store->name,
+                'store_slug' => $store->slug,
+                'error' => Str::limit($e->getMessage(), 250),
+                'summary' => "Scraper failed for {$store->name}: ".Str::limit($e->getMessage(), 120),
+            ]);
+
+            return $log;
         }
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Webhooks\WebhookDispatcherService;
 use App\Models\PartnerLead;
 use App\Models\Store;
 use Illuminate\Contracts\View\View;
@@ -22,7 +23,7 @@ class PartnerController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, WebhookDispatcherService $webhookDispatcher): RedirectResponse
     {
         $validated = $request->validate([
             'store_name' => ['required', 'string', 'max:160'],
@@ -44,7 +45,7 @@ class PartnerController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        PartnerLead::query()->create([
+        $lead = PartnerLead::query()->create([
             'store_name' => trim($validated['store_name']),
             'website_url' => trim($validated['website_url']),
             'contact_name' => trim($validated['contact_name']),
@@ -54,6 +55,13 @@ class PartnerController extends Controller
             'interest_type' => $validated['interest_type'],
             'notes' => trim((string) ($validated['notes'] ?? '')) ?: null,
             'status' => 'new',
+        ]);
+
+        $webhookDispatcher->dispatch('partner_lead.created', [
+            'lead_id' => $lead->id,
+            'store_name' => $lead->store_name,
+            'interest_type' => $lead->interest_type,
+            'summary' => "New merchant inquiry from {$lead->store_name} ({$lead->interest_type})",
         ]);
 
         return redirect()
