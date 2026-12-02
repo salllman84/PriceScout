@@ -1057,6 +1057,12 @@ class ProductMatcherService
 
         CatalogNavigationService::clearCache();
 
+        try {
+            app(\App\Domain\Alerts\PriceAlertEvaluatorService::class)->evaluate();
+        } catch (\Throwable) {
+            // Never allow alert evaluation errors to fail catalog matching.
+        }
+
         return [
             'processed' => $listings->count(),
             'matched_by_model' => $matchedByModel,

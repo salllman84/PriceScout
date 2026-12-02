@@ -448,4 +448,131 @@ document.addEventListener('DOMContentLoaded', () => {
     initAutocompleteForms();
     initReportModal();
     initPriceHistoryCharts();
+    initCompareTray();
 });
+
+function initCompareTray() {
+    const STORAGE_KEY = 'pricescout_compare_tray';
+    const MAX_ITEMS = 4;
+    const trayEl = document.querySelector('[data-compare-tray]');
+    const itemsWrap = document.querySelector('[data-compare-tray-items]');
+    const countEl = document.querySelector('[data-compare-tray-count]');
+    const goBtn = document.querySelector('[data-compare-tray-go]');
+    const clearBtn = document.querySelector('[data-compare-tray-clear]');
+    const toggles = document.querySelectorAll('[data-compare-toggle]');
+
+    const readTray = () => {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.slice(0, MAX_ITEMS) : [];
+        } catch (_err) {
+            return [];
+        }
+    };
+
+    const writeTray = (items) => {
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_ITEMS)));
+        } catch (_err) {
+            // Storage disabled
+        }
+    };
+
+    const renderTray = () => {
+        const items = readTray();
+        const activeSlugs = new Set(items.map((item) => item.slug));
+
+        toggles.forEach((btn) => {
+            const slug = btn.getAttribute('data-compare-slug');
+            const selected = slug ? activeSlugs.has(slug) : false;
+            btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            btn.textContent = selected ? '✓ Comparing' : '+ Compare';
+            btn.className = selected
+                ? 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer shrink-0'
+                : 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer shrink-0';
+        });
+
+        if (!trayEl || !itemsWrap || !countEl || !goBtn) {
+            return;
+        }
+
+        if (items.length === 0) {
+            trayEl.classList.add('hidden');
+            itemsWrap.innerHTML = '';
+            return;
+        }
+
+        trayEl.classList.remove('hidden');
+        countEl.textContent = `${items.length}/${MAX_ITEMS}`;
+
+        itemsWrap.innerHTML = items
+            .map((item) => {
+                const thumb = item.image
+                    ? `<img src="${escapeHtml(item.image)}" alt="" class="w-7 h-7 object-contain rounded bg-white border border-slate-200 p-0.5 shrink-0">`
+                    : `<span class="w-7 h-7 rounded bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold shrink-0">VS</span>`;
+                return `
+                    <div class="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg bg-slate-800 text-white text-xs max-w-[170px]">
+                        ${thumb}
+                        <span class="truncate font-medium">${escapeHtml(item.title)}</span>
+                        <button type="button" data-compare-remove="${escapeHtml(item.slug)}" aria-label="Remove from compare" class="ml-0.5 text-slate-300 hover:text-white cursor-pointer font-bold">×</button>
+                    </div>
+                `;
+            })
+            .join('');
+
+        itemsWrap.querySelectorAll('[data-compare-remove]').forEach((rmBtn) => {
+            rmBtn.addEventListener('click', () => {
+                const targetSlug = rmBtn.getAttribute('data-compare-remove');
+                writeTray(readTray().filter((i) => i.slug !== targetSlug));
+                renderTray();
+            });
+        });
+
+        if (items.length >= 2) {
+            const href = items.length === 2
+                ? `/compare/${encodeURIComponent(items[0].slug)}-vs-${encodeURIComponent(items[1].slug)}`
+                : `/compare?products=${items.map((i) => encodeURIComponent(i.slug)).join(',')}`;
+            goBtn.setAttribute('href', href);
+            goBtn.classList.remove('opacity-50', 'pointer-events-none');
+        } else {
+            goBtn.setAttribute('href', '#');
+            goBtn.classList.add('opacity-50', 'pointer-events-none');
+        }
+    };
+
+    toggles.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const slug = btn.getAttribute('data-compare-slug');
+            const title = btn.getAttribute('data-compare-title') || slug;
+            const image = btn.getAttribute('data-compare-image') || '';
+            if (!slug) {
+                return;
+            }
+
+            let items = readTray();
+            if (items.some((i) => i.slug === slug)) {
+                items = items.filter((i) => i.slug !== slug);
+            } else {
+                if (items.length >= MAX_ITEMS) {
+                    items.shift();
+                }
+                items.push({ slug, title, image });
+            }
+
+            writeTray(items);
+            renderTray();
+        });
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            writeTray([]);
+            renderTray();
+        });
+    }
+
+    renderTray();
+}

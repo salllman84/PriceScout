@@ -115,6 +115,33 @@
     </section>
 </div>
 
+{{-- Side-by-Side Comparison Telemetry --}}
+<section class="mt-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+            <h2 class="text-sm font-bold text-slate-900">Top Compared Product Pairs</h2>
+            <p class="text-xs text-slate-500">Most frequent shopper side-by-side product comparisons (bot traffic excluded).</p>
+        </div>
+        <span class="text-xs text-slate-400">Canonical pair telemetry</span>
+    </div>
+    @if (($topComparedPairs ?? collect())->isEmpty())
+        <p class="text-sm text-slate-500 py-4 text-center">No product comparisons recorded yet.</p>
+    @else
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            @foreach ($topComparedPairs as $pair)
+                <a
+                    href="{{ route('compare.versus', ['slugA' => $pair->slug_a, 'slugB' => $pair->slug_b]) }}"
+                    target="_blank"
+                    class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition"
+                >
+                    <span class="font-semibold text-slate-800 truncate">{{ $pair->slug_a }} vs {{ $pair->slug_b }}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">{{ number_format($pair->compare_count) }}</span>
+                </a>
+            @endforeach
+        </div>
+    @endif
+</section>
+
 {{-- Synonym Dictionary Management --}}
 <section id="add-synonym" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
     <div class="px-5 py-4 border-b border-slate-100">

@@ -97,6 +97,15 @@
                     <div class="lg:col-span-3 space-y-1.5">
                         <x-store-badge :store="$store" size="sm" :show-currency="true" name-class="font-bold text-slate-900" />
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            @if (isset($storeScores[$store->id]))
+                                @php $stScore = $storeScores[$store->id]; @endphp
+                                <span
+                                    title="{{ $stScore['tooltip'] }}"
+                                    class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold border border-amber-200 cursor-help tabular-nums"
+                                >
+                                    ★ {{ $stScore['label'] }}/5.0
+                                </span>
+                            @endif
                             @if ($store->is_verified_partner)
                                 <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold border border-sky-200">Verified Partner</span>
                             @endif

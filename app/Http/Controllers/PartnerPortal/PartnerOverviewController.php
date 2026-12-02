@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\PartnerPortal;
 
 use App\Domain\Pricing\CompetitorMatrixService;
+use App\Domain\Trust\StoreReliabilityScorer;
 use App\Http\Controllers\Controller;
 use App\Models\OutboundClickEvent;
 use App\Models\Store;
@@ -15,7 +16,11 @@ use Illuminate\Http\Request;
  */
 class PartnerOverviewController extends Controller
 {
-    public function __invoke(Request $request, CompetitorMatrixService $matrixService): View
+    public function __invoke(
+        Request $request,
+        CompetitorMatrixService $matrixService,
+        StoreReliabilityScorer $reliabilityScorer,
+    ): View
     {
         /** @var Store $store */
         $store = $request->attributes->get('partner_store');
@@ -53,6 +58,7 @@ class PartnerOverviewController extends Controller
         $cpcRate = round((float) $store->cpc_rate_pkr, 2);
         $estimated30dPkr = round($clicks30d * $cpcRate, 2);
         $benchmark = $matrixService->getStoreSummary($store->id);
+        $reliabilityScore = $reliabilityScorer->forStore($store->id);
 
         return view('partner.overview', [
             'store' => $store,
@@ -65,6 +71,7 @@ class PartnerOverviewController extends Controller
             'cpcRate' => $cpcRate,
             'estimated30dPkr' => $estimated30dPkr,
             'benchmark' => $benchmark,
+            'reliabilityScore' => $reliabilityScore,
         ]);
     }
 }

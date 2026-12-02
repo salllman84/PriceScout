@@ -515,3 +515,31 @@ classDiagram
 ### 9.4 Scheduled Sponsored Deal Placements
 
 - `products` adds `sponsored_starts_at`, `sponsored_ends_at`, and `sponsored_priority` (indexed via `idx_products_sponsored_window`). `Product::scopeCurrentlySponsored()` / `isCurrentlySponsored()` governs top `Sponsored` placements across `/deals`, `/department/{department}`, `/search`, and `/product/{slug}`, automatically expiring without cron intervention.
+
+---
+
+## 10. Shopper Compare Engine, Target-Price Alerts, Trust Scoring, Guides CMS & Report State Machine (Phase 14)
+
+### 10.1 Zero-Login Side-by-Side Compare Engine (`app/Domain/Compare/`)
+
+- **LocalStorage Sticky Tray (`resources/js/app.js`):** Tracks up to 4 selected product slugs under `pricescout_compare_tray` with reactive `+ Compare` / `✓ Comparing` toggles across `product-card`, `showcase-card`, and `product.blade.php` (using valid non-nested HTML controls).
+- **Server Hydration & Telemetry ([`ProductComparisonService`](app/Domain/Compare/ProductComparisonService.php), [`CompareController`](app/Http/Controllers/CompareController.php)):** Serves both multi-product `GET /compare?products=...` and canonical SEO `GET /compare/{slugA}-vs-{slugB}` pages. Orders pairs lexically (`slug_a < slug_b`), excludes bot user agents, and writes unique pairs into `comparison_logs` surfaced inside `/admin/search-intelligence`.
+
+### 10.2 Zero-Account Price Drop Alerts (`app/Domain/Alerts/`)
+
+- **Tokenized Subscription ([`PriceAlertController`](app/Http/Controllers/PriceAlertController.php)):** Public `POST /product/{slug}/alert` (`throttle:5,1`) stores `(product_id, email, target_price_pkr, unsubscribe_token)` with zero user registration or login UI, paired with `GET /alerts/unsubscribe/{token}`.
+- **Batched Evaluator (`pricescout:evaluate-alerts` / [`PriceAlertEvaluatorService`](app/Domain/Alerts/PriceAlertEvaluatorService.php)):** Invoked gracefully inside [`ProductMatcherService::matchAll()`](app/Services/ProductMatcherService.php) and daily GitHub Actions cron; dispatches [`PriceDropAlertMail`](app/Domain/Alerts/PriceDropAlertMail.php) only once per trigger (`last_notified_at`) while wrapping mail transport errors safely. Emails remain masked (`sa***@domain.com`) inside `/admin/reports`.
+
+### 10.3 Algorithmic Store Reliability Scores (`app/Domain/Trust/`)
+
+- [`StoreReliabilityScorer`](app/Domain/Trust/StoreReliabilityScorer.php) computes a `0.0–5.0★` store trust score cached for 30 minutes (`pricescout:store_reliability_scores`) using 4 weighted batched signals (no per-store N+1 queries): **Scraper Uptime (35%)**, **Price Accuracy (30%)**, **Catalog Freshness (20%)**, and **Partner Trust (15%)**. Exposed on public offer rows (`product.blade.php`), `/admin/stores`, and `/partner`.
+
+### 10.4 Editorial Buying Guides CMS (`app/Domain/Content/`)
+
+- `buying_guides` table (`title`, `slug`, `department`, `excerpt`, `body_markdown`, `is_published`, `published_at`, `author_id` FK) with XSS-safe Markdown + single-batch `[product:slug]` shortcode hydration in [`GuideContentRenderer`](app/Domain/Content/GuideContentRenderer.php) (rendering embedded live-price product cards).
+- Public `/guides` & `/guides/{slug}` ([`GuideController`](app/Http/Controllers/GuideController.php)) emit `Article` JSON-LD and register inside `/sitemaps/pages.xml`. Managed via `/admin/guides` ([`AdminGuideController`](app/Http/Controllers/Admin/AdminGuideController.php)) under `guides.view` / `guides.manage` (`EditorRole`, `MarketerRole`, `SuperAdminRole`; `403` for `MerchantRole`).
+
+### 10.5 Price Report Ticket State Machine (`app/Domain/Reports/`)
+
+- **Formal State Pattern (`app/Domain/Reports/States/`):** [`ReportStateFactory`](app/Domain/Reports/States/ReportStateFactory.php) resolves [`OpenReportState`](app/Domain/Reports/States/OpenReportState.php) (`open` → `in_review`, `resolved`, `dismissed`), [`InReviewReportState`](app/Domain/Reports/States/InReviewReportState.php) (`in_review` → `resolved`, `dismissed`), [`ResolvedReportState`](app/Domain/Reports/States/ResolvedReportState.php) (`resolved` → `open`), and [`DismissedReportState`](app/Domain/Reports/States/DismissedReportState.php) (`dismissed` → `open`).
+- [`PriceReportService::transition()`](app/Domain/Reports/PriceReportService.php) validates every move against the state graph, throws [`InvalidReportTransitionException`](app/Domain/Reports/States/InvalidReportTransitionException.php) (HTTP `422` in [`AdminReportController`](app/Http/Controllers/Admin/AdminReportController.php)), persists `resolution_notes`, and writes immutable entries via [`AuditLogger`](app/Services/AuditLogger.php).

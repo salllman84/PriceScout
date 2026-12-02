@@ -152,11 +152,26 @@
                     </p>
                 @endif
 
-                @if ($productUrl)
-                    <a href="{{ $productUrl }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-                        Product page →
-                    </a>
-                @endif
+                <div class="flex items-center gap-2 shrink-0">
+                    @if ($product->slug)
+                        <button
+                            type="button"
+                            data-compare-toggle
+                            data-compare-slug="{{ $product->slug }}"
+                            data-compare-title="{{ $displayTitle }}"
+                            data-compare-image="{{ $imageUrl ?? '' }}"
+                            aria-pressed="false"
+                            class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer shrink-0"
+                        >
+                            + Compare
+                        </button>
+                    @endif
+                    @if ($productUrl)
+                        <a href="{{ $productUrl }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                            Product page →
+                        </a>
+                    @endif
+                </div>
             </div>
         </div>
     </div>

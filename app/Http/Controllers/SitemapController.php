@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BuyingGuide;
 use App\Models\Product;
 use App\Services\ProductSearchService;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,7 +64,20 @@ class SitemapController extends Controller
         $urls = [
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
             ['loc' => route('deals'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('guides.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
         ];
+
+        BuyingGuide::query()
+            ->published()
+            ->orderByDesc('published_at')
+            ->get(['slug'])
+            ->each(function (BuyingGuide $guide) use (&$urls): void {
+                $urls[] = [
+                    'loc' => route('guides.show', $guide->slug),
+                    'priority' => '0.7',
+                    'changefreq' => 'weekly',
+                ];
+            });
 
         foreach (config('categories.departments', []) as $deptSlug => $meta) {
             $urls[] = [

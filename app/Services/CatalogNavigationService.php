@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Search\SearchSynonymService;
+use App\Domain\Trust\StoreReliabilityScorer;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -36,6 +37,7 @@ class CatalogNavigationService
         SiteSettingsService::clearCache();
         SearchSynonymService::clearCache();
         CompetitorMatrixService::clearCache();
+        StoreReliabilityScorer::clearCache();
     }
 
     /**

@@ -261,6 +261,10 @@
                         @endif
                     </div>
                 @endforeach
+                <div class="pt-2 border-t border-slate-100 flex items-center gap-3">
+                    <a href="{{ route('guides.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-800">Buying Guides</a>
+                    <a href="{{ route('compare.index') }}" class="text-sm font-medium text-slate-600 hover:text-indigo-700">Compare</a>
+                </div>
             </div>
         </div>
     </header>
@@ -275,11 +279,34 @@
             <div class="flex flex-wrap items-center justify-center gap-3">
                 <a href="{{ route('deals') }}" class="font-medium text-emerald-700 hover:text-emerald-800 transition">Price Drops</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('guides.index') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Buying Guides</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('compare.index') }}" class="font-medium text-slate-700 hover:text-indigo-700 transition">Compare</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
                 <a href="{{ route('partners.public') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Partner With Us</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
                 <span>Prices normalized to PKR for comparison. Purchases are completed directly on each store's website.</span>
             </div>
         </div>
     </footer>
+
+    <div data-compare-tray class="hidden fixed bottom-3 inset-x-0 z-40 px-4 pointer-events-none">
+        <div class="max-w-4xl mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-300 shrink-0">
+                    Compare (<span data-compare-tray-count>0/4</span>)
+                </span>
+                <div data-compare-tray-items class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-compare-tray-clear class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+                    Clear
+                </button>
+                <a href="{{ route('compare.index') }}" data-compare-tray-go class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shadow-sm">
+                    Compare Now →
+                </a>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 13 — Multi-Tenant Merchant Portal (`/partner`), `MerchantRole` Branch, Competitor Matrix & Scheduled Sponsored Deals |
+| **Active Phase** | Phase 14 — Shopper Compare Engine, Zero-Account Alerts, Store Reliability Scores, Buying Guides CMS & Report State Machine |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-03 |
-| **Next Step** | Production live (Railway + Aiven MySQL); Railway auto-deploy runs Phase 13 migrations (`users.store_id`, `price_reports.merchant_response`, `products.sponsored_*`) and exposes `/partner` |
+| **Next Step** | Production live (Railway + Aiven MySQL); Railway auto-deploy runs Phase 14 migrations (`comparison_logs`, `price_alerts`, `buying_guides`, `price_reports.resolution_notes`) and daily GitHub Actions evaluates triggered shopper alerts |
 
 ---
 
@@ -263,6 +263,18 @@
 - [x] Implement cached batched `CompetitorMatrixService`, `/admin/analytics#competitor-matrix`, and 8th Open/Closed `CompetitorLeaderWidget` in `AppServiceProvider`
 - [x] Add `sponsored_starts_at`, `sponsored_ends_at`, and `sponsored_priority` migration + `Product::scopeCurrentlySponsored()` across `/deals`, `/department/{dept}`, `/search`, and `/admin/products` scheduling controls
 - [x] Run migrations, `npm run build`, route/config/view cache checks, `Phase13MerchantPortalAndMatrixTest` + full `php artisan test` (`60 passed, 1,039 assertions`), benchmark CompetitorMatrix (`4` queries, `48.5 ms` across `757` multi-store products), commit, and push
+
+---
+
+## Phase 14: Shopper Compare Engine, Zero-Account Alerts, Store Reliability Scores, Buying Guides CMS & Report State Machine
+> _Deliverables: Sticky LocalStorage `pricescout_compare_tray` + `/compare` & `/compare/{slugA}-vs-{slugB}` (`comparison_logs` telemetry), zero-login `POST /product/{slug}/alert` & `pricescout:evaluate-alerts` (`PriceDropAlertMail` + masked metrics), batched 30-min cached `StoreReliabilityScorer` (`0.0–5.0★`), `buying_guides` CMS (`/guides`, `/admin/guides` + `[product:slug]` batch hydration + `Article` JSON-LD & sitemap), and `ReportStateInterface` State Machine on `price_reports`._
+
+- [x] Build `app/Domain/Compare/` (`ProductComparisonService`, `CompareController`), LocalStorage sticky tray + non-nested `+ Compare` buttons (`product-card`, `showcase-card`, `product`), `/compare` & SEO `/compare/{slugA}-vs-{slugB}`, and bot-filtered `comparison_logs` surfaced in `/admin/search-intelligence`
+- [x] Build `app/Domain/Alerts/` (`PriceAlert`, `PriceAlertController`, `PriceDropAlertMail`, batched `PriceAlertEvaluatorService`, `pricescout:evaluate-alerts`) integrated into `ProductMatcherService::matchAll()`, `.github/workflows/daily-scrape.yml`, and masked privacy metrics in `/admin/reports`
+- [x] Implement batched 30-min cached `StoreReliabilityScorer` (`app/Domain/Trust/`) displayed on `product.blade.php`, `/admin/stores`, and `/partner`
+- [x] Create `buying_guides` CMS (`GuideContentRenderer` XSS-safe Markdown + single-batch `[product:slug]` shortcodes, `GuideController` + `Article` JSON-LD + sitemap, `AdminGuideController` gated via `guides.view`/`guides.manage`)
+- [x] Implement `app/Domain/Reports/States/` (`OpenReportState`, `InReviewReportState`, `ResolvedReportState`, `DismissedReportState`, `ReportStateFactory`, `PriceReportService`) with HTTP `422` transition guards and `AuditLogger`
+- [x] Run migrations, `npm run build`, cache checks, `StoreReliabilityScorer` benchmark (`29.12 ms` across 12 stores, 4 batched domain SQL queries + 2 DB cache ops), `Phase14ShopperGrowthAndTrustTest` + full `php artisan test` (`65 passed, 1,153 assertions`), commit, and push
 
 ---
 

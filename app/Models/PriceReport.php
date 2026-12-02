@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Reports\States\ReportStateFactory;
+use App\Domain\Reports\States\ReportStateInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PriceReport extends Model
 {
     public const STATUS_OPEN = 'open';
+
+    public const STATUS_IN_REVIEW = 'in_review';
 
     public const STATUS_RESOLVED = 'resolved';
 
@@ -39,6 +43,7 @@ class PriceReport extends Model
         'details',
         'merchant_response',
         'merchant_responded_at',
+        'resolution_notes',
         'reporter_ip',
         'status',
         'resolved_by',
@@ -69,6 +74,11 @@ class PriceReport extends Model
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    public function state(): ReportStateInterface
+    {
+        return ReportStateFactory::make((string) ($this->status ?: self::STATUS_OPEN));
     }
 
     public function issueLabel(): string

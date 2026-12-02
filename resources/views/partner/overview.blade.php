@@ -52,6 +52,38 @@
     </div>
 </section>
 
+{{-- Algorithmic Store Reliability Score --}}
+@if (isset($reliabilityScore))
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Algorithmic Store Reliability Score</div>
+            <div class="mt-1 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-amber-600 tabular-nums">★ {{ $reliabilityScore['label'] }}</span>
+                <span class="text-xs text-slate-500">/ 5.0</span>
+                <span class="text-xs text-slate-500">· Displayed on public product comparison rows</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Scraper Uptime (35%)</div>
+                <div class="font-bold text-slate-900 tabular-nums">{{ number_format($reliabilityScore['breakdown']['uptime_pct'], 0) }}%</div>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Price Accuracy (30%)</div>
+                <div class="font-bold text-slate-900 tabular-nums">{{ number_format($reliabilityScore['breakdown']['accuracy_pct'], 0) }}%</div>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Freshness (20%)</div>
+                <div class="font-bold text-slate-900 tabular-nums">{{ number_format($reliabilityScore['breakdown']['freshness_pct'], 0) }}%</div>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Partner Trust (15%)</div>
+                <div class="font-bold text-slate-900 tabular-nums">{{ number_format($reliabilityScore['breakdown']['trust_pct'], 0) }}%</div>
+            </div>
+        </div>
+    </section>
+@endif
+
 {{-- Anonymized Benchmark & Quick Actions --}}
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
     <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">

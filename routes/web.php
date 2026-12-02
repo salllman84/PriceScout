@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminGuideController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
 use App\Http\Controllers\Admin\AdminPartnerController;
 use App\Http\Controllers\Admin\AdminProductController;
@@ -12,14 +13,17 @@ use App\Http\Controllers\Admin\AdminSearchIntelligenceController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminStoreController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\DealsController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\OutboundClickController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PartnerPortal\PartnerAnalyticsController;
 use App\Http\Controllers\PartnerPortal\PartnerOverviewController;
 use App\Http\Controllers\PartnerPortal\PartnerProfileController;
 use App\Http\Controllers\PartnerPortal\PartnerReportController;
+use App\Http\Controllers\PriceAlertController;
 use App\Http\Controllers\PriceReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
@@ -36,6 +40,19 @@ Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product
 Route::post('/product/{slug}/report', [PriceReportController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('product.report');
+Route::post('/product/{slug}/alert', [PriceAlertController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('product.alert');
+Route::get('/alerts/unsubscribe/{token}', [PriceAlertController::class, 'unsubscribe'])->name('alerts.unsubscribe');
+Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
+Route::get('/compare/{slugA}-vs-{slugB}', [CompareController::class, 'versus'])
+    ->where([
+        'slugA' => '[a-z0-9][a-z0-9\-]*',
+        'slugB' => '[a-z0-9][a-z0-9\-]*',
+    ])
+    ->name('compare.versus');
+Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
+Route::get('/guides/{slug}', [GuideController::class, 'show'])->name('guides.show');
 Route::get('/out/{listing}', OutboundClickController::class)->name('out');
 Route::get('/api/suggest', SearchSuggestController::class)->name('api.suggest');
 Route::get('/partner-with-us', [PartnerController::class, 'show'])->name('partners.public');
@@ -171,6 +188,18 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/listings/{listing}/affiliate', [AdminProductController::class, 'updateListingAffiliate'])
             ->middleware('permission:affiliates.manage')
             ->name('listings.affiliate');
+
+        // Editorial Buying Guides CMS
+        Route::get('/guides', [AdminGuideController::class, 'index'])
+            ->middleware('permission:guides.view')
+            ->name('guides.index');
+        Route::middleware('permission:guides.manage')->group(function (): void {
+            Route::get('/guides/{guide}/edit', [AdminGuideController::class, 'edit'])->name('guides.edit');
+            Route::post('/guides', [AdminGuideController::class, 'store'])->name('guides.store');
+            Route::post('/guides/{guide}/toggle', [AdminGuideController::class, 'toggleStatus'])->name('guides.toggle');
+            Route::post('/guides/{guide}', [AdminGuideController::class, 'update'])->name('guides.update');
+            Route::delete('/guides/{guide}', [AdminGuideController::class, 'destroy'])->name('guides.destroy');
+        });
 
         Route::get('/settings', [AdminSettingsController::class, 'index'])
             ->middleware('permission:settings.manage')

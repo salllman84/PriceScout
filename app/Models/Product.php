@@ -156,6 +156,11 @@ class Product extends Model
         return $this->hasMany(ProductRedirect::class, 'target_product_id');
     }
 
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(PriceAlert::class);
+    }
+
     /**
      * Format a clean, human-readable display title from normalized_title,
      * preserving brand and model casing.

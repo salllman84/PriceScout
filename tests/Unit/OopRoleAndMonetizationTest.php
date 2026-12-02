@@ -80,7 +80,7 @@ class OopRoleAndMonetizationTest extends TestCase
     public function test_polymorphic_navigation_and_widget_registry_filter_by_role(): void
     {
         $editorNav = array_column((new EditorRole())->navigation(), 'label');
-        $this->assertSame(['Overview', 'Products & Catalog', 'Price Reports'], $editorNav);
+        $this->assertSame(['Overview', 'Products & Catalog', 'Buying Guides', 'Price Reports'], $editorNav);
 
         $merchantNav = array_column((new MerchantRole())->navigation(), 'label');
         $this->assertSame(['Partner Overview', 'Traffic & Statements', 'Store Profile', 'Price Disputes'], $merchantNav);
@@ -93,6 +93,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
+            'Buying Guides',
             'Marketing & Settings',
             'Price Reports',
         ], $marketerNav);
@@ -105,6 +106,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Partner Pipeline',
             'Stores & Scrapers',
             'Products & Affiliates',
+            'Buying Guides',
             'Marketing & Settings',
             'Price Reports',
             'Team Management',

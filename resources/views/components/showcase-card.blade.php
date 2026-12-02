@@ -10,12 +10,15 @@
     $savingsPkr = (float) ($deal['savings_pkr'] ?? 0);
     $priceDropPkr = (float) ($deal['price_drop_pkr'] ?? ($product ? $product->priceDropAmount() : 0));
     $isFeatured = (bool) ($deal['is_featured'] ?? ($product ? $product->isCurrentlySponsored() : false));
+    $rawPath = trim((string) parse_url((string) ($deal['url'] ?? ''), PHP_URL_PATH), '/');
+    $compareSlug = $deal['slug'] ?? $product?->slug ?? (str_starts_with($rawPath, 'product/') ? substr($rawPath, 8) : null);
 @endphp
 
-<a
-    href="{{ $deal['url'] }}"
-    class="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm overflow-hidden transition"
->
+<div class="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-sm overflow-hidden transition">
+    <a
+        href="{{ $deal['url'] }}"
+        class="flex-1 flex flex-col"
+    >
     <div class="h-36 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden relative">
         @if ($deal['image_url'])
             <img
@@ -86,4 +89,21 @@
             </div>
         </div>
     </div>
-</a>
+    </a>
+
+    @if ($compareSlug)
+        <div class="px-3.5 pb-3 pt-0 flex items-center justify-end">
+            <button
+                type="button"
+                data-compare-toggle
+                data-compare-slug="{{ $compareSlug }}"
+                data-compare-title="{{ $title }}"
+                data-compare-image="{{ $deal['image_url'] ?? '' }}"
+                aria-pressed="false"
+                class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer shrink-0"
+            >
+                + Compare
+            </button>
+        </div>
+    @endif
+</div>

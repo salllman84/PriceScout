@@ -60,6 +60,14 @@ class AdminSearchIntelligenceController extends Controller
             ->orderBy('term')
             ->get();
 
+        $topComparedPairs = DB::table('comparison_logs')
+            ->selectRaw('slug_a, slug_b, COUNT(*) as compare_count, MAX(created_at) as last_compared')
+            ->where('created_at', '>=', $cutoff)
+            ->groupBy('slug_a', 'slug_b')
+            ->orderByDesc('compare_count')
+            ->limit(15)
+            ->get();
+
         return view('admin.search-intelligence', [
             'days' => $days,
             'totalSearches' => $totalSearches,
@@ -67,6 +75,7 @@ class AdminSearchIntelligenceController extends Controller
             'zeroRatePct' => $totalSearches > 0 ? round(($zeroResultSearches / $totalSearches) * 100, 1) : 0.0,
             'topZeroResultQueries' => $topZeroResultQueries,
             'topPopularQueries' => $topPopularQueries,
+            'topComparedPairs' => $topComparedPairs,
             'synonyms' => $synonyms,
             'prefillTerm' => trim((string) $request->query('term', '')),
         ]);

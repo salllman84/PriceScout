@@ -140,9 +140,22 @@
                     @endif
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight break-words">
-                    {{ $displayTitle }}
-                </h1>
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight break-words">
+                        {{ $displayTitle }}
+                    </h1>
+                    <button
+                        type="button"
+                        data-compare-toggle
+                        data-compare-slug="{{ $product->slug }}"
+                        data-compare-title="{{ $displayTitle }}"
+                        data-compare-image="{{ $product->image_url ?: ($cheapest?->image_url ?? '') }}"
+                        aria-pressed="false"
+                        class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition cursor-pointer shrink-0 self-start"
+                    >
+                        + Compare
+                    </button>
+                </div>
 
                 @if ($cheapest)
                     <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
@@ -182,6 +195,61 @@
                                 </div>
                             </div>
                         @endif
+                    </div>
+
+                    {{-- Zero-Account Target Price Drop Alert --}}
+                    <div class="pt-2">
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs font-bold uppercase tracking-wide text-slate-700">
+                                    Notify Me on Price Drop
+                                </div>
+                                <span class="text-[11px] text-slate-500">No account needed · One-click unsubscribe</span>
+                            </div>
+
+                            @if (session('alert_status'))
+                                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 font-medium">
+                                    {{ session('alert_status') }}
+                                </div>
+                            @endif
+
+                            @if ($errors->has('email') || $errors->has('target_price_pkr'))
+                                <div class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+                                    {{ $errors->first('email') ?: $errors->first('target_price_pkr') }}
+                                </div>
+                            @endif
+
+                            <form method="POST" action="{{ route('product.alert', $product->slug) }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                @csrf
+                                <label class="sr-only" for="alert-email-{{ $product->id }}">Email address</label>
+                                <input
+                                    id="alert-email-{{ $product->id }}"
+                                    type="email"
+                                    name="email"
+                                    required
+                                    value="{{ old('email') }}"
+                                    placeholder="you@example.com"
+                                    class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                                >
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-semibold text-slate-500">≤ Rs.</span>
+                                    <label class="sr-only" for="alert-target-{{ $product->id }}">Target price in PKR</label>
+                                    <input
+                                        id="alert-target-{{ $product->id }}"
+                                        type="number"
+                                        name="target_price_pkr"
+                                        required
+                                        min="100"
+                                        max="50000000"
+                                        value="{{ old('target_price_pkr', (int) max(100, round($minPrice * 0.95))) }}"
+                                        class="w-28 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm text-slate-900 tabular-nums focus:border-indigo-500 focus:outline-none"
+                                    >
+                                </div>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">
+                                    Notify Me
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 @endif
             </div>
@@ -226,6 +294,16 @@
                             @if ($listing->store?->is_verified_partner)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">
                                     Verified Partner
+                                </span>
+                            @endif
+
+                            @if (isset($storeScores[$listing->store_id]))
+                                @php $stScore = $storeScores[$listing->store_id]; @endphp
+                                <span
+                                    title="{{ $stScore['tooltip'] }}"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 cursor-help tabular-nums"
+                                >
+                                    ★ {{ $stScore['label'] }}
                                 </span>
                             @endif
 

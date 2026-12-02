@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Pricing\PriceIntelligenceService;
+use App\Domain\Trust\StoreReliabilityScorer;
 use App\Models\Product;
 use App\Models\ProductRedirect;
 use App\Services\ProductSearchService;
@@ -19,6 +20,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly ProductSearchService $searchService,
         private readonly PriceIntelligenceService $priceIntelligence,
+        private readonly StoreReliabilityScorer $reliabilityScorer,
     ) {}
 
     public function show(string $slug): View|RedirectResponse
@@ -66,6 +68,7 @@ class ProductController extends Controller
         $categoryLabel = $product->category ? (config("categories.items.{$product->category}.label") ?? null) : null;
 
         $priceIntel = $this->priceIntelligence->analyze($product, $minPrice, $maxPrice);
+        $storeScores = $this->reliabilityScorer->getAllScores();
         $relatedProducts = $this->fetchRelatedProducts($product, $departmentSlug);
         $schemaJsonLd = $this->buildProductJsonLd($product, $listings, $minPrice, $maxPrice, $imageUrl);
 
@@ -83,6 +86,7 @@ class ProductController extends Controller
             'departmentLabel' => $departmentLabel,
             'categoryLabel' => $categoryLabel,
             'priceIntel' => $priceIntel,
+            'storeScores' => $storeScores,
             'relatedProducts' => $relatedProducts,
             'schemaJsonLd' => $schemaJsonLd,
         ]);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Scraping\HttpClientStrategyFactory;
+use App\Domain\Trust\StoreReliabilityScorer;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Scrapers\BaseStoreScraper;
@@ -25,7 +26,7 @@ class AdminStoreController extends Controller
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    public function index(): View
+    public function index(StoreReliabilityScorer $reliabilityScorer): View
     {
         $stores = Store::query()
             ->with(['latestScrapeLog', 'latestFailedScrapeLog', 'latestProblemScrapeLog'])
@@ -43,6 +44,7 @@ class AdminStoreController extends Controller
 
         return view('admin.stores', [
             'stores' => $stores,
+            'storeScores' => $reliabilityScorer->getAllScores(),
             'githubConfigured' => $githubConfigured,
             'proxyConfigured' => trim((string) config('services.scraper.proxy_url')) !== '',
         ]);

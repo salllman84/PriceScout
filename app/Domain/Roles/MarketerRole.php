@@ -49,6 +49,7 @@ class MarketerRole extends EditorRole
             $this->navItem('Partner Pipeline', 'admin.partners.index', ['admin.partners.*']),
             $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
             $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
+            $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*']),
             $this->navItem('Marketing & Settings', 'admin.settings.index', ['admin.settings.*']),
             $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports'),
         ];
