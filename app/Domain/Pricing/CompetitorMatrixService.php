@@ -12,13 +12,16 @@ use Illuminate\Support\Facades\DB;
  */
 class CompetitorMatrixService
 {
-    public const CACHE_KEY = 'pricescout:competitor_matrix';
+    public const CACHE_KEY = 'pricescout:competitor_matrix_v2';
+
+    public const LEGACY_CACHE_KEY = 'pricescout:competitor_matrix';
 
     public const CACHE_TTL_MINUTES = 30;
 
     public static function clearCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::LEGACY_CACHE_KEY);
     }
 
     /**
@@ -46,11 +49,15 @@ class CompetitorMatrixService
      */
     public function getMatrix(): array
     {
-        return Cache::remember(
+        // Cache strictly plain scalar arrays (zero Eloquent models) so serialized DB/Redis
+        // cache entries work cleanly even when config/cache.php disables object unserialization.
+        $raw = Cache::remember(
             self::CACHE_KEY,
             now()->addMinutes(self::CACHE_TTL_MINUTES),
-            fn (): array => $this->computeMatrix()
+            fn (): array => $this->computeScalarMatrix()
         );
+
+        return $this->hydrateMatrix($raw);
     }
 
     /**
@@ -67,17 +74,22 @@ class CompetitorMatrixService
      */
     public function getStoreSummary(int $storeId): array
     {
-        $matrix = $this->getMatrix();
+        $raw = Cache::remember(
+            self::CACHE_KEY,
+            now()->addMinutes(self::CACHE_TTL_MINUTES),
+            fn (): array => $this->computeScalarMatrix()
+        );
 
-        foreach ($matrix['store_rows'] as $row) {
-            if ((int) $row['store']->id === $storeId) {
+        foreach ($raw['store_rows'] ?? [] as $row) {
+            $sid = isset($row['store_id']) ? (int) $row['store_id'] : (int) ($row['store']?->id ?? 0);
+            if ($sid === $storeId) {
                 return [
-                    'competed_products' => $row['competed_products'],
-                    'win_count' => $row['win_count'],
-                    'win_rate_pct' => $row['win_rate_pct'],
-                    'avg_delta_pkr' => $row['avg_delta_pkr'],
-                    'avg_delta_pct' => $row['avg_delta_pct'],
-                    'top_department_label' => $row['top_department_label'],
+                    'competed_products' => (int) ($row['competed_products'] ?? 0),
+                    'win_count' => (int) ($row['win_count'] ?? 0),
+                    'win_rate_pct' => (float) ($row['win_rate_pct'] ?? 0.0),
+                    'avg_delta_pkr' => (float) ($row['avg_delta_pkr'] ?? 0.0),
+                    'avg_delta_pct' => (float) ($row['avg_delta_pct'] ?? 0.0),
+                    'top_department_label' => (string) ($row['top_department_label'] ?? 'N/A'),
                 ];
             }
         }
@@ -93,11 +105,12 @@ class CompetitorMatrixService
     }
 
     /**
-     * Execute batched aggregation cleanly without N+1 queries.
+     * Execute batched aggregation cleanly without N+1 queries and return strictly
+     * scalar arrays (no Eloquent model instances) so DB/Redis cache serialization succeeds.
      *
      * @return array<string, mixed>
      */
-    private function computeMatrix(): array
+    private function computeScalarMatrix(): array
     {
         $stores = Store::query()
             ->where('is_active', true)
@@ -194,7 +207,7 @@ class CompetitorMatrixService
                 : 'N/A';
 
             $storeRows[] = [
-                'store' => $store,
+                'store_id' => (int) $store->id,
                 'competed_products' => $storeCompeted,
                 'win_count' => $storeWins,
                 'win_rate_pct' => $winRate,
@@ -234,7 +247,7 @@ class CompetitorMatrixService
                 'department' => $deptSlug,
                 'label' => $meta['label'],
                 'multi_store_products' => (int) ($deptProductsCount[$deptSlug] ?? 0),
-                'leader_store' => $bestSid !== null ? $stores->get($bestSid) : null,
+                'leader_store_id' => $bestSid,
                 'win_count' => max(0, $bestWins),
                 'win_rate_pct' => max(0.0, $bestRate),
             ];
@@ -244,6 +257,60 @@ class CompetitorMatrixService
             'multi_store_products' => $multiStoreTotal,
             'store_rows' => $storeRows,
             'department_leaders' => $departmentLeaders,
+        ];
+    }
+
+    /**
+     * Hydrate cached scalar matrix rows with live Store Eloquent models in one small query.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    private function hydrateMatrix(array $raw): array
+    {
+        $storesById = Store::query()
+            ->orderBy('id')
+            ->get(['id', 'name', 'slug', 'currency', 'logo_path', 'is_active'])
+            ->keyBy('id');
+
+        $hydratedStoreRows = [];
+        foreach (($raw['store_rows'] ?? []) as $row) {
+            $sid = isset($row['store_id']) ? (int) $row['store_id'] : null;
+            $store = $sid !== null ? $storesById->get($sid) : null;
+            if ($store === null) {
+                continue;
+            }
+
+            $hydratedStoreRows[] = [
+                'store' => $store,
+                'competed_products' => (int) ($row['competed_products'] ?? 0),
+                'win_count' => (int) ($row['win_count'] ?? 0),
+                'win_rate_pct' => (float) ($row['win_rate_pct'] ?? 0.0),
+                'avg_delta_pkr' => (float) ($row['avg_delta_pkr'] ?? 0.0),
+                'avg_delta_pct' => (float) ($row['avg_delta_pct'] ?? 0.0),
+                'top_department' => $row['top_department'] ?? null,
+                'top_department_label' => (string) ($row['top_department_label'] ?? 'N/A'),
+            ];
+        }
+
+        $hydratedLeaders = [];
+        foreach (($raw['department_leaders'] ?? []) as $deptRow) {
+            $leaderSid = isset($deptRow['leader_store_id']) ? (int) $deptRow['leader_store_id'] : null;
+
+            $hydratedLeaders[] = [
+                'department' => (string) ($deptRow['department'] ?? ''),
+                'label' => (string) ($deptRow['label'] ?? ''),
+                'multi_store_products' => (int) ($deptRow['multi_store_products'] ?? 0),
+                'leader_store' => $leaderSid !== null ? $storesById->get($leaderSid) : null,
+                'win_count' => (int) ($deptRow['win_count'] ?? 0),
+                'win_rate_pct' => (float) ($deptRow['win_rate_pct'] ?? 0.0),
+            ];
+        }
+
+        return [
+            'multi_store_products' => (int) ($raw['multi_store_products'] ?? 0),
+            'store_rows' => $hydratedStoreRows,
+            'department_leaders' => $hydratedLeaders,
         ];
     }
 }

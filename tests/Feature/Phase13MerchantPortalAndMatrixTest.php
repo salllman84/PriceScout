@@ -356,6 +356,19 @@ class Phase13MerchantPortalAndMatrixTest extends TestCase
             ->assertSee('Competitor Price-Gap Intelligence Matrix')
             ->assertSee('Lowest-Price Wins');
 
+        // Verify warm serialized DB cache with serializable_classes=false never emits __PHP_Incomplete_Class
+        config([
+            'cache.default' => 'database',
+            'cache.serializable_classes' => false,
+        ]);
+        \Illuminate\Support\Facades\Cache::setDefaultDriver('database');
+        CompetitorMatrixService::clearCache();
+
+        $this->actingAs($marketer)->get('/admin')->assertOk();
+        $this->actingAs($marketer)->get('/admin')->assertOk();
+        $this->actingAs($marketer)->get('/admin/analytics')->assertOk();
+        $this->assertSame(50.0, app(CompetitorMatrixService::class)->getStoreSummary($czone->id)['win_rate_pct']);
+
         // Schedule Sponsored Deal on $gpu via AdminProductController (active window)
         $this->actingAs($marketer)
             ->post('/admin/products/'.$gpu->id.'/featured', [

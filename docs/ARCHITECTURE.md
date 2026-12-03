@@ -509,7 +509,7 @@ classDiagram
 
 ### 9.3 Competitor Price-Gap Matrix & 8th Polymorphic Widget
 
-- [`CompetitorMatrixService`](app/Domain/Pricing/CompetitorMatrixService.php) aggregates win counts, win rate %, average price delta (PKR & %), and department leaders across active multi-store matched SKUs using a single batched SQL join cached for 30 minutes (`pricescout:competitor_matrix`).
+- [`CompetitorMatrixService`](app/Domain/Pricing/CompetitorMatrixService.php) aggregates win counts, win rate %, average price delta (PKR & %), and department leaders across active multi-store matched SKUs using a single batched SQL join cached as scalar arrays for 30 minutes (`pricescout:competitor_matrix_v2`, safe under `cache.serializable_classes => false`).
 - Powers both `/admin/analytics` and the 8th dashboard widget [`CompetitorLeaderWidget`](app/Domain/Widgets/CompetitorLeaderWidget.php) registered cleanly in [`AppServiceProvider`](app/Providers/AppServiceProvider.php).
 
 ### 9.4 Scheduled Sponsored Deal Placements
