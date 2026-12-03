@@ -21,6 +21,6 @@ class CancelledOrderState extends AbstractOrderState
 
     public function allowedTransitions(): array
     {
-        return [];
+        return ['pending'];
     }
 }

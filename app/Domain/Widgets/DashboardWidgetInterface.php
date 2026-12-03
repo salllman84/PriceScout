@@ -9,6 +9,12 @@ use App\Domain\Roles\StaffRoleInterface;
  */
 interface DashboardWidgetInterface
 {
+    public const DOMAIN_IN_STORE = 'in_store';
+
+    public const DOMAIN_OUT_STORE = 'out_store';
+
+    public const DOMAIN_PLATFORM = 'platform';
+
     public function key(): string;
 
     public function title(): string;
@@ -16,6 +22,8 @@ interface DashboardWidgetInterface
     public function requiredPermission(): string;
 
     public function priority(): int;
+
+    public function domain(): string;
 
     public function isAuthorizedFor(StaffRoleInterface $role): bool;
 

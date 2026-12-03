@@ -203,59 +203,86 @@
                 </table>
             </div>
 
-            {{-- Fulfillment Actions: Payment/Courier Update + State Machine Transitions --}}
+            {{-- Fulfillment Actions: Payment/Courier Update + Order Stage Actions --}}
             @if ($canManageOrders)
-                <div class="pt-3 border-t border-slate-100 flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-                    <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 flex-1">
-                        @csrf
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Payment Status</label>
-                            <select name="payment_status" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
-                                @foreach ($paymentStatuses as $pKey => $pLabel)
-                                    <option value="{{ $pKey }}" @selected($order->payment_status === $pKey)>{{ $pLabel }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Courier</label>
-                            <input type="text" name="courier_name" value="{{ $order->courier_name }}" placeholder="TCS / Leopards / Daewoo" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tracking #</label>
-                            <input type="text" name="tracking_number" value="{{ $order->tracking_number }}" placeholder="CN / Waybill #" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Internal Dispatch Note</label>
-                            <input type="text" name="internal_notes" value="{{ $order->internal_notes }}" placeholder="Warehouse / packing notes" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
-                        </div>
-                        <div class="flex items-end">
-                            <button type="submit" class="w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">
-                                Save Dispatch Info
-                            </button>
-                        </div>
-                    </form>
-
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        @forelse ($allowed as $nextKey)
-                            @php
-                                $nextState = \App\Domain\Commerce\States\OrderStateFactory::make($nextKey);
-                                $isCancel = $nextKey === \App\Models\DirectOrder::STATUS_CANCELLED;
-                            @endphp
-                            <form method="POST" action="{{ route('admin.orders.transition', $order) }}">
-                                @csrf
-                                <input type="hidden" name="status" value="{{ $nextKey }}">
-                                <button
-                                    type="submit"
-                                    class="px-3.5 py-2 rounded-xl font-semibold cursor-pointer transition {{ $isCancel ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-indigo-600 hover:bg-indigo-700 text-white' }}"
-                                >
-                                    Move to {{ $nextState->label() }}
-                                </button>
-                            </form>
-                        @empty
-                            <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 font-semibold">
-                                Terminal Stage
+                <div class="pt-4 border-t border-slate-100 space-y-4">
+                    @if ($order->status !== \App\Models\DirectOrder::STATUS_CANCELLED)
+                        <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="space-y-1.5">
+                            @csrf
+                            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+                                <div>
+                                    <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">Payment Status</label>
+                                    <select name="payment_status" class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
+                                        @foreach ($paymentStatuses as $pKey => $pLabel)
+                                            <option value="{{ $pKey }}" @selected($order->payment_status === $pKey)>{{ $pLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">Courier</label>
+                                    <input type="text" name="courier_name" value="{{ $order->courier_name }}" placeholder="TCS / Leopards / Daewoo" class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">Tracking #</label>
+                                    <input type="text" name="tracking_number" value="{{ $order->tracking_number }}" placeholder="CN / Waybill #" class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">Private Team Note</label>
+                                    <input type="text" name="internal_notes" value="{{ $order->internal_notes }}" placeholder="Private note for staff only (optional)" class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+                                </div>
+                                <div>
+                                    <button type="submit" class="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer whitespace-nowrap">
+                                        Save Dispatch Info
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400">
+                                Optional — enter CN/Waybill # from TCS/Leopards receipt after drop-off
+                            </p>
+                        </form>
+                    @else
+                        <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-rose-900">
+                            <span>
+                                <strong>Order Cancelled</strong> — stock has been restored to warehouse inventory.
+                                @if ($order->internal_notes)
+                                    <span class="text-rose-700 ml-1">Private Team Note: {{ $order->internal_notes }}</span>
+                                @endif
                             </span>
-                        @endforelse
+                        </div>
+                    @endif
+
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Order Stage Actions:</span>
+                            <span class="px-2.5 py-0.5 rounded-full border font-semibold {{ $state->badgeClasses() }}">
+                                {{ $state->label() }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            @forelse ($allowed as $nextKey)
+                                @php
+                                    $nextState = \App\Domain\Commerce\States\OrderStateFactory::make($nextKey);
+                                    $isCancel = $nextKey === \App\Models\DirectOrder::STATUS_CANCELLED;
+                                    $isRestore = $order->status === \App\Models\DirectOrder::STATUS_CANCELLED
+                                        && $nextKey === \App\Models\DirectOrder::STATUS_PENDING;
+                                @endphp
+                                <form method="POST" action="{{ route('admin.orders.transition', $order) }}">
+                                    @csrf
+                                    <input type="hidden" name="status" value="{{ $nextKey }}">
+                                    <button
+                                        type="submit"
+                                        class="px-3.5 py-2 rounded-xl font-semibold cursor-pointer transition whitespace-nowrap {{ $isCancel ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : ($isRestore ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white') }}"
+                                    >
+                                        {{ $isRestore ? 'Restore Order' : 'Move to '.$nextState->label() }}
+                                    </button>
+                                </form>
+                            @empty
+                                <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 font-semibold">
+                                    Terminal Stage
+                                </span>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
             @endif

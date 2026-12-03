@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none" role="img" aria-label="Type-C to iPhone Lightning 27W PD Cable">
+  <defs>
+    <linearGradient id="bg-cl" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="shell-cl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="metal-cl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="50%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" rx="28" fill="url(#bg-cl)"/>
+  <circle cx="660" cy="110" r="128" fill="#cbd5e1" opacity="0.28"/>
+  <circle cx="145" cy="390" r="120" fill="#fbbf24" opacity="0.16"/>
+
+  <rect x="36" y="34" width="230" height="36" rx="18" fill="#0f172a"/>
+  <text x="151" y="57" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="800" fill="#ffffff" letter-spacing="0.4">TYPE-C → LIGHTNING</text>
+
+  <rect x="598" y="34" width="166" height="36" rx="18" fill="#0284c7"/>
+  <text x="681" y="57" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="800" fill="#ffffff">27W PD iOS</text>
+
+  <!-- Soft-Touch Kevlar Braid Coil -->
+  <ellipse cx="400" cy="274" rx="158" ry="120" stroke="#334155" stroke-width="22"/>
+  <ellipse cx="400" cy="274" rx="158" ry="120" stroke="#cbd5e1" stroke-width="8" stroke-dasharray="10 7"/>
+  <ellipse cx="400" cy="274" rx="134" ry="96" stroke="#1e293b" stroke-width="18"/>
+  <ellipse cx="400" cy="274" rx="134" ry="96" stroke="#e2e8f0" stroke-width="5" stroke-dasharray="9 6"/>
+
+  <path d="M 242 250 C 194 250, 186 210, 145 210" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 242 250 C 194 250, 186 210, 145 210" stroke="#cbd5e1" stroke-width="6" stroke-dasharray="8 6" stroke-linecap="round"/>
+
+  <path d="M 558 250 C 606 250, 614 210, 655 210" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 558 250 C 606 250, 614 210, 655 210" stroke="#cbd5e1" stroke-width="6" stroke-dasharray="8 6" stroke-linecap="round"/>
+
+  <!-- Collar Band -->
+  <rect x="376" y="362" width="48" height="58" rx="8" fill="#0284c7"/>
+  <text x="400" y="396" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="900" fill="#ffffff">C94</text>
+
+  <!-- Left Plug: Type-C -->
+  <g transform="translate(46, 170)">
+    <rect x="0" y="23" width="38" height="34" rx="14" fill="url(#metal-cl)" stroke="#64748b" stroke-width="2"/>
+    <line x1="12" y1="40" x2="26" y2="40" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+    <rect x="36" y="10" width="76" height="60" rx="14" fill="url(#shell-cl)"/>
+    <text x="74" y="45" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="800" fill="#bae6fd">TYPE-C</text>
+    <rect x="112" y="24" width="24" height="32" rx="6" fill="#0f172a"/>
+  </g>
+
+  <!-- Right Plug: Slim 8-Pin Gold-Contact Lightning Blade -->
+  <g transform="translate(610, 172)">
+    <rect x="0" y="22" width="24" height="30" rx="6" fill="#0f172a"/>
+    <rect x="24" y="12" width="74" height="50" rx="12" fill="url(#shell-cl)"/>
+    <text x="61" y="42" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="800" fill="#fde68a">LIGHTNING</text>
+    <!-- Narrow Lightning Blade with Gold Pins -->
+    <rect x="98" y="27" width="44" height="20" rx="8" fill="url(#metal-cl)" stroke="#64748b" stroke-width="2"/>
+    <rect x="108" y="32" width="24" height="10" rx="3" fill="#ffffff"/>
+    <line x1="112" y1="34" x2="112" y2="40" stroke="#d97706" stroke-width="2"/>
+    <line x1="117" y1="34" x2="117" y2="40" stroke="#d97706" stroke-width="2"/>
+    <line x1="122" y1="34" x2="122" y2="40" stroke="#d97706" stroke-width="2"/>
+    <line x1="127" y1="34" x2="127" y2="40" stroke="#d97706" stroke-width="2"/>
+  </g>
+
+  <text x="400" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#1e293b">C94 Stable Terminal • 27W iPhone Fast Charge • Kevlar Zinc-Alloy Shell</text>
+</svg>

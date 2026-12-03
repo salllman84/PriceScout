@@ -9,6 +9,11 @@ use App\Domain\Roles\StaffRoleInterface;
  */
 abstract class AbstractDashboardWidget implements DashboardWidgetInterface
 {
+    public function domain(): string
+    {
+        return self::DOMAIN_OUT_STORE;
+    }
+
     public function isAuthorizedFor(StaffRoleInterface $role): bool
     {
         return $role->can($this->requiredPermission());

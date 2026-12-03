@@ -61,7 +61,9 @@ class AdminDirectProductController extends Controller
                 'length_cm' => (int) $validated['length_cm'],
                 'material' => trim((string) $validated['material']),
                 'supported_protocols' => filled($validated['supported_protocols'] ?? null) ? trim((string) $validated['supported_protocols']) : null,
-                'image_url' => filled($validated['image_url'] ?? null) ? trim((string) $validated['image_url']) : null,
+                'image_url' => filled($validated['image_url'] ?? null)
+                    ? trim((string) $validated['image_url'])
+                    : DirectProduct::presetImageForPair($validated['connector_from'], $validated['connector_to']),
                 'description' => filled($validated['description'] ?? null) ? trim((string) $validated['description']) : null,
                 'selling_mode' => $validated['selling_mode'],
                 'min_order_qty' => (int) $validated['min_order_qty'],
@@ -134,7 +136,9 @@ class AdminDirectProductController extends Controller
                 'length_cm' => (int) $validated['length_cm'],
                 'material' => trim((string) $validated['material']),
                 'supported_protocols' => filled($validated['supported_protocols'] ?? null) ? trim((string) $validated['supported_protocols']) : null,
-                'image_url' => filled($validated['image_url'] ?? null) ? trim((string) $validated['image_url']) : null,
+                'image_url' => filled($validated['image_url'] ?? null)
+                    ? trim((string) $validated['image_url'])
+                    : DirectProduct::presetImageForPair($validated['connector_from'], $validated['connector_to']),
                 'description' => filled($validated['description'] ?? null) ? trim((string) $validated['description']) : null,
                 'selling_mode' => $validated['selling_mode'],
                 'min_order_qty' => (int) $validated['min_order_qty'],
@@ -281,6 +285,7 @@ class AdminDirectProductController extends Controller
             'modes' => DirectProduct::SELLING_MODES,
             'connectorFromOptions' => self::CONNECTOR_FROM_OPTIONS,
             'connectorToOptions' => self::CONNECTOR_TO_OPTIONS,
+            'imagePresets' => DirectProduct::IMAGE_PRESETS,
             'lowStockCount' => $products->filter(fn (DirectProduct $p): bool => $p->isLowStock())->count(),
             'totalStockUnits' => $products->sum('stock_qty'),
         ];
@@ -306,7 +311,26 @@ class AdminDirectProductController extends Controller
             'length_cm' => ['required', 'integer', 'min:10', 'max:1000'],
             'material' => ['required', 'string', 'max:100'],
             'supported_protocols' => ['nullable', 'string', 'max:255'],
-            'image_url' => ['nullable', 'url', 'max:1000'],
+            'image_url' => [
+                'nullable',
+                'string',
+                'max:1000',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = trim((string) $value);
+                    if ($raw === '') {
+                        return;
+                    }
+
+                    $presetPaths = array_column(DirectProduct::IMAGE_PRESETS, 'path');
+                    if (in_array($raw, $presetPaths, true)) {
+                        return;
+                    }
+
+                    if (! filter_var($raw, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $raw)) {
+                        $fail('Image must be a built-in cable preset or a valid HTTP/HTTPS image URL.');
+                    }
+                },
+            ],
             'description' => ['nullable', 'string', 'max:5000'],
             'selling_mode' => ['required', 'string', Rule::in(array_keys(DirectProduct::SELLING_MODES))],
             'min_order_qty' => ['required', 'integer', 'min:1', 'max:100000'],

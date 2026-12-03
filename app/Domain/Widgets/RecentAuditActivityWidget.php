@@ -29,6 +29,11 @@ class RecentAuditActivityWidget extends AbstractDashboardWidget
         return 50;
     }
 
+    public function domain(): string
+    {
+        return self::DOMAIN_PLATFORM;
+    }
+
     public function resolveData(): array
     {
         $logs = AuditLog::query()

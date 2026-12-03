@@ -49,18 +49,18 @@ class MarketerRole extends EditorRole
     public function navigation(): array
     {
         return [
-            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
-            $this->navItem('Click Analytics', 'admin.analytics.index', ['admin.analytics.*']),
-            $this->navItem('Search Intelligence', 'admin.search.index', ['admin.search.*']),
-            $this->navItem('Partner Pipeline', 'admin.partners.index', ['admin.partners.*']),
-            $this->navItem('Direct Orders', 'admin.orders.index', ['admin.orders.*']),
-            $this->navItem('Direct Cables', 'admin.direct-products.index', ['admin.direct-products.*']),
-            $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
-            $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
-            $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*']),
-            $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*']),
-            $this->navItem('Marketing & Settings', 'admin.settings.index', ['admin.settings.*']),
-            $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports'),
+            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard'], null, self::GROUP_COMMAND),
+            $this->navItem('Direct Orders', 'admin.orders.index', ['admin.orders.*'], null, self::GROUP_IN_STORE),
+            $this->navItem('Cable Inventory', 'admin.direct-products.index', ['admin.direct-products.*'], null, self::GROUP_IN_STORE),
+            $this->navItem('Connected Stores', 'admin.stores.index', ['admin.stores.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Comparison Catalog', 'admin.products.index', ['admin.products.*', 'admin.listings.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Click & Revenue', 'admin.analytics.index', ['admin.analytics.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Partner Leads', 'admin.partners.index', ['admin.partners.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports', self::GROUP_OUT_STORE),
+            $this->navItem('Search Intelligence', 'admin.search.index', ['admin.search.*'], null, self::GROUP_PLATFORM),
+            $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*'], null, self::GROUP_PLATFORM),
+            $this->navItem('Site & Commerce Settings', 'admin.settings.index', ['admin.settings.*'], null, self::GROUP_PLATFORM),
         ];
     }
 

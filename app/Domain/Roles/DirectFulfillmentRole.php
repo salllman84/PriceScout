@@ -37,9 +37,9 @@ class DirectFulfillmentRole extends AbstractStaffRole
     public function navigation(): array
     {
         return [
-            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
-            $this->navItem('Direct Orders', 'admin.orders.index', ['admin.orders.*']),
-            $this->navItem('Cable Inventory', 'admin.direct-products.index', ['admin.direct-products.*']),
+            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard'], null, self::GROUP_COMMAND),
+            $this->navItem('Direct Orders', 'admin.orders.index', ['admin.orders.*'], null, self::GROUP_IN_STORE),
+            $this->navItem('Cable Inventory', 'admin.direct-products.index', ['admin.direct-products.*'], null, self::GROUP_IN_STORE),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Commerce\DirectOrderFulfillmentService;
+use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\Export\OrderDocumentExporterFactory;
 use App\Domain\Commerce\States\InvalidOrderTransitionException;
 use App\Domain\Commerce\States\OrderStateFactory;
@@ -49,7 +50,7 @@ class AdminDirectOrderController extends Controller
             );
 
             return back()->with('admin_status', "Order {$updated->order_number} moved to {$updated->state()->label()}.");
-        } catch (InvalidOrderTransitionException|InvalidArgumentException $e) {
+        } catch (InvalidOrderTransitionException|InsufficientStockException|InvalidArgumentException $e) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 422);
             }

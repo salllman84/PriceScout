@@ -37,10 +37,10 @@ class MerchantRole extends AbstractStaffRole
     public function navigation(): array
     {
         return [
-            $this->navItem('Partner Overview', 'partner.overview', ['partner.overview']),
-            $this->navItem('Traffic & Statements', 'partner.analytics', ['partner.analytics', 'partner.statement']),
-            $this->navItem('Store Profile', 'partner.profile', ['partner.profile*']),
-            $this->navItem('Price Disputes', 'partner.reports', ['partner.reports*'], 'open_partner_reports'),
+            $this->navItem('Partner Overview', 'partner.overview', ['partner.overview'], null, 'partner'),
+            $this->navItem('Traffic & Statements', 'partner.analytics', ['partner.analytics', 'partner.statement'], null, 'partner'),
+            $this->navItem('Store Profile', 'partner.profile', ['partner.profile*'], null, 'partner'),
+            $this->navItem('Price Disputes', 'partner.reports', ['partner.reports*'], 'open_partner_reports', 'partner'),
         ];
     }
 

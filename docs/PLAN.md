@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 16B — Final Direct Commerce Operations (`/admin/orders`, `DirectFulfillmentRole`, Exporters, Webhooks, 10th Widget & `PriceScout Direct` Sync) |
+| **Active Phase** | Phase 17 — Checkout Anti-Tampering Hardening, 4 Cable SVG Graphics, Responsive UI Fixes, Order Restore & In-Store vs. Out-Store Admin Separation |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-04 |
-| **Next Step** | Railway auto-deploy serves full direct commerce fulfillment operations & automatic `PriceScout Direct` catalog comparison sync |
+| **Next Step** | Railway auto-deploy runs Phase 17 cable SVG backfill migration and serves hardened checkout + separated In-Store/Out-Store Admin workspaces |
 
 ---
 
@@ -309,6 +309,18 @@
 - [x] Build `/admin/orders` queue (`AdminDirectOrderController`, `admin/orders.blade.php`) & `app/Domain/Commerce/Export/` (`OrderDocumentExporterFactory`, `PrintableWholesaleInvoiceExporter`, CSV-injection-guarded `CourierDispatchCsvExporter`)
 - [x] Fire `order.placed` & `stock.low_threshold` post-commit webhooks inside `DirectOrderService`, add 10th scalar-query Open/Closed `DirectCommerceWidget` (priority `15`), and sync active in-stock `hybrid`/`retail_only` SKUs under verified store `pricescout-direct` (`DirectCatalogSyncService`) with safe `ScrapeOrchestrator`/`StoreSeeder` isolation
 - [x] Update `ARCHITECTURE.md`, `PLAN.md`, `README.md`; update `OopRoleAndMonetizationTest.php` & add `Phase16BFulfillmentAndSyncTest.php`; run `npm run build`, cache checks, and full `php artisan test` (`81 passed, 1,459 assertions`), commit, and push
+
+---
+
+## Phase 17: Checkout Hardening, Cable Graphics, Responsive UI & Workspace Separation
+> _Deliverables: Strict server-side checkout hardening (`1..50000` qty, sample-pack quantity forcing, honeypot, 24h normalized-phone unpaid limit, session `checkout_token` idempotency), 4 dedicated SVG cable visuals + backfill migration + Admin preset picker, single-line desktop header nav & mobile stacked tier cards & dynamic footer store count, recoverable cancelled orders (`cancelled → pending` stock re-check), and clean In-Store vs. Out-Store Admin sidebar groups & scoped dashboard tabs._
+
+- [x] Harden `DirectStorefrontController::placeOrder()` & `DirectOrderService::placeOrder()` with strict whitelisting, `1..50000` qty limits, `allow_sample_pack` forcing, hidden honeypot trap, `checkout_token` session idempotency, and `OrderRateLimitException` (3 unpaid pending orders / 24h / normalized phone)
+- [x] Create 4 dedicated cable SVGs (`public/images/cables/*.svg`), update `DirectProductSeeder` + idempotent backfill migration `2026_12_04_000002_backfill_direct_product_cable_images.php`, add `DirectProduct::resolvedImageUrl()`, and add Admin cable image preset picker + live thumbnail preview
+- [x] Fix desktop navbar `whitespace-nowrap shrink-0` alignment (`layouts/app.blade.php`), dynamic footer active store count, and responsive dual mobile stacked cards + desktop tier table (`direct/show.blade.php`)
+- [x] Make cancelled orders recoverable (`CancelledOrderState` -> `pending`) with locked stock verification (`422 InsufficientStockException`), `direct_order.restored` audit logging, `Private Team Note`, and clean Stage Actions toolbar on `/admin/orders`
+- [x] Implement 4-group `groupedNavigation()` (`Command Center`, `In-Store (Our Cables)`, `Out-Store (External Stores)`, `Growth & Platform`) & `DashboardWidgetInterface::domain()` (`in_store`, `out_store`, `platform`) workspace tabs on `/admin`
+- [x] Update `ARCHITECTURE.md`, `PLAN.md`, `README.md`; add `Phase17SecurityUxAndWorkspaceSeparationTest.php` + update `OopRoleAndMonetizationTest.php` & `Phase16BFulfillmentAndSyncTest.php`; run `npm run build`, cache checks, and full `php artisan test` (`86 passed, 1,579 assertions`), commit, and push
 
 ---
 

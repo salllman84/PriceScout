@@ -74,12 +74,15 @@ class AppServiceProvider extends ServiceProvider
 
             try {
                 $headerDepartments = $nav->getDepartmentMenuData();
+                $activeStoreCount = $nav->getActiveStoreCount();
             } catch (Throwable) {
                 $headerDepartments = $nav->getStaticFallback();
+                $activeStoreCount = 12;
             }
 
             $view->with([
                 'headerDepartments' => $headerDepartments,
+                'activeStoreCount' => $activeStoreCount,
                 'siteSettings' => $settings,
             ]);
         });

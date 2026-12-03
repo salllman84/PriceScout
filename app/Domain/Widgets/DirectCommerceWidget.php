@@ -33,6 +33,11 @@ class DirectCommerceWidget extends AbstractDashboardWidget
         return 15;
     }
 
+    public function domain(): string
+    {
+        return self::DOMAIN_IN_STORE;
+    }
+
     public function resolveData(): array
     {
         $cutoff = now()->subDays(30);

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Commerce;
 
+use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\States\InvalidOrderTransitionException;
 use App\Domain\Commerce\States\OrderStateFactory;
 use App\Models\DirectOrder;
@@ -104,14 +105,40 @@ class DirectOrderFulfillmentService
                         $restockedProductIds[] = (int) $lockedProduct->id;
                     }
                 }
+            } elseif ($previousStatus === DirectOrder::STATUS_CANCELLED && $targetKey === DirectOrder::STATUS_PENDING) {
+                foreach ($locked->items as $item) {
+                    if ($item->direct_product_id === null || $item->quantity <= 0) {
+                        continue;
+                    }
+
+                    $lockedProduct = DirectProduct::query()
+                        ->whereKey($item->direct_product_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($lockedProduct === null || (int) $lockedProduct->stock_qty < (int) $item->quantity) {
+                        $available = $lockedProduct ? (int) $lockedProduct->stock_qty : 0;
+                        $skuLabel = $item->sku_snapshot ?: 'cable SKU';
+                        throw new InsufficientStockException(
+                            "Cannot restore order {$locked->order_number}: {$skuLabel} requires {$item->quantity} pcs, but only {$available} pcs remain in stock."
+                        );
+                    }
+
+                    $lockedProduct->decrement('stock_qty', (int) $item->quantity);
+                    $restockedProductIds[] = (int) $lockedProduct->id;
+                }
             }
 
             $locked->update($updates);
             $locked->refresh();
 
+            $auditAction = ($previousStatus === DirectOrder::STATUS_CANCELLED && $targetKey === DirectOrder::STATUS_PENDING)
+                ? 'direct_order.restored'
+                : 'direct_order.transition';
+
             $this->auditLogger->log(
                 actor: $actor,
-                action: 'direct_order.transition',
+                action: $auditAction,
                 target: $locked,
                 before: $before,
                 after: [

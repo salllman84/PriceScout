@@ -14,7 +14,7 @@
         $baseRole = $currentUser->baseRoleProfile();
         $activeRole = $currentUser->roleProfile();
         $isPreviewing = $currentUser->isImpersonatingRole();
-        $navItems = $activeRole->navigation();
+        $navGroups = $activeRole->groupedNavigation();
         $badgeCounts = [
             'open_reports' => (int) ($openReportsCount ?? 0),
         ];
@@ -61,24 +61,31 @@
                 </div>
 
                 <div class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain sidebar-scroll flex flex-col justify-between">
-                    <nav data-mobile-menu-panel class="hidden lg:block px-3 py-4 space-y-1" aria-label="Admin sections">
-                        @foreach ($navItems as $item)
-                            @php
-                                $isActive = request()->routeIs(...$item['active_patterns']);
-                                $badgeKey = $item['badge_key'] ?? null;
-                                $badgeCount = $badgeKey ? ($badgeCounts[$badgeKey] ?? 0) : 0;
-                            @endphp
-                            <a
-                                href="{{ route($item['route']) }}"
-                                class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ $isActive ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                            >
-                                <span>{{ $item['label'] }}</span>
-                                @if ($badgeCount > 0)
-                                    <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white tabular-nums">
-                                        {{ $badgeCount }}
-                                    </span>
-                                @endif
-                            </a>
+                    <nav data-mobile-menu-panel class="hidden lg:block px-3 py-4 space-y-5" aria-label="Admin sections">
+                        @foreach ($navGroups as $group)
+                            <div class="space-y-1">
+                                <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    {{ $group['label'] }}
+                                </div>
+                                @foreach ($group['items'] as $item)
+                                    @php
+                                        $isActive = request()->routeIs(...$item['active_patterns']);
+                                        $badgeKey = $item['badge_key'] ?? null;
+                                        $badgeCount = $badgeKey ? ($badgeCounts[$badgeKey] ?? 0) : 0;
+                                    @endphp
+                                    <a
+                                        href="{{ route($item['route']) }}"
+                                        class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition {{ $isActive ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
+                                    >
+                                        <span>{{ $item['label'] }}</span>
+                                        @if ($badgeCount > 0)
+                                            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white tabular-nums">
+                                                {{ $badgeCount }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                @endforeach
+                            </div>
                         @endforeach
                     </nav>
 

@@ -31,10 +31,28 @@ interface StaffRoleInterface
      *     label: string,
      *     route: string,
      *     active_patterns: list<string>,
-     *     badge_key: ?string
+     *     badge_key: ?string,
+     *     group: string
      * }>
      */
     public function navigation(): array;
+
+    /**
+     * Navigation items organized into non-empty workspace groups.
+     *
+     * @return list<array{
+     *     key: string,
+     *     label: string,
+     *     items: list<array{
+     *         label: string,
+     *         route: string,
+     *         active_patterns: list<string>,
+     *         badge_key: ?string,
+     *         group: string
+     *     }>
+     * }>
+     */
+    public function groupedNavigation(): array;
 
     /**
      * @return list<string>

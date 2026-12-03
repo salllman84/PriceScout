@@ -99,7 +99,7 @@ class OopRoleAndMonetizationTest extends TestCase
     public function test_polymorphic_navigation_and_widget_registry_filter_by_role(): void
     {
         $editorNav = array_column((new EditorRole())->navigation(), 'label');
-        $this->assertSame(['Overview', 'Products & Catalog', 'Catalog Rules', 'Buying Guides', 'Price Reports'], $editorNav);
+        $this->assertSame(['Overview', 'Products & Catalog', 'Catalog Rules', 'Price Reports', 'Buying Guides'], $editorNav);
 
         $merchantNav = array_column((new MerchantRole())->navigation(), 'label');
         $this->assertSame(['Partner Overview', 'Traffic & Statements', 'Store Profile', 'Price Disputes'], $merchantNav);
@@ -110,37 +110,46 @@ class OopRoleAndMonetizationTest extends TestCase
         $marketerNav = array_column((new MarketerRole())->navigation(), 'label');
         $this->assertSame([
             'Overview',
-            'Click Analytics',
-            'Search Intelligence',
-            'Partner Pipeline',
             'Direct Orders',
-            'Direct Cables',
-            'Stores & Scrapers',
-            'Products & Affiliates',
+            'Cable Inventory',
+            'Connected Stores',
+            'Comparison Catalog',
+            'Click & Revenue',
+            'Partner Leads',
             'Catalog Rules',
-            'Buying Guides',
-            'Marketing & Settings',
             'Price Reports',
+            'Search Intelligence',
+            'Buying Guides',
+            'Site & Commerce Settings',
         ], $marketerNav);
 
         $superNav = array_column((new SuperAdminRole())->navigation(), 'label');
         $this->assertSame([
             'Overview',
-            'Click Analytics',
-            'Search Intelligence',
-            'Partner Pipeline',
             'Direct Orders',
-            'Direct Cables',
-            'Stores & Scrapers',
-            'Products & Affiliates',
+            'Cable Inventory',
+            'Connected Stores',
+            'Comparison Catalog',
+            'Click & Revenue',
+            'Partner Leads',
             'Catalog Rules',
-            'Buying Guides',
-            'Marketing & Settings',
             'Price Reports',
+            'Search Intelligence',
+            'Buying Guides',
+            'Site & Commerce Settings',
             'Team Management',
             'Audit Log',
             'System & Webhooks',
         ], $superNav);
+
+        $fulfillmentGroups = array_column((new DirectFulfillmentRole())->groupedNavigation(), 'key');
+        $this->assertSame(['command', 'in_store'], $fulfillmentGroups);
+
+        $editorGroups = array_column((new EditorRole())->groupedNavigation(), 'key');
+        $this->assertSame(['command', 'out_store', 'platform'], $editorGroups);
+
+        $superGroups = array_column((new SuperAdminRole())->groupedNavigation(), 'key');
+        $this->assertSame(['command', 'in_store', 'out_store', 'platform'], $superGroups);
 
         $registry = new DashboardWidgetRegistry();
         $registry->register(new RecentAuditActivityWidget());
@@ -157,7 +166,10 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertSame([], $registry->forRole(new MerchantRole()));
 
         $fulfillmentWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new DirectFulfillmentRole()));
-        $this->assertSame(['catalog_health', 'direct_commerce'], $fulfillmentWidgets);
+        $this->assertSame(['direct_commerce'], $fulfillmentWidgets);
+        $this->assertSame(['in_store'], $registry->availableDomainsForRole(new DirectFulfillmentRole()));
+        $this->assertSame(['in_store', 'out_store'], $registry->availableDomainsForRole(new MarketerRole()));
+        $this->assertSame(['in_store', 'out_store', 'platform'], $registry->availableDomainsForRole(new SuperAdminRole()));
 
         $editorWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new EditorRole()));
         $this->assertSame(['catalog_health', 'open_reports_queue'], $editorWidgets);
@@ -187,6 +199,15 @@ class OopRoleAndMonetizationTest extends TestCase
             'recent_audit_activity',
             'system_health',
         ], $superWidgets);
+
+        $this->assertSame(
+            ['direct_commerce'],
+            array_map(fn ($w) => $w->key(), $registry->forRole(new SuperAdminRole(), 'in_store'))
+        );
+        $this->assertSame(
+            ['recent_audit_activity', 'system_health'],
+            array_map(fn ($w) => $w->key(), $registry->forRole(new SuperAdminRole(), 'platform'))
+        );
     }
 
     public function test_outbound_click_resolver_applies_strategy_priority_chain(): void

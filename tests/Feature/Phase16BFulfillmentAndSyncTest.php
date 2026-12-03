@@ -124,10 +124,16 @@ class Phase16BFulfillmentAndSyncTest extends TestCase
         $this->assertSame(DirectOrder::STATUS_CANCELLED, $orderB->fresh()->status);
         $this->assertSame(400, $cable->fresh()->stock_qty);
 
-        // Terminal state cannot transition further
+        // Cancelled cannot jump directly to Confirmed (422), and Delivered is terminal (422)
         $this->actingAs($marketer)
             ->post(route('admin.orders.transition', $orderB), [
                 'status' => DirectOrder::STATUS_CONFIRMED,
+            ])
+            ->assertStatus(422);
+
+        $this->actingAs($marketer)
+            ->post(route('admin.orders.transition', $orderA), [
+                'status' => DirectOrder::STATUS_CANCELLED,
             ])
             ->assertStatus(422);
 

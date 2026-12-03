@@ -4,6 +4,7 @@ namespace App\Domain\Commerce;
 
 use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\Exceptions\InvalidPaymentMethodException;
+use App\Domain\Commerce\Exceptions\OrderRateLimitException;
 use App\Domain\Commerce\Pricing\InvalidOrderQuantityException;
 use App\Domain\Commerce\Pricing\PricingStrategyFactory;
 use App\Domain\Webhooks\WebhookDispatcherService;
@@ -19,6 +20,10 @@ use Illuminate\Support\Str;
  */
 class DirectOrderService
 {
+    public const MAX_ORDER_QUANTITY = 50000;
+
+    public const MAX_UNPAID_PENDING_PER_24H = 3;
+
     public function __construct(
         private readonly PricingStrategyFactory $pricingFactory,
         private ?WebhookDispatcherService $webhookDispatcher = null,
@@ -41,6 +46,7 @@ class DirectOrderService
      * @throws InvalidOrderQuantityException
      * @throws InsufficientStockException
      * @throws InvalidPaymentMethodException
+     * @throws OrderRateLimitException
      */
     public function placeOrder(
         array $customer,
@@ -54,7 +60,15 @@ class DirectOrderService
             throw new InvalidPaymentMethodException('Selected payment method is not supported.');
         }
 
-        $order = DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod): DirectOrder {
+        if (! $isSamplePack && $quantity < 1) {
+            throw new InvalidOrderQuantityException(
+                'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
+            );
+        }
+
+        $normalizedCustomerPhone = $this->normalizePhone((string) ($customer['phone_whatsapp'] ?? ''));
+
+        $order = DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod, $normalizedCustomerPhone): DirectOrder {
             /** @var DirectProduct $locked */
             $locked = DirectProduct::query()
                 ->with('orderedTiers')
@@ -66,8 +80,28 @@ class DirectOrderService
                 throw new InvalidOrderQuantityException('This cable SKU is currently paused and unavailable for orders.');
             }
 
+            if ($normalizedCustomerPhone !== '') {
+                $recentPendingUnpaid = DirectOrder::query()
+                    ->where('status', DirectOrder::STATUS_PENDING)
+                    ->where('payment_status', DirectOrder::PAYMENT_STATUS_UNPAID)
+                    ->where('created_at', '>=', now()->subHours(24))
+                    ->get(['id', 'phone_whatsapp'])
+                    ->filter(fn (DirectOrder $existing): bool => $this->normalizePhone((string) $existing->phone_whatsapp) === $normalizedCustomerPhone)
+                    ->count();
+
+                if ($recentPendingUnpaid >= self::MAX_UNPAID_PENDING_PER_24H) {
+                    throw new OrderRateLimitException(
+                        'You already have '.self::MAX_UNPAID_PENDING_PER_24H.' pending unpaid orders awaiting confirmation from this WhatsApp number. Please confirm or complete payment on existing orders before placing another.'
+                    );
+                }
+            }
+
+            $effectiveQuantity = $isSamplePack
+                ? (int) $locked->sample_pack_qty
+                : $quantity;
+
             $strategy = $this->pricingFactory->forProduct($locked);
-            $quote = $strategy->quote($locked, $quantity, $isSamplePack);
+            $quote = $strategy->quote($locked, $effectiveQuantity, $isSamplePack);
 
             if ($quote->orderType === DirectOrder::TYPE_WHOLESALE && $paymentMethod === DirectOrder::PAYMENT_COD) {
                 throw new InvalidPaymentMethodException(
@@ -78,6 +112,12 @@ class DirectOrderService
             if ($locked->stock_qty < $quote->quantity) {
                 throw new InsufficientStockException(
                     "Insufficient stock: only {$locked->stock_qty} piece(s) left in factory inventory."
+                );
+            }
+
+            if (! $isSamplePack && $quote->quantity > self::MAX_ORDER_QUANTITY) {
+                throw new InvalidOrderQuantityException(
+                    'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
                 );
             }
 

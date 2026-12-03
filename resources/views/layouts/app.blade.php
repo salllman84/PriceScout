@@ -56,9 +56,9 @@
 
     {{-- Sticky Production Header --}}
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 xl:gap-3">
             {{-- Left: PriceScout Brand --}}
-            <a href="{{ route('home') }}" class="inline-flex items-center gap-2 shrink-0">
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-2 whitespace-nowrap shrink-0">
                 <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white shadow-xs" aria-hidden="true">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
@@ -70,18 +70,18 @@
             </a>
 
             {{-- Center: Strictly the 5 Parent Departments --}}
-            <nav class="hidden lg:flex items-center gap-1" aria-label="Tech departments">
+            <nav class="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0 shrink-0" aria-label="Tech departments">
                 @foreach ($navDepartments as $dept)
                     @php
                         $isActiveDept = request()->is('department/'.$dept['slug']);
                     @endphp
-                    <div class="relative group/nav">
+                    <div class="relative group/nav shrink-0">
                         <a
                             href="{{ $dept['url'] }}"
-                            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-semibold transition {{ $isActiveDept ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:text-indigo-700 hover:bg-slate-50' }}"
+                            class="inline-flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-[13px] xl:text-sm font-semibold whitespace-nowrap shrink-0 transition {{ $isActiveDept ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:text-indigo-700 hover:bg-slate-50' }}"
                         >
                             <span>{{ $dept['label'] }}</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 group-hover/nav:text-indigo-600 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 group-hover/nav:text-indigo-600 transition shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                             </svg>
                         </a>
@@ -124,17 +124,17 @@
             </nav>
 
             {{-- Right: Subtle Deals Link, Compact Search on Inner Pages + Mobile Menu Button --}}
-            <div class="flex items-center gap-2 flex-1 lg:flex-initial justify-end min-w-0">
+            <div class="flex items-center gap-1.5 xl:gap-2 flex-1 lg:flex-initial justify-end min-w-0 shrink-0">
                 <a
                     href="{{ route('deals') }}"
-                    class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 {{ request()->routeIs('deals') ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800' }}"
+                    class="hidden sm:inline-flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition shrink-0 {{ request()->routeIs('deals') ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800' }}"
                 >
                     <span aria-hidden="true">↓</span>
                     <span>Deals</span>
                 </a>
                 <a
                     href="{{ route('wholesale.index') }}"
-                    class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 {{ request()->routeIs('wholesale.*', 'order.track*') ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800' }}"
+                    class="hidden sm:inline-flex items-center px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition shrink-0 {{ request()->routeIs('wholesale.*', 'order.track*') ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800' }}"
                 >
                     Wholesale
                 </a>
@@ -145,7 +145,7 @@
                         method="GET"
                         role="search"
                         data-autocomplete-form
-                        class="hidden sm:block relative flex-1 max-w-xs lg:w-64 xl:w-72"
+                        class="hidden sm:block relative flex-1 max-w-xs lg:w-44 xl:w-60 shrink-0"
                     >
                         <div class="flex items-center bg-slate-50 rounded-xl border border-slate-200 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
                             <span class="pl-2.5 pr-1.5 text-slate-400 pointer-events-none" aria-hidden="true">
@@ -282,8 +282,13 @@
     </main>
 
     <footer class="border-t border-slate-200/80 bg-white py-5 px-4">
+        @php
+            $footerStoreCount = max(0, (int) ($activeStoreCount ?? 0));
+        @endphp
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p class="font-medium text-slate-600">PriceScout — Compare Tech Prices Across 12 Online Stores</p>
+            <p class="font-medium text-slate-600">
+                PriceScout — {{ $footerStoreCount > 0 ? 'Compare Tech Prices Across '.number_format($footerStoreCount).' '.\Illuminate\Support\Str::plural('Online Store', $footerStoreCount) : 'Compare Tech Prices Across Verified Online Stores' }}
+            </p>
             <div class="flex flex-wrap items-center justify-center gap-3">
                 <a href="{{ route('deals') }}" class="font-medium text-emerald-700 hover:text-emerald-800 transition">Price Drops</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>

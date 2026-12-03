@@ -38,11 +38,11 @@ class EditorRole extends AbstractStaffRole
     public function navigation(): array
     {
         return [
-            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard']),
-            $this->navItem('Products & Catalog', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
-            $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*']),
-            $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*']),
-            $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports'),
+            $this->navItem('Overview', 'admin.dashboard', ['admin.dashboard'], null, self::GROUP_COMMAND),
+            $this->navItem('Products & Catalog', 'admin.products.index', ['admin.products.*', 'admin.listings.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*'], null, self::GROUP_OUT_STORE),
+            $this->navItem('Price Reports', 'admin.reports.index', ['admin.reports.*'], 'open_reports', self::GROUP_OUT_STORE),
+            $this->navItem('Buying Guides', 'admin.guides.index', ['admin.guides.*'], null, self::GROUP_PLATFORM),
         ];
     }
 

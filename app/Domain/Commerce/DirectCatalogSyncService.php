@@ -77,6 +77,8 @@ class DirectCatalogSyncService
             ? Product::query()->find($directProduct->linked_product_id)
             : null;
 
+        $resolvedImage = $directProduct->resolvedImageUrl();
+
         if ($linkedProduct === null) {
             $canonicalSlug = 'direct-'.Str::slug($directProduct->slug ?: $directProduct->sku);
             $linkedProduct = Product::query()->firstOrCreate(
@@ -87,7 +89,7 @@ class DirectCatalogSyncService
                     'model_number' => $directProduct->sku,
                     'department' => self::DIRECT_DEPARTMENT,
                     'category' => self::DIRECT_CATEGORY,
-                    'image_url' => $directProduct->image_url,
+                    'image_url' => $resolvedImage,
                     'current_min_price_pkr' => $retailPrice,
                 ]
             );
@@ -98,7 +100,7 @@ class DirectCatalogSyncService
                 'model_number' => $directProduct->sku,
                 'department' => self::DIRECT_DEPARTMENT,
                 'category' => self::DIRECT_CATEGORY,
-                'image_url' => $directProduct->image_url,
+                'image_url' => $resolvedImage,
             ]);
         }
 
@@ -122,7 +124,7 @@ class DirectCatalogSyncService
                 'currency' => 'PKR',
                 'normalized_price_pkr' => $retailPrice,
                 'product_url' => $productUrl,
-                'image_url' => $directProduct->image_url,
+                'image_url' => $resolvedImage,
                 'is_active' => true,
                 'match_locked' => true,
                 'last_scraped_at' => now(),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Commerce\DirectOrderService;
 use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\Exceptions\InvalidPaymentMethodException;
+use App\Domain\Commerce\Exceptions\OrderRateLimitException;
 use App\Domain\Commerce\Pricing\InvalidOrderQuantityException;
 use App\Domain\Commerce\Pricing\PricingStrategyFactory;
 use App\Models\DirectOrder;
@@ -14,7 +15,9 @@ use App\Services\SiteSettingsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -79,6 +82,7 @@ class DirectStorefrontController extends Controller
     }
 
     public function show(
+        Request $request,
         string $slug,
         PricingStrategyFactory $pricingFactory,
         SiteSettingsService $settings,
@@ -123,6 +127,14 @@ class DirectStorefrontController extends Controller
             ? $strategy->quote($product, $minQty, false)
             : null;
 
+        $checkoutToken = Str::random(40);
+        $activeTokens = array_values(array_slice(
+            array_filter((array) $request->session()->get('direct_checkout_tokens', []), 'is_string'),
+            -4
+        ));
+        $activeTokens[] = $checkoutToken;
+        $request->session()->put('direct_checkout_tokens', $activeTokens);
+
         return view('direct.show', [
             'product' => $product,
             'strategy' => $strategy,
@@ -132,6 +144,7 @@ class DirectStorefrontController extends Controller
             'paymentMethods' => DirectOrder::PAYMENT_METHODS,
             'whatsappDigits' => $settings->commerceWhatsappDigits(),
             'bankDetails' => $settings->commerceBankDetails(),
+            'checkoutToken' => $checkoutToken,
         ]);
     }
 
@@ -140,12 +153,46 @@ class DirectStorefrontController extends Controller
         string $slug,
         DirectOrderService $orderService,
     ): RedirectResponse {
+        // Silently block automated bot submissions touching hidden honeypot fields
+        if (filled($request->input('website_url')) || filled($request->input('hp_field'))) {
+            return redirect()
+                ->route('wholesale.show', $slug)
+                ->withErrors(['checkout' => 'Unable to process this request. Please review the form and try again.']);
+        }
+
         $product = DirectProduct::query()
             ->active()
             ->where('slug', $slug)
             ->firstOrFail();
 
+        $submittedToken = trim((string) $request->input('checkout_token', ''));
+        $hasIssuedSessionTokens = $request->session()->has('direct_checkout_tokens');
+        $activeSessionTokens = array_filter((array) $request->session()->get('direct_checkout_tokens', []), 'is_string');
+        $consumedSessionTokens = array_filter((array) $request->session()->get('direct_checkout_consumed', []), 'is_string');
+
+        if ($submittedToken !== '') {
+            if (
+                in_array($submittedToken, $consumedSessionTokens, true)
+                || Cache::has('direct_checkout_consumed:'.sha1($submittedToken))
+                || ($hasIssuedSessionTokens && ! in_array($submittedToken, $activeSessionTokens, true))
+            ) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['checkout_token' => 'This order form was already submitted. Check Track Order or refresh the page to place another order.']);
+            }
+        } elseif ($hasIssuedSessionTokens) {
+            return back()
+                ->withInput()
+                ->withErrors(['checkout_token' => 'Missing checkout session token. Please refresh the page and submit again.']);
+        }
+
         $isSamplePack = $request->boolean('is_sample_pack');
+
+        if ($isSamplePack && (! $product->allow_sample_pack || (int) ($product->sample_pack_price_pkr ?? 0) <= 0 || (int) ($product->sample_pack_qty ?? 0) <= 0)) {
+            return back()
+                ->withInput()
+                ->withErrors(['is_sample_pack' => 'Sample packs are unavailable for this cable SKU.']);
+        }
 
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:160'],
@@ -154,24 +201,52 @@ class DirectStorefrontController extends Controller
             'city' => ['required', 'string', 'max:80'],
             'shipping_address' => ['required', 'string', 'max:1000'],
             'payment_method' => ['required', 'string', 'in:'.implode(',', array_keys(DirectOrder::PAYMENT_METHODS))],
-            'quantity' => [$isSamplePack ? 'nullable' : 'required', 'integer', 'min:1', 'max:1000000'],
+            'quantity' => $isSamplePack ? ['nullable'] : ['required', 'integer', 'min:1', 'max:50000'],
             'customer_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        // Strict server-side whitelist — client price/status/total parameters are completely ignored.
+        $customerPayload = [
+            'customer_name' => $validated['customer_name'],
+            'shop_name' => $validated['shop_name'] ?? null,
+            'phone_whatsapp' => $validated['phone_whatsapp'],
+            'city' => $validated['city'],
+            'shipping_address' => $validated['shipping_address'],
+            'payment_method' => $validated['payment_method'],
+            'customer_notes' => $validated['customer_notes'] ?? null,
+        ];
+
         $quantity = $isSamplePack
             ? (int) $product->sample_pack_qty
-            : (int) ($validated['quantity'] ?? $product->min_order_qty);
+            : (int) $validated['quantity'];
 
         try {
-            $order = $orderService->placeOrder($validated, $product, $quantity, $isSamplePack);
+            $order = $orderService->placeOrder($customerPayload, $product, $quantity, $isSamplePack);
         } catch (InvalidPaymentMethodException $e) {
             return back()
                 ->withInput()
                 ->withErrors(['payment_method' => $e->getMessage()]);
+        } catch (OrderRateLimitException $e) {
+            return back()
+                ->withInput()
+                ->withErrors(['phone_whatsapp' => $e->getMessage()]);
         } catch (InvalidOrderQuantityException|InsufficientStockException|InvalidArgumentException $e) {
             return back()
                 ->withInput()
                 ->withErrors(['quantity' => $e->getMessage()]);
+        }
+
+        if ($submittedToken !== '') {
+            $remainingTokens = array_values(array_filter(
+                $activeSessionTokens,
+                fn (string $token): bool => ! hash_equals($token, $submittedToken)
+            ));
+            $request->session()->put('direct_checkout_tokens', $remainingTokens);
+            $request->session()->put(
+                'direct_checkout_consumed',
+                array_values(array_slice(array_merge($consumedSessionTokens, [$submittedToken]), -20))
+            );
+            Cache::put('direct_checkout_consumed:'.sha1($submittedToken), true, now()->addMinutes(30));
         }
 
         return redirect()->to(URL::signedRoute('wholesale.confirmation', [

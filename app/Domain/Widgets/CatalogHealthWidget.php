@@ -25,7 +25,7 @@ class CatalogHealthWidget extends AbstractDashboardWidget
 
     public function requiredPermission(): string
     {
-        return 'overview.view';
+        return 'catalog.view';
     }
 
     public function priority(): int

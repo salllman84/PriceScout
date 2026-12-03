@@ -18,6 +18,14 @@
         {{-- Left Column: Specs & Bulk Tier Table --}}
         <div class="lg:col-span-7 space-y-6">
             <section class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 overflow-hidden p-3 flex items-center justify-center">
+                    <img
+                        src="{{ $product->resolvedImageUrl() }}"
+                        alt="{{ $product->title }}"
+                        class="w-full max-h-60 object-contain"
+                    >
+                </div>
+
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
                         {{ $product->connectorPairLabel() }} · {{ $product->power_wattage }}W
@@ -75,7 +83,25 @@
                 </div>
 
                 @if ($product->orderedTiers->isNotEmpty() && $product->selling_mode !== \App\Models\DirectProduct::MODE_RETAIL_ONLY)
-                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    {{-- Mobile Stacked Tier Cards --}}
+                    <div class="sm:hidden space-y-2.5">
+                        @foreach ($product->orderedTiers as $tier)
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold text-slate-900">{{ $tier->pack_label ?: 'Bulk Pack' }}</div>
+                                    <div class="text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                                        {{ number_format($tier->min_qty) }}@if ($tier->max_qty) – {{ number_format($tier->max_qty) }} pcs @else + pcs @endif
+                                    </div>
+                                </div>
+                                <div class="text-sm font-extrabold text-emerald-700 tabular-nums whitespace-nowrap shrink-0">
+                                    Rs. {{ number_format($tier->unit_price_pkr) }} / pc
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- Tablet & Desktop Table --}}
+                    <div class="hidden sm:block overflow-x-auto border border-slate-200 rounded-2xl">
                         <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
                             <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                                 <tr>
@@ -88,7 +114,7 @@
                                 @foreach ($product->orderedTiers as $tier)
                                     <tr>
                                         <td class="px-4 py-3 font-semibold text-slate-900">{{ $tier->pack_label ?: 'Bulk Pack' }}</td>
-                                        <td class="px-4 py-3 text-slate-600 tabular-nums">
+                                        <td class="px-4 py-3 text-slate-600 tabular-nums whitespace-nowrap">
                                             {{ number_format($tier->min_qty) }}
                                             @if ($tier->max_qty)
                                                 – {{ number_format($tier->max_qty) }} pcs
@@ -96,7 +122,7 @@
                                                 + pcs
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums">
+                                        <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap">
                                             Rs. {{ number_format($tier->unit_price_pkr) }} / pc
                                         </td>
                                     </tr>
@@ -190,6 +216,13 @@
             >
                 @csrf
                 <input type="hidden" name="is_sample_pack" value="{{ old('is_sample_pack', '0') }}" data-direct-sample-input>
+                <input type="hidden" name="checkout_token" value="{{ $checkoutToken ?? '' }}">
+                <div class="hidden" aria-hidden="true">
+                    <label for="hp-website-url">Website URL</label>
+                    <input id="hp-website-url" type="text" name="website_url" value="" tabindex="-1" autocomplete="off">
+                    <label for="hp-field-trap">Leave Blank</label>
+                    <input id="hp-field-trap" type="text" name="hp_field" value="" tabindex="-1" autocomplete="off">
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -251,7 +284,7 @@
                 </div>
 
                 <div class="pt-1 flex flex-col gap-2">
-                    <button type="submit" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition cursor-pointer">
+                    <button type="submit" data-direct-submit-btn class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition cursor-pointer">
                         Confirm Direct Order →
                     </button>
 

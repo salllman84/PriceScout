@@ -37,9 +37,9 @@ class SuperAdminRole extends MarketerRole
     public function navigation(): array
     {
         return array_merge(parent::navigation(), [
-            $this->navItem('Team Management', 'admin.users.index', ['admin.users.*']),
-            $this->navItem('Audit Log', 'admin.audit.index', ['admin.audit.*']),
-            $this->navItem('System & Webhooks', 'admin.system.index', ['admin.system.*']),
+            $this->navItem('Team Management', 'admin.users.index', ['admin.users.*'], null, self::GROUP_PLATFORM),
+            $this->navItem('Audit Log', 'admin.audit.index', ['admin.audit.*'], null, self::GROUP_PLATFORM),
+            $this->navItem('System & Webhooks', 'admin.system.index', ['admin.system.*'], null, self::GROUP_PLATFORM),
         ]);
     }
 

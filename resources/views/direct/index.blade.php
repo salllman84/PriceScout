@@ -92,6 +92,14 @@
                     $canRetail = in_array($cable->selling_mode, [\App\Models\DirectProduct::MODE_HYBRID, \App\Models\DirectProduct::MODE_RETAIL_ONLY], true) && $cable->retail_price_pkr > 0;
                 @endphp
                 <article class="bg-white rounded-3xl border border-slate-200 hover:border-indigo-300 shadow-xs overflow-hidden flex flex-col justify-between transition">
+                    <a href="{{ route('wholesale.show', $cable->slug) }}" class="block bg-slate-50 border-b border-slate-100 overflow-hidden group">
+                        <img
+                            src="{{ $cable->resolvedImageUrl() }}"
+                            alt="{{ $cable->title }}"
+                            loading="lazy"
+                            class="w-full h-44 object-contain p-3 group-hover:scale-[1.02] transition-transform duration-200"
+                        >
+                    </a>
                     <div class="p-6 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">

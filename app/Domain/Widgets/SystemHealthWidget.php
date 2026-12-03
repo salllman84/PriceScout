@@ -37,6 +37,11 @@ class SystemHealthWidget extends AbstractDashboardWidget
         return 50;
     }
 
+    public function domain(): string
+    {
+        return self::DOMAIN_PLATFORM;
+    }
+
     public function resolveData(): array
     {
         $stats = $this->diagnostics->gather();

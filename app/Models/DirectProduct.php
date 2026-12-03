@@ -20,6 +20,30 @@ class DirectProduct extends Model
     public const MODE_RETAIL_ONLY = 'retail_only';
 
     /**
+     * Built-in cable SVG visuals keyed by connector pair ("USB-A->Type-C", etc.).
+     *
+     * @var array<string, array{path: string, label: string}>
+     */
+    public const IMAGE_PRESETS = [
+        'USB-A->Type-B' => [
+            'path' => '/images/cables/usb-a-to-type-b.svg',
+            'label' => 'USB-A to Micro-USB (Type-B) 18W Graphic',
+        ],
+        'USB-A->Type-C' => [
+            'path' => '/images/cables/usb-a-to-type-c.svg',
+            'label' => 'USB-A to Type-C 33W Turbo Graphic',
+        ],
+        'Type-C->Type-C' => [
+            'path' => '/images/cables/type-c-to-type-c.svg',
+            'label' => 'Type-C to Type-C 65W PD Graphic',
+        ],
+        'Type-C->Lightning' => [
+            'path' => '/images/cables/type-c-to-lightning.svg',
+            'label' => 'Type-C to Lightning 27W PD Graphic',
+        ],
+    ];
+
+    /**
      * @var array<string, string>
      */
     public const SELLING_MODES = [
@@ -109,6 +133,27 @@ class DirectProduct extends Model
     public function connectorPairLabel(): string
     {
         return "{$this->connector_from} → {$this->connector_to}";
+    }
+
+    public static function presetImageForPair(?string $from, ?string $to): string
+    {
+        $pairKey = trim((string) $from).'->'.trim((string) $to);
+
+        return self::IMAGE_PRESETS[$pairKey]['path']
+            ?? self::IMAGE_PRESETS['USB-A->Type-C']['path'];
+    }
+
+    /**
+     * Resolve custom cable image or fall back to the connector-pair SVG graphic.
+     */
+    public function resolvedImageUrl(): string
+    {
+        $raw = trim((string) ($this->image_url ?? ''));
+        if ($raw !== '') {
+            return $raw;
+        }
+
+        return self::presetImageForPair($this->connector_from, $this->connector_to);
     }
 
     public function modeLabel(): string

@@ -8,6 +8,7 @@ use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Search\SearchSynonymService;
 use App\Domain\Trust\StoreReliabilityScorer;
 use App\Models\Product;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,6 +21,8 @@ class CatalogNavigationService
     public const CACHE_KEY_MENU = 'pricescout:nav:departments';
 
     public const CACHE_KEY_HOME = 'pricescout:home:payload';
+
+    public const CACHE_KEY_STORE_COUNT = 'pricescout:active_store_count';
 
     public const CACHE_TTL_MINUTES = 30;
 
@@ -36,6 +39,7 @@ class CatalogNavigationService
     {
         Cache::forget(self::CACHE_KEY_MENU);
         Cache::forget(self::CACHE_KEY_HOME);
+        Cache::forget(self::CACHE_KEY_STORE_COUNT);
         SiteSettingsService::clearCache();
         SearchSynonymService::clearCache();
         CompetitorMatrixService::clearCache();
@@ -61,6 +65,13 @@ class CatalogNavigationService
     {
         return Cache::remember(self::CACHE_KEY_MENU, now()->addMinutes(self::CACHE_TTL_MINUTES), function (): array {
             return $this->buildDepartmentMenuData();
+        });
+    }
+
+    public function getActiveStoreCount(): int
+    {
+        return (int) Cache::remember(self::CACHE_KEY_STORE_COUNT, now()->addMinutes(self::CACHE_TTL_MINUTES), function (): int {
+            return Store::query()->where('is_active', true)->count();
         });
     }
 

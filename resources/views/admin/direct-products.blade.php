@@ -178,6 +178,40 @@
             </div>
         </div>
 
+        {{-- Cable Image Preset Picker + Live Preview --}}
+        @php
+            $currentImage = old('image_url', $editingProduct?->resolvedImageUrl() ?? '/images/cables/usb-a-to-type-c.svg');
+            $presetPaths = array_column($imagePresets ?? [], 'path');
+            $selectedPreset = in_array($currentImage, $presetPaths, true) ? $currentImage : 'custom';
+        @endphp
+        <div
+            data-cable-image-picker
+            data-cable-presets='@json($imagePresets ?? [])'
+            class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"
+        >
+            <div class="sm:col-span-3 flex items-center justify-center rounded-xl bg-white border border-slate-200 p-2 h-24">
+                <img
+                    src="{{ $currentImage }}"
+                    alt="Cable visual preview"
+                    data-cable-image-preview
+                    class="max-h-20 w-auto object-contain {{ $currentImage ? '' : 'hidden' }}"
+                >
+            </div>
+            <div class="sm:col-span-4">
+                <label for="dp-image-preset" class="block text-[11px] font-semibold text-slate-700 mb-1">Cable Visual Preset</label>
+                <select id="dp-image-preset" data-cable-image-select class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+                    @foreach ($imagePresets ?? [] as $pairKey => $preset)
+                        <option value="{{ $preset['path'] }}" @selected($selectedPreset === $preset['path'])>{{ $preset['label'] }}</option>
+                    @endforeach
+                    <option value="custom" @selected($selectedPreset === 'custom')>Custom Image URL (HTTPS)</option>
+                </select>
+            </div>
+            <div class="sm:col-span-5">
+                <label for="dp-image-url" class="block text-[11px] font-semibold text-slate-700 mb-1">Active Image Path or Custom HTTPS URL</label>
+                <input id="dp-image-url" type="text" name="image_url" value="{{ $currentImage }}" data-cable-image-input placeholder="/images/cables/usb-a-to-type-c.svg or https://..." class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-mono">
+            </div>
+        </div>
+
         <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
             {{ $editingProduct ? 'Save SKU Changes' : 'Create Direct Cable SKU' }}
         </button>
@@ -201,28 +235,35 @@
                 $lowestBulk = $skuItem->lowestBulkPricePkr();
             @endphp
             <div class="p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4 text-xs">
-                <div class="space-y-1.5 min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">{{ $skuItem->sku }}</span>
-                        <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
-                            {{ $skuItem->connectorPairLabel() }} · {{ $skuItem->power_wattage }}W
-                        </span>
-                        <span class="px-2 py-0.5 rounded font-semibold {{ $skuItem->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                            {{ $skuItem->is_active ? 'Active' : 'Paused' }}
-                        </span>
-                        @if ($skuItem->isLowStock())
-                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold">Low Stock!</span>
-                        @endif
-                    </div>
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                    <img
+                        src="{{ $skuItem->resolvedImageUrl() }}"
+                        alt="{{ $skuItem->title }}"
+                        class="w-16 h-12 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1 shrink-0"
+                    >
+                    <div class="space-y-1.5 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">{{ $skuItem->sku }}</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
+                                {{ $skuItem->connectorPairLabel() }} · {{ $skuItem->power_wattage }}W
+                            </span>
+                            <span class="px-2 py-0.5 rounded font-semibold {{ $skuItem->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                                {{ $skuItem->is_active ? 'Active' : 'Paused' }}
+                            </span>
+                            @if ($skuItem->isLowStock())
+                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold">Low Stock!</span>
+                            @endif
+                        </div>
 
-                    <div class="text-sm font-bold text-slate-900">{{ $skuItem->title }}</div>
+                        <div class="text-sm font-bold text-slate-900">{{ $skuItem->title }}</div>
 
-                    <div class="flex flex-wrap items-center gap-4 text-slate-600">
-                        <span>Lowest Bulk: <strong>{{ $lowestBulk ? 'Rs. '.number_format($lowestBulk) : '—' }}</strong></span>
-                        <span>Retail: <strong>{{ $skuItem->retail_price_pkr ? 'Rs. '.number_format($skuItem->retail_price_pkr) : 'Off' }}</strong></span>
-                        @if ($margin !== null)
-                            <span class="text-emerald-700 font-semibold">Internal Margin: {{ $margin }}% (Cost Rs. {{ number_format($skuItem->cost_price_pkr) }})</span>
-                        @endif
+                        <div class="flex flex-wrap items-center gap-4 text-slate-600">
+                            <span>Lowest Bulk: <strong>{{ $lowestBulk ? 'Rs. '.number_format($lowestBulk) : '—' }}</strong></span>
+                            <span>Retail: <strong>{{ $skuItem->retail_price_pkr ? 'Rs. '.number_format($skuItem->retail_price_pkr) : 'Off' }}</strong></span>
+                            @if ($margin !== null)
+                                <span class="text-emerald-700 font-semibold">Internal Margin: {{ $margin }}% (Cost Rs. {{ number_format($skuItem->cost_price_pkr) }})</span>
+                            @endif
+                        </div>
                     </div>
                 </div>
 

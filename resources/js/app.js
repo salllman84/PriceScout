@@ -450,6 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPriceHistoryCharts();
     initCompareTray();
     initDirectOrderCalculator();
+    initCableImagePicker();
 });
 
 function initDirectOrderCalculator() {
@@ -648,7 +649,89 @@ function initDirectOrderCalculator() {
         });
     }
 
+    let isSubmittingOrder = false;
+    form.addEventListener('submit', (event) => {
+        if (isSubmittingOrder) {
+            event.preventDefault();
+            return;
+        }
+        isSubmittingOrder = true;
+        const submitBtn = form.querySelector('[data-direct-submit-btn]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70', 'cursor-wait');
+            submitBtn.textContent = 'Submitting Order...';
+        }
+    });
+
     refreshUi();
+}
+
+function initCableImagePicker() {
+    const pickerRoot = document.querySelector('[data-cable-image-picker]');
+    if (!pickerRoot) {
+        return;
+    }
+
+    const selectEl = pickerRoot.querySelector('[data-cable-image-select]');
+    const urlInput = pickerRoot.querySelector('[data-cable-image-input]');
+    const previewImg = pickerRoot.querySelector('[data-cable-image-preview]');
+    const connectorFrom = document.getElementById('dp-from');
+    const connectorTo = document.getElementById('dp-to');
+
+    if (!selectEl || !urlInput || !previewImg) {
+        return;
+    }
+
+    let presets = {};
+    try {
+        presets = JSON.parse(pickerRoot.getAttribute('data-cable-presets') || '{}');
+    } catch (_err) {
+        presets = {};
+    }
+
+    const syncPreview = (src) => {
+        const clean = (src || '').trim();
+        if (clean !== '') {
+            previewImg.setAttribute('src', clean);
+            previewImg.classList.remove('hidden');
+        } else {
+            previewImg.classList.add('hidden');
+        }
+    };
+
+    selectEl.addEventListener('change', () => {
+        const val = selectEl.value;
+        if (val && val !== 'custom') {
+            urlInput.value = val;
+            syncPreview(val);
+        }
+    });
+
+    urlInput.addEventListener('input', () => {
+        const current = urlInput.value.trim();
+        const presetMatch = Array.from(selectEl.options).some((opt) => opt.value === current && opt.value !== 'custom');
+        selectEl.value = presetMatch ? current : 'custom';
+        syncPreview(current);
+    });
+
+    const syncFromConnectors = () => {
+        if (!connectorFrom || !connectorTo) {
+            return;
+        }
+        const pairKey = `${connectorFrom.value}->${connectorTo.value}`;
+        const preset = presets[pairKey];
+        const current = urlInput.value.trim();
+        const isCurrentlyPresetOrEmpty = current === '' || Object.values(presets).some((p) => p.path === current);
+        if (preset && isCurrentlyPresetOrEmpty) {
+            urlInput.value = preset.path;
+            selectEl.value = preset.path;
+            syncPreview(preset.path);
+        }
+    };
+
+    if (connectorFrom) connectorFrom.addEventListener('change', syncFromConnectors);
+    if (connectorTo) connectorTo.addEventListener('change', syncFromConnectors);
 }
 
 function initCompareTray() {
