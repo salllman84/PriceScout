@@ -234,78 +234,145 @@
                 $margin = $canManageCatalog ? $skuItem->internalGrossMarginPercent() : null;
                 $lowestBulk = $skuItem->lowestBulkPricePkr();
             @endphp
-            <div class="p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4 text-xs">
-                <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                    <img
-                        src="{{ $skuItem->resolvedImageUrl() }}"
-                        alt="{{ $skuItem->title }}"
-                        class="w-16 h-12 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1 shrink-0"
-                    >
-                    <div class="space-y-1.5 min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">{{ $skuItem->sku }}</span>
-                            <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
-                                {{ $skuItem->connectorPairLabel() }} · {{ $skuItem->power_wattage }}W
-                            </span>
-                            <span class="px-2 py-0.5 rounded font-semibold {{ $skuItem->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                                {{ $skuItem->is_active ? 'Active' : 'Paused' }}
-                            </span>
-                            @if ($skuItem->isLowStock())
-                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold">Low Stock!</span>
-                            @endif
+            <article class="p-5 text-xs">
+                {{-- Top Row: Product Identity & Secondary Actions --}}
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div class="flex items-start gap-4 min-w-0 flex-1">
+                        <div class="w-20 h-20 shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-1.5 flex items-center justify-center">
+                            <img
+                                src="{{ $skuItem->resolvedImageUrl() }}"
+                                alt="{{ $skuItem->title }}"
+                                class="max-h-full max-w-full object-contain"
+                            >
                         </div>
 
-                        <div class="text-sm font-bold text-slate-900">{{ $skuItem->title }}</div>
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">{{ $skuItem->sku }}</span>
+                                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
+                                    {{ $skuItem->connectorPairLabel() }} · {{ $skuItem->power_wattage }}W
+                                </span>
+                                <span class="px-2 py-0.5 rounded font-semibold {{ $skuItem->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                                    {{ $skuItem->is_active ? 'Active' : 'Paused' }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">
+                                    {{ $skuItem->modeLabel() }}
+                                </span>
+                            </div>
 
-                        <div class="flex flex-wrap items-center gap-4 text-slate-600">
-                            <span>Lowest Bulk: <strong>{{ $lowestBulk ? 'Rs. '.number_format($lowestBulk) : '—' }}</strong></span>
-                            <span>Retail: <strong>{{ $skuItem->retail_price_pkr ? 'Rs. '.number_format($skuItem->retail_price_pkr) : 'Off' }}</strong></span>
-                            @if ($margin !== null)
-                                <span class="text-emerald-700 font-semibold">Internal Margin: {{ $margin }}% (Cost Rs. {{ number_format($skuItem->cost_price_pkr) }})</span>
-                            @endif
+                            <h3 class="text-base font-semibold text-slate-900 leading-snug">
+                                {{ $skuItem->title }}
+                            </h3>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                                <span>Lowest Bulk: <strong class="text-slate-900 tabular-nums">{{ $lowestBulk ? 'Rs. '.number_format($lowestBulk) : '—' }}</strong></span>
+                                <span>Retail: <strong class="text-slate-900 tabular-nums">{{ $skuItem->retail_price_pkr ? 'Rs. '.number_format($skuItem->retail_price_pkr) : 'Off' }}</strong></span>
+                                <span>MOQ: <strong class="text-slate-900 tabular-nums">{{ number_format($skuItem->min_order_qty) }} pcs</strong></span>
+                                @if ($margin !== null)
+                                    <span class="text-emerald-700 font-semibold tabular-nums">Internal Margin: {{ $margin }}% (Cost Rs. {{ number_format($skuItem->cost_price_pkr) }})</span>
+                                @endif
+                            </div>
                         </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                            href="{{ route('wholesale.show', $skuItem->slug) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="h-9 inline-flex items-center px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-indigo-700 whitespace-nowrap transition"
+                        >
+                            View Live ↗
+                        </a>
+
+                        @if ($canManageCatalog)
+                            <a
+                                href="{{ route('admin.direct-products.edit', $skuItem) }}"
+                                class="h-9 inline-flex items-center px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-700 whitespace-nowrap transition"
+                            >
+                                Edit
+                            </a>
+
+                            <form method="POST" action="{{ route('admin.direct-products.toggle', $skuItem) }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-700 whitespace-nowrap transition cursor-pointer"
+                                >
+                                    {{ $skuItem->is_active ? 'Pause' : 'Activate' }}
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 </div>
 
-                {{-- 1-Click Mode Switcher + Stock + Edit --}}
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                {{-- Bottom Control Bar: Left = Selling Mode (commerce.manage) | Right = Warehouse Stock --}}
+                <div class="mt-4 pt-3 border-t border-slate-100 bg-slate-50/70 -mx-5 -mb-5 px-5 py-3 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
                     @if ($canManageCatalog)
-                        <form method="POST" action="{{ route('admin.direct-products.selling-mode', $skuItem) }}" class="flex items-center gap-1.5">
+                        <form method="POST" action="{{ route('admin.direct-products.selling-mode', $skuItem) }}" class="flex flex-wrap items-end gap-2">
                             @csrf
-                            <select name="selling_mode" class="min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
-                                @foreach ($modes as $mKey => $mLabel)
-                                    <option value="{{ $mKey }}" @selected($skuItem->selling_mode === $mKey)>{{ $mLabel }}</option>
-                                @endforeach
-                            </select>
-                            <input type="number" name="retail_price_pkr" value="{{ $skuItem->retail_price_pkr }}" placeholder="Retail PKR" class="w-24 min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 tabular-nums">
-                            <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+                            <div>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
+                                    Selling Mode
+                                </label>
+                                <select name="selling_mode" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800">
+                                    @foreach ($modes as $mKey => $mLabel)
+                                        <option value="{{ $mKey }}" @selected($skuItem->selling_mode === $mKey)>{{ $mLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
+                                    Retail Price (PKR)
+                                </label>
+                                <input
+                                    type="number"
+                                    name="retail_price_pkr"
+                                    value="{{ $skuItem->retail_price_pkr }}"
+                                    placeholder="Retail PKR"
+                                    class="h-9 w-28 px-2.5 rounded-lg border border-slate-200 bg-white tabular-nums text-slate-900"
+                                >
+                            </div>
+                            <button
+                                type="submit"
+                                class="h-9 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap cursor-pointer transition"
+                            >
                                 Switch Mode
                             </button>
                         </form>
                     @endif
 
-                    <form method="POST" action="{{ route('admin.direct-products.stock', $skuItem) }}" class="flex items-center gap-1.5">
+                    <form
+                        method="POST"
+                        action="{{ route('admin.direct-products.stock', $skuItem) }}"
+                        class="flex flex-wrap items-end gap-2 {{ $canManageCatalog ? '' : 'lg:ml-auto' }}"
+                    >
                         @csrf
-                        <input type="number" name="stock_qty" value="{{ $skuItem->stock_qty }}" class="w-20 min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 tabular-nums">
-                        <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
-                            Stock
+                        @if ($skuItem->isLowStock())
+                            <span class="h-9 inline-flex items-center px-2.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-bold whitespace-nowrap">
+                                Low Stock ({{ number_format($skuItem->low_stock_threshold) }} min)
+                            </span>
+                        @endif
+                        <div>
+                            <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
+                                Stock Qty
+                            </label>
+                            <input
+                                type="number"
+                                name="stock_qty"
+                                value="{{ $skuItem->stock_qty }}"
+                                class="h-9 w-28 px-2.5 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-slate-900"
+                            >
+                        </div>
+                        <button
+                            type="submit"
+                            class="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold whitespace-nowrap cursor-pointer transition"
+                        >
+                            Update Stock
                         </button>
                     </form>
-
-                    @if ($canManageCatalog)
-                        <a href="{{ route('admin.direct-products.edit', $skuItem) }}" class="min-h-[32px] inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50">
-                            Edit
-                        </a>
-
-                        <form method="POST" action="{{ route('admin.direct-products.toggle', $skuItem) }}">
-                            @csrf
-                            <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                                {{ $skuItem->is_active ? 'Pause' : 'Enable' }}
-                            </button>
-                        </form>
-                    @endif
                 </div>
-            </div>
+            </article>
         @endforeach
     </div>
 </section>
