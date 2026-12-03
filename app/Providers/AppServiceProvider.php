@@ -7,6 +7,7 @@ use App\Domain\Widgets\CatalogHealthWidget;
 use App\Domain\Widgets\ClickVelocityWidget;
 use App\Domain\Widgets\CompetitorLeaderWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
+use App\Domain\Widgets\DirectCommerceWidget;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\RevenueEstimateWidget;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DashboardWidgetRegistry::class, function ($app): DashboardWidgetRegistry {
             $registry = new DashboardWidgetRegistry();
             $registry->register($app->make(CatalogHealthWidget::class));
+            $registry->register($app->make(DirectCommerceWidget::class));
             $registry->register($app->make(ClickVelocityWidget::class));
             $registry->register($app->make(RevenueEstimateWidget::class));
             $registry->register($app->make(ScraperFleetSlaWidget::class));

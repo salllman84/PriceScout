@@ -26,10 +26,12 @@ class User extends Authenticatable
 
     public const ROLE_EDITOR = 'editor';
 
+    public const ROLE_FULFILLMENT = 'fulfillment';
+
     public const ROLE_MERCHANT = 'merchant';
 
     /**
-     * Supported roles and display labels (internal staff + store-scoped merchant branch).
+     * Supported roles and display labels (internal staff + fulfillment + store-scoped merchant branch).
      *
      * @var array<string, string>
      */
@@ -37,6 +39,7 @@ class User extends Authenticatable
         self::ROLE_SUPER_ADMIN => 'Super Admin',
         self::ROLE_MARKETER => 'Marketer',
         self::ROLE_EDITOR => 'Editor',
+        self::ROLE_FULFILLMENT => 'Fulfillment Ops',
         self::ROLE_MERCHANT => 'Merchant Partner',
     ];
 
@@ -86,7 +89,7 @@ class User extends Authenticatable
             $preview = session('admin_impersonated_role');
 
             return is_string($preview)
-                && in_array($preview, [self::ROLE_MARKETER, self::ROLE_EDITOR, self::ROLE_MERCHANT], true);
+                && in_array($preview, [self::ROLE_MARKETER, self::ROLE_EDITOR, self::ROLE_FULFILLMENT, self::ROLE_MERCHANT], true);
         } catch (Throwable) {
             return false;
         }

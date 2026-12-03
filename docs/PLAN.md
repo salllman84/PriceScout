@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 16A — First-Party Direct Commerce Channel (`/wholesale`, `/track-order`, `/admin/direct-products`) |
+| **Active Phase** | Phase 16B — Final Direct Commerce Operations (`/admin/orders`, `DirectFulfillmentRole`, Exporters, Webhooks, 10th Widget & `PriceScout Direct` Sync) |
 | **Status** | ✅ Complete |
 | **Last Updated** | 2026-12-04 |
-| **Next Step** | Railway auto-deploy runs Phase 16A migrations (`direct_products`, `direct_price_tiers`, `direct_orders`, `direct_order_items`) and idempotently seeds starter cable SKUs |
+| **Next Step** | Railway auto-deploy serves full direct commerce fulfillment operations & automatic `PriceScout Direct` catalog comparison sync |
 
 ---
 
@@ -298,6 +298,17 @@
 - [x] Build zero-login `/wholesale`, `/wholesale/{slug}` (interactive bulk calculator + dynamic WhatsApp `wa.me` builder), signed `/wholesale/order-confirmed/{orderNumber}`, `/track-order`, header/footer navigation & XML sitemap entries
 - [x] Add `commerce.view` / `commerce.manage` to `MarketerRole`, build `/admin/direct-products` CRUD + 1-click selling mode switcher + internal margin % view, and add `commerce_whatsapp_number` & `commerce_bank_details` in `SiteSettingsService` / `/admin/settings`
 - [x] Update `AGENTS.md`, `ARCHITECTURE.md`, `PLAN.md`, `README.md`; run `npm run build`, cache checks, `CommercePricingStrategyTest` & `Phase16ADirectCommerceTest` + full `php artisan test` (`76 passed, 1,346 assertions`), commit, and push
+
+---
+
+## Phase 16B: Direct Commerce Fulfillment Operations (`app/Domain/Commerce/`)
+> _Deliverables: Order Lifecycle State Machine (`OrderStateInterface`, `DirectOrderFulfillmentService`), 3rd Orthogonal Role Branch (`DirectFulfillmentRole`), Polymorphic Exporters (`PrintableWholesaleInvoiceExporter`, `CourierDispatchCsvExporter`), Post-Commit Webhooks (`order.placed`, `stock.low_threshold`), 10th Polymorphic Widget (`DirectCommerceWidget`), and Automatic `PriceScout Direct` Comparison Catalog Sync (`DirectCatalogSyncService`)._
+
+- [x] Implement `app/Domain/Commerce/States/` (`OrderStateInterface`, `PendingOrderState` → `ConfirmedOrderState` → `PackingOrderState` → `DispatchedOrderState` → `DeliveredOrderState` / `CancelledOrderState`, `OrderStateFactory`, `InvalidOrderTransitionException`) & row-locked `DirectOrderFulfillmentService` with atomic stock restore on cancellation & `AuditLogger`
+- [x] Add 3rd orthogonal role branch `DirectFulfillmentRole` (`fulfillment`) across `StaffRoleFactory`, `User`, and `AdminImpersonationController`, scoping `/admin/orders` & `/admin/direct-products` stock updates while strictly isolating pricing/cost margin to `commerce.manage`
+- [x] Build `/admin/orders` queue (`AdminDirectOrderController`, `admin/orders.blade.php`) & `app/Domain/Commerce/Export/` (`OrderDocumentExporterFactory`, `PrintableWholesaleInvoiceExporter`, CSV-injection-guarded `CourierDispatchCsvExporter`)
+- [x] Fire `order.placed` & `stock.low_threshold` post-commit webhooks inside `DirectOrderService`, add 10th scalar-query Open/Closed `DirectCommerceWidget` (priority `15`), and sync active in-stock `hybrid`/`retail_only` SKUs under verified store `pricescout-direct` (`DirectCatalogSyncService`) with safe `ScrapeOrchestrator`/`StoreSeeder` isolation
+- [x] Update `ARCHITECTURE.md`, `PLAN.md`, `README.md`; update `OopRoleAndMonetizationTest.php` & add `Phase16BFulfillmentAndSyncTest.php`; run `npm run build`, cache checks, and full `php artisan test` (`81 passed, 1,459 assertions`), commit, and push
 
 ---
 

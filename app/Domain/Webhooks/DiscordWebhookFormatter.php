@@ -31,8 +31,8 @@ class DiscordWebhookFormatter implements WebhookPayloadFormatterInterface
 
         $color = match (true) {
             str_contains($event, 'failed') => 15158332,
-            str_contains($event, 'partial') => 15105570,
-            str_contains($event, 'triggered') => 3066993,
+            str_contains($event, 'partial') || str_contains($event, 'low_threshold') => 15105570,
+            str_contains($event, 'triggered') || str_contains($event, 'order.placed') => 3066993,
             default => 5793266,
         };
 

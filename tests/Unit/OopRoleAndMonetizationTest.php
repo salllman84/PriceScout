@@ -8,6 +8,7 @@ use App\Domain\Monetization\PerListingAffiliateStrategy;
 use App\Domain\Monetization\StoreTemplateAffiliateStrategy;
 use App\Domain\Pricing\CompetitorMatrixService;
 use App\Domain\Roles\AbstractStaffRole;
+use App\Domain\Roles\DirectFulfillmentRole;
 use App\Domain\Roles\EditorRole;
 use App\Domain\Roles\MarketerRole;
 use App\Domain\Roles\MerchantRole;
@@ -18,6 +19,7 @@ use App\Domain\Widgets\CatalogHealthWidget;
 use App\Domain\Widgets\ClickVelocityWidget;
 use App\Domain\Widgets\CompetitorLeaderWidget;
 use App\Domain\Widgets\DashboardWidgetRegistry;
+use App\Domain\Widgets\DirectCommerceWidget;
 use App\Domain\Widgets\OpenReportsQueueWidget;
 use App\Domain\Widgets\RecentAuditActivityWidget;
 use App\Domain\Widgets\RevenueEstimateWidget;
@@ -66,9 +68,10 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertInstanceOf(MarketerRole::class, StaffRoleFactory::make('marketer'));
         $this->assertInstanceOf(EditorRole::class, StaffRoleFactory::make('editor'));
         $this->assertInstanceOf(MerchantRole::class, StaffRoleFactory::make('merchant'));
+        $this->assertInstanceOf(DirectFulfillmentRole::class, StaffRoleFactory::make('fulfillment'));
         $this->assertInstanceOf(EditorRole::class, StaffRoleFactory::make('unknown_role'));
 
-        // Multi-branch verification: MerchantRole branches directly from AbstractStaffRole (orthogonal to EditorRole).
+        // Multi-branch verification: MerchantRole & DirectFulfillmentRole branch directly from AbstractStaffRole.
         $merchant = new MerchantRole();
         $this->assertInstanceOf(StaffRoleInterface::class, $merchant);
         $this->assertInstanceOf(AbstractStaffRole::class, $merchant);
@@ -76,6 +79,21 @@ class OopRoleAndMonetizationTest extends TestCase
         $this->assertTrue($merchant->can('partner.overview'));
         $this->assertFalse($merchant->can('overview.view'));
         $this->assertFalse($merchant->can('catalog.moderate'));
+
+        $fulfillment = new DirectFulfillmentRole();
+        $this->assertInstanceOf(StaffRoleInterface::class, $fulfillment);
+        $this->assertInstanceOf(AbstractStaffRole::class, $fulfillment);
+        $this->assertNotInstanceOf(EditorRole::class, $fulfillment);
+        $this->assertNotInstanceOf(MerchantRole::class, $fulfillment);
+        $this->assertTrue($fulfillment->can('overview.view'));
+        $this->assertTrue($fulfillment->can('commerce.orders.view'));
+        $this->assertTrue($fulfillment->can('commerce.orders.manage'));
+        $this->assertTrue($fulfillment->can('commerce.stock.manage'));
+        $this->assertTrue($fulfillment->can('commerce.invoices.export'));
+        $this->assertFalse($fulfillment->can('commerce.manage'));
+        $this->assertFalse($fulfillment->can('catalog.moderate'));
+        $this->assertFalse($fulfillment->can('analytics.view'));
+        $this->assertFalse($fulfillment->can('users.manage'));
     }
 
     public function test_polymorphic_navigation_and_widget_registry_filter_by_role(): void
@@ -86,12 +104,16 @@ class OopRoleAndMonetizationTest extends TestCase
         $merchantNav = array_column((new MerchantRole())->navigation(), 'label');
         $this->assertSame(['Partner Overview', 'Traffic & Statements', 'Store Profile', 'Price Disputes'], $merchantNav);
 
+        $fulfillmentNav = array_column((new DirectFulfillmentRole())->navigation(), 'label');
+        $this->assertSame(['Overview', 'Direct Orders', 'Cable Inventory'], $fulfillmentNav);
+
         $marketerNav = array_column((new MarketerRole())->navigation(), 'label');
         $this->assertSame([
             'Overview',
             'Click Analytics',
             'Search Intelligence',
             'Partner Pipeline',
+            'Direct Orders',
             'Direct Cables',
             'Stores & Scrapers',
             'Products & Affiliates',
@@ -107,6 +129,7 @@ class OopRoleAndMonetizationTest extends TestCase
             'Click Analytics',
             'Search Intelligence',
             'Partner Pipeline',
+            'Direct Orders',
             'Direct Cables',
             'Stores & Scrapers',
             'Products & Affiliates',
@@ -123,6 +146,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $registry->register(new RecentAuditActivityWidget());
         $registry->register(new SystemHealthWidget(new \App\Domain\System\SystemDiagnosticsService()));
         $registry->register(new CatalogHealthWidget(new ProductSearchService()));
+        $registry->register(new DirectCommerceWidget());
         $registry->register(new ClickVelocityWidget());
         $registry->register(new RevenueEstimateWidget());
         $registry->register(new ScraperFleetSlaWidget());
@@ -132,12 +156,16 @@ class OopRoleAndMonetizationTest extends TestCase
 
         $this->assertSame([], $registry->forRole(new MerchantRole()));
 
+        $fulfillmentWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new DirectFulfillmentRole()));
+        $this->assertSame(['catalog_health', 'direct_commerce'], $fulfillmentWidgets);
+
         $editorWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new EditorRole()));
         $this->assertSame(['catalog_health', 'open_reports_queue'], $editorWidgets);
 
         $marketerWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new MarketerRole()));
         $this->assertSame([
             'catalog_health',
+            'direct_commerce',
             'click_velocity',
             'revenue_estimate',
             'scraper_fleet_sla',
@@ -149,6 +177,7 @@ class OopRoleAndMonetizationTest extends TestCase
         $superWidgets = array_map(fn ($w) => $w->key(), $registry->forRole(new SuperAdminRole()));
         $this->assertSame([
             'catalog_health',
+            'direct_commerce',
             'click_velocity',
             'revenue_estimate',
             'scraper_fleet_sla',

@@ -23,7 +23,7 @@ class AdminImpersonationController extends Controller
     public function start(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'role' => ['required', 'string', Rule::in([User::ROLE_MARKETER, User::ROLE_EDITOR, User::ROLE_MERCHANT])],
+            'role' => ['required', 'string', Rule::in([User::ROLE_MARKETER, User::ROLE_EDITOR, User::ROLE_FULFILLMENT, User::ROLE_MERCHANT])],
             'store_id' => [
                 Rule::requiredIf(fn () => $request->input('role') === User::ROLE_MERCHANT),
                 'nullable',

@@ -90,6 +90,7 @@ class Store extends Model
             'mega-pk' => 'bg-red-100 text-red-700',
             'paklap' => 'bg-cyan-100 text-cyan-700',
             'shophive' => 'bg-orange-100 text-orange-700',
+            'pricescout-direct' => 'bg-indigo-600 text-white',
             default => 'bg-slate-200 text-slate-700',
         };
     }

@@ -16,6 +16,7 @@ final class StaffRoleFactory
             'super_admin' => new SuperAdminRole(),
             'marketer' => new MarketerRole(),
             'merchant' => new MerchantRole(),
+            'fulfillment' => new DirectFulfillmentRole(),
             default => new EditorRole(),
         };
     }
@@ -30,6 +31,7 @@ final class StaffRoleFactory
         return [
             new MarketerRole(),
             new EditorRole(),
+            new DirectFulfillmentRole(),
             new MerchantRole(),
         ];
     }

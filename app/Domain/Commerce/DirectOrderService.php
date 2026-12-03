@@ -6,6 +6,7 @@ use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\Exceptions\InvalidPaymentMethodException;
 use App\Domain\Commerce\Pricing\InvalidOrderQuantityException;
 use App\Domain\Commerce\Pricing\PricingStrategyFactory;
+use App\Domain\Webhooks\WebhookDispatcherService;
 use App\Models\DirectOrder;
 use App\Models\DirectOrderItem;
 use App\Models\DirectProduct;
@@ -20,6 +21,8 @@ class DirectOrderService
 {
     public function __construct(
         private readonly PricingStrategyFactory $pricingFactory,
+        private ?WebhookDispatcherService $webhookDispatcher = null,
+        private ?DirectCatalogSyncService $catalogSync = null,
     ) {}
 
     /**
@@ -51,7 +54,7 @@ class DirectOrderService
             throw new InvalidPaymentMethodException('Selected payment method is not supported.');
         }
 
-        return DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod): DirectOrder {
+        $order = DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod): DirectOrder {
             /** @var DirectProduct $locked */
             $locked = DirectProduct::query()
                 ->with('orderedTiers')
@@ -115,6 +118,38 @@ class DirectOrderService
 
             return $order->load('items.product');
         });
+
+        $updatedProduct = DirectProduct::query()->find($product->id);
+        if ($updatedProduct !== null) {
+            ($this->catalogSync ?? app(DirectCatalogSyncService::class))->syncProduct($updatedProduct);
+        }
+
+        $firstItem = $order->items->first();
+        $webhooks = $this->webhookDispatcher ?? app(WebhookDispatcherService::class);
+        $webhooks->dispatch('order.placed', [
+            'order_number' => $order->order_number,
+            'order_type' => $order->order_type,
+            'customer_name' => $order->customer_name,
+            'shop_name' => $order->shop_name,
+            'city' => $order->city,
+            'sku' => $firstItem?->sku_snapshot,
+            'quantity' => $firstItem?->quantity,
+            'total_pkr' => $order->total_pkr,
+            'payment_method' => $order->payment_method,
+            'summary' => "New {$order->order_type} order {$order->order_number} from {$order->customer_name} ({$order->city}) — Rs. ".number_format($order->total_pkr),
+        ]);
+
+        if ($updatedProduct !== null && $updatedProduct->stock_qty <= $updatedProduct->low_stock_threshold) {
+            $webhooks->dispatch('stock.low_threshold', [
+                'sku' => $updatedProduct->sku,
+                'title' => $updatedProduct->title,
+                'stock_qty' => $updatedProduct->stock_qty,
+                'low_stock_threshold' => $updatedProduct->low_stock_threshold,
+                'summary' => "Low cable stock alert: {$updatedProduct->sku} has only {$updatedProduct->stock_qty} pcs left (threshold {$updatedProduct->low_stock_threshold}).",
+            ]);
+        }
+
+        return $order;
     }
 
     /**

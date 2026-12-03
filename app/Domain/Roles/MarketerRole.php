@@ -39,6 +39,10 @@ class MarketerRole extends EditorRole
             'partners.manage',
             'commerce.view',
             'commerce.manage',
+            'commerce.orders.view',
+            'commerce.orders.manage',
+            'commerce.stock.manage',
+            'commerce.invoices.export',
         ])));
     }
 
@@ -49,6 +53,7 @@ class MarketerRole extends EditorRole
             $this->navItem('Click Analytics', 'admin.analytics.index', ['admin.analytics.*']),
             $this->navItem('Search Intelligence', 'admin.search.index', ['admin.search.*']),
             $this->navItem('Partner Pipeline', 'admin.partners.index', ['admin.partners.*']),
+            $this->navItem('Direct Orders', 'admin.orders.index', ['admin.orders.*']),
             $this->navItem('Direct Cables', 'admin.direct-products.index', ['admin.direct-products.*']),
             $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
             $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
@@ -63,6 +68,7 @@ class MarketerRole extends EditorRole
     {
         return [
             'catalog_health',
+            'direct_commerce',
             'click_velocity',
             'revenue_estimate',
             'competitor_leader',

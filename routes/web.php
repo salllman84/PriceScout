@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminCatalogRuleController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDirectOrderController;
 use App\Http\Controllers\Admin\AdminDirectProductController;
 use App\Http\Controllers\Admin\AdminGuideController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
@@ -192,16 +193,35 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         // First-Party Direct Commerce & Wholesale Cables
         Route::get('/direct-products', [AdminDirectProductController::class, 'index'])
-            ->middleware('permission:commerce.view')
+            ->middleware('permission:commerce.view,commerce.stock.manage')
             ->name('direct-products.index');
+        Route::post('/direct-products/{directProduct}/stock', [AdminDirectProductController::class, 'updateStock'])
+            ->middleware('permission:commerce.stock.manage,commerce.manage')
+            ->name('direct-products.stock');
         Route::middleware('permission:commerce.manage')->group(function (): void {
             Route::get('/direct-products/{directProduct}/edit', [AdminDirectProductController::class, 'edit'])->name('direct-products.edit');
             Route::post('/direct-products', [AdminDirectProductController::class, 'store'])->name('direct-products.store');
             Route::post('/direct-products/{directProduct}', [AdminDirectProductController::class, 'update'])->name('direct-products.update');
             Route::post('/direct-products/{directProduct}/selling-mode', [AdminDirectProductController::class, 'updateSellingMode'])->name('direct-products.selling-mode');
-            Route::post('/direct-products/{directProduct}/stock', [AdminDirectProductController::class, 'updateStock'])->name('direct-products.stock');
             Route::post('/direct-products/{directProduct}/toggle', [AdminDirectProductController::class, 'toggleActive'])->name('direct-products.toggle');
         });
+
+        // Direct Commerce Order Fulfillment & Exporters (Phase 16B)
+        Route::get('/orders', [AdminDirectOrderController::class, 'index'])
+            ->middleware('permission:commerce.orders.view')
+            ->name('orders.index');
+        Route::get('/orders/export-dispatch', [AdminDirectOrderController::class, 'exportDispatch'])
+            ->middleware('permission:commerce.invoices.export')
+            ->name('orders.export-dispatch');
+        Route::get('/orders/{order}/invoice', [AdminDirectOrderController::class, 'invoice'])
+            ->middleware('permission:commerce.invoices.export')
+            ->name('orders.invoice');
+        Route::post('/orders/{order}/transition', [AdminDirectOrderController::class, 'transition'])
+            ->middleware('permission:commerce.orders.manage')
+            ->name('orders.transition');
+        Route::post('/orders/{order}/update', [AdminDirectOrderController::class, 'updateDetails'])
+            ->middleware('permission:commerce.orders.manage')
+            ->name('orders.update');
 
         // Stores & Scrapers
         Route::get('/stores', [AdminStoreController::class, 'index'])

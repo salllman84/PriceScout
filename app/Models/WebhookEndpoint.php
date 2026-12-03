@@ -36,6 +36,8 @@ class WebhookEndpoint extends Model
         'report.created' => 'New Shopper Price Report',
         'partner_lead.created' => 'New B2B Partner Lead',
         'price.alert_triggered' => 'Shopper Price Drop Alert Triggered',
+        'order.placed' => 'Direct Cable Order Placed',
+        'stock.low_threshold' => 'Cable Stock Reached Low Threshold',
     ];
 
     protected $fillable = [

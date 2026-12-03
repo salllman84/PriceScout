@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Commerce\States\OrderStateFactory;
+use App\Domain\Commerce\States\OrderStateInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -31,11 +33,26 @@ class DirectOrder extends Model
         self::PAYMENT_ADVANCE_PARTIAL => '25% Advance + Balance on Delivery',
     ];
 
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PARTIAL = 'partial';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    /**
+     * @var array<string, string>
+     */
+    public const PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID => 'Unpaid',
+        self::PAYMENT_STATUS_PARTIAL => 'Advance Partial',
+        self::PAYMENT_STATUS_PAID => 'Paid',
+    ];
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_CONFIRMED = 'confirmed';
 
-    public const STATUS_PACKED = 'packed';
+    public const STATUS_PACKING = 'packing';
 
     public const STATUS_DISPATCHED = 'dispatched';
 
@@ -49,7 +66,7 @@ class DirectOrder extends Model
     public const STATUSES = [
         self::STATUS_PENDING => 'Pending Confirmation',
         self::STATUS_CONFIRMED => 'Confirmed',
-        self::STATUS_PACKED => 'Packed at Warehouse',
+        self::STATUS_PACKING => 'Packing at Warehouse',
         self::STATUS_DISPATCHED => 'Dispatched with Courier',
         self::STATUS_DELIVERED => 'Delivered',
         self::STATUS_CANCELLED => 'Cancelled',
@@ -97,5 +114,10 @@ class DirectOrder extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function state(): OrderStateInterface
+    {
+        return OrderStateFactory::make((string) ($this->status ?: self::STATUS_PENDING));
     }
 }

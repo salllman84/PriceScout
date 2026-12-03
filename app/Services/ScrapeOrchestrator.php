@@ -91,6 +91,10 @@ class ScrapeOrchestrator
         $logs = [];
 
         foreach ($stores as $store) {
+            if (($storeSlug === null || $storeSlug === '') && ! $this->supportsScraper($store->slug)) {
+                continue;
+            }
+
             if ($onStoreStart !== null) {
                 $onStoreStart($store);
             }
@@ -386,6 +390,11 @@ class ScrapeOrchestrator
             'last_scraped_at' => $timestamp,
             'updated_at' => $timestamp,
         ];
+    }
+
+    public function supportsScraper(string $slug): bool
+    {
+        return isset(self::SCRAPER_MAP[$slug]);
     }
 
     /**

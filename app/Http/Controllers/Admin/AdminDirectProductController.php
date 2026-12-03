@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Commerce\DirectCatalogSyncService;
 use App\Http\Controllers\Controller;
 use App\Models\DirectProduct;
 use App\Models\Product;
@@ -25,6 +26,7 @@ class AdminDirectProductController extends Controller
 
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly DirectCatalogSyncService $catalogSync,
     ) {}
 
     public function index(): View
@@ -96,6 +98,8 @@ class AdminDirectProductController extends Controller
             request: $request,
         );
 
+        $this->catalogSync->syncProduct($created);
+
         return redirect()
             ->route('admin.direct-products.index')
             ->with('admin_status', "Created direct cable SKU {$created->sku} ({$created->title}).");
@@ -165,6 +169,8 @@ class AdminDirectProductController extends Controller
             request: $request,
         );
 
+        $this->catalogSync->syncProduct($directProduct->fresh());
+
         return redirect()
             ->route('admin.direct-products.index')
             ->with('admin_status', "Updated SKU {$directProduct->sku} and pricing tiers.");
@@ -210,6 +216,8 @@ class AdminDirectProductController extends Controller
             request: $request,
         );
 
+        $this->catalogSync->syncProduct($directProduct->fresh());
+
         return back()->with('admin_status', "Switched {$directProduct->sku} to {$directProduct->modeLabel()}.");
     }
 
@@ -231,6 +239,8 @@ class AdminDirectProductController extends Controller
             request: $request,
         );
 
+        $this->catalogSync->syncProduct($directProduct->fresh());
+
         return back()->with('admin_status', "Updated stock for {$directProduct->sku} to ".number_format($directProduct->stock_qty).' pcs.');
     }
 
@@ -247,6 +257,8 @@ class AdminDirectProductController extends Controller
             after: ['is_active' => (bool) $directProduct->is_active],
             request: $request,
         );
+
+        $this->catalogSync->syncProduct($directProduct->fresh());
 
         return back()->with('admin_status', "{$directProduct->sku} marked ".($directProduct->is_active ? 'active' : 'paused').'.');
     }

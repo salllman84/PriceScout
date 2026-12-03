@@ -4,6 +4,9 @@
 @section('heading', 'First-Party Manufactured Cables & Wholesale Tiers')
 
 @section('content')
+@php
+    $canManageCatalog = auth()->user()->roleProfile()->can('commerce.manage');
+@endphp
 {{-- Summary Strip --}}
 <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -24,6 +27,7 @@
 </section>
 
 {{-- Create / Edit Direct SKU + Bulk Pricing Tiers --}}
+@if ($canManageCatalog)
 <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
     <div class="flex items-center justify-between gap-2">
         <h2 class="text-base font-bold text-slate-900">
@@ -179,6 +183,7 @@
         </button>
     </form>
 </section>
+@endif
 
 {{-- SKU Inventory & 1-Click Selling Mode Management --}}
 <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -192,7 +197,7 @@
     <div class="divide-y divide-slate-100">
         @foreach ($products as $skuItem)
             @php
-                $margin = $skuItem->internalGrossMarginPercent();
+                $margin = $canManageCatalog ? $skuItem->internalGrossMarginPercent() : null;
                 $lowestBulk = $skuItem->lowestBulkPricePkr();
             @endphp
             <div class="p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4 text-xs">
@@ -223,18 +228,20 @@
 
                 {{-- 1-Click Mode Switcher + Stock + Edit --}}
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <form method="POST" action="{{ route('admin.direct-products.selling-mode', $skuItem) }}" class="flex items-center gap-1.5">
-                        @csrf
-                        <select name="selling_mode" class="min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
-                            @foreach ($modes as $mKey => $mLabel)
-                                <option value="{{ $mKey }}" @selected($skuItem->selling_mode === $mKey)>{{ $mLabel }}</option>
-                            @endforeach
-                        </select>
-                        <input type="number" name="retail_price_pkr" value="{{ $skuItem->retail_price_pkr }}" placeholder="Retail PKR" class="w-24 min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 tabular-nums">
-                        <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
-                            Switch Mode
-                        </button>
-                    </form>
+                    @if ($canManageCatalog)
+                        <form method="POST" action="{{ route('admin.direct-products.selling-mode', $skuItem) }}" class="flex items-center gap-1.5">
+                            @csrf
+                            <select name="selling_mode" class="min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
+                                @foreach ($modes as $mKey => $mLabel)
+                                    <option value="{{ $mKey }}" @selected($skuItem->selling_mode === $mKey)>{{ $mLabel }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" name="retail_price_pkr" value="{{ $skuItem->retail_price_pkr }}" placeholder="Retail PKR" class="w-24 min-h-[32px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 tabular-nums">
+                            <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+                                Switch Mode
+                            </button>
+                        </form>
+                    @endif
 
                     <form method="POST" action="{{ route('admin.direct-products.stock', $skuItem) }}" class="flex items-center gap-1.5">
                         @csrf
@@ -244,16 +251,18 @@
                         </button>
                     </form>
 
-                    <a href="{{ route('admin.direct-products.edit', $skuItem) }}" class="min-h-[32px] inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50">
-                        Edit
-                    </a>
+                    @if ($canManageCatalog)
+                        <a href="{{ route('admin.direct-products.edit', $skuItem) }}" class="min-h-[32px] inline-flex items-center px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50">
+                            Edit
+                        </a>
 
-                    <form method="POST" action="{{ route('admin.direct-products.toggle', $skuItem) }}">
-                        @csrf
-                        <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                            {{ $skuItem->is_active ? 'Pause' : 'Enable' }}
-                        </button>
-                    </form>
+                        <form method="POST" action="{{ route('admin.direct-products.toggle', $skuItem) }}">
+                            @csrf
+                            <button type="submit" class="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                {{ $skuItem->is_active ? 'Pause' : 'Enable' }}
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
         @endforeach
