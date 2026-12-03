@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 15 (Final Enterprise Phase) — DevOps Control Plane, Outbound Webhooks Bus, Live FX Manager, Catalog Guardrails & Security |
+| **Active Phase** | Phase 16A — First-Party Direct Commerce Channel (`/wholesale`, `/track-order`, `/admin/direct-products`) |
 | **Status** | ✅ Complete |
-| **Last Updated** | 2026-12-03 |
-| **Next Step** | Production enterprise roadmap complete (Phases 0–15 verified and pushed to `origin/master`; ready for Railway/Aiven auto-deploy) |
+| **Last Updated** | 2026-12-04 |
+| **Next Step** | Railway auto-deploy runs Phase 16A migrations (`direct_products`, `direct_price_tiers`, `direct_orders`, `direct_order_items`) and idempotently seeds starter cable SKUs |
 
 ---
 
@@ -287,6 +287,17 @@
 - [x] Implement `brand_aliases` & `catalog_quarantine_rules`, batched cached `CatalogGuardrailService` inside `ProductMatcherService` & `ScrapeOrchestrator` (`items_skipped`), and `/admin/catalog-rules` (`permission:catalog.moderate`)
 - [x] Implement 5-attempt `RateLimiter` login lockout (`auth.lockout` audit log) in `AdminAuthController`, `SessionManagerService`, self-service `/admin/profile` device revocation, and Super Admin **Force Logout** in `/admin/users`
 - [x] Update docs (`ARCHITECTURE.md`, `PLAN.md`, `README.md`, `AGENTS.md`), run migrations, `npm run build`, cache checks, and full `php artisan test` (`70 passed, 1,255 assertions`), commit, and push
+
+---
+
+## Phase 16A: First-Party Direct Commerce Channel (`app/Domain/Commerce/`)
+> _Deliverables: Isolated `direct_products`, `direct_price_tiers`, `direct_orders`, and `direct_order_items` tables + idempotent `DirectProductSeeder` (4 SKUs: `PS-AB-18W`, `PS-AC-33W`, `PS-CC-65W`, `PS-CL-27W`), Strategy/Factory Pricing (`WholesaleTierPricingStrategy`, `SingleUnitRetailPricingStrategy`, `HybridPricingStrategy`), transactional row-locked `DirectOrderService`, zero-login `/wholesale`, `/wholesale/{slug}` interactive calculator + WhatsApp handoff, `/track-order`, and `/admin/direct-products` (`commerce.view` / `commerce.manage`) + WhatsApp/Bank settings._
+
+- [x] Create `2026_12_04_000001_create_direct_commerce_tables.php`, Eloquent models (`DirectProduct` hiding `cost_price_pkr`, `DirectPriceTier`, `DirectOrder`, `DirectOrderItem`), idempotent `DirectProductSeeder`, and `entrypoint.sh` auto-seed hook
+- [x] Implement `app/Domain/Commerce/Pricing/` (`PriceQuoteDto`, `PricingStrategyInterface`, `AbstractPricingStrategy`, `WholesaleTierPricingStrategy`, `SingleUnitRetailPricingStrategy`, `HybridPricingStrategy`, `PricingStrategyFactory`) & `DirectOrderService` (`lockForUpdate`, smart B2B payment enforcement, normalized phone tracking)
+- [x] Build zero-login `/wholesale`, `/wholesale/{slug}` (interactive bulk calculator + dynamic WhatsApp `wa.me` builder), signed `/wholesale/order-confirmed/{orderNumber}`, `/track-order`, header/footer navigation & XML sitemap entries
+- [x] Add `commerce.view` / `commerce.manage` to `MarketerRole`, build `/admin/direct-products` CRUD + 1-click selling mode switcher + internal margin % view, and add `commerce_whatsapp_number` & `commerce_bank_details` in `SiteSettingsService` / `/admin/settings`
+- [x] Update `AGENTS.md`, `ARCHITECTURE.md`, `PLAN.md`, `README.md`; run `npm run build`, cache checks, `CommercePricingStrategyTest` & `Phase16ADirectCommerceTest` + full `php artisan test` (`76 passed, 1,346 assertions`), commit, and push
 
 ---
 

@@ -22,6 +22,7 @@ if [ "${SKIP_MIGRATIONS:-false}" != "true" ]; then
     php artisan db:seed --class=StoreSeeder --force
     php artisan db:seed --class=SearchSynonymSeeder --force || true
     php artisan db:seed --class=AdminUserSeeder --force || true
+    php artisan db:seed --class=DirectProductSeeder --force || true
 fi
 
 php artisan cache:forget pricescout:nav:departments || true

@@ -20,7 +20,7 @@ The following features are **permanently OUT OF SCOPE**. Do not implement, scaff
 | 4 | Price history charts or historical price tracking |
 | 5 | Product reviews, star ratings, or quality comparisons |
 | 6 | Delivery charges, shipping times, or location-based pricing |
-| 7 | Checkout, cart, or payment processing on PriceScout |
+| 7 | Third-party store checkout/carts *(first-party zero-login direct wholesale/retail cable ordering under `/wholesale` and `/track-order` is permitted while public shopper accounts remain strictly out of scope)* |
 | 8 | Public shopper auth or public admin UIs *(one internal `/admin` platform using Laravel session authentication with `super_admin`, `marketer`, and `editor` roles for internal team members only — never linked in public header/footer, and `Disallow: /admin` in `robots.txt` — is permitted)* |
 | 9 | Product categories beyond consumer tech & computing (PC components, laptops, mobiles, tablets, accessories) |
 | 10 | Native Android / iOS mobile applications |

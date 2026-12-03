@@ -34,6 +34,8 @@ class AdminSettingsController extends Controller
                 'search_console_meta' => (string) $this->settingsService->get('search_console_meta', ''),
                 'adsense_enabled' => $this->settingsService->adsenseEnabled(),
                 'adsense_client_id' => $this->settingsService->adsenseClientId(),
+                'commerce_whatsapp_number' => $this->settingsService->commerceWhatsappNumber(),
+                'commerce_bank_details' => $this->settingsService->commerceBankDetails(),
             ],
             'currencyRates' => $currencyRates->allRates(),
         ]);
@@ -67,6 +69,8 @@ class AdminSettingsController extends Controller
             ],
             'search_console_meta' => ['nullable', 'string', 'max:255'],
             'adsense_client_id' => ['nullable', 'string', 'max:64'],
+            'commerce_whatsapp_number' => ['nullable', 'string', 'max:32'],
+            'commerce_bank_details' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $before = $this->settingsService->all();
@@ -78,6 +82,8 @@ class AdminSettingsController extends Controller
             'search_console_meta' => trim((string) ($validated['search_console_meta'] ?? '')),
             'adsense_enabled' => $request->boolean('adsense_enabled') ? '1' : '0',
             'adsense_client_id' => trim((string) ($validated['adsense_client_id'] ?? '')),
+            'commerce_whatsapp_number' => preg_replace('/[^\d+]/', '', (string) ($validated['commerce_whatsapp_number'] ?? '')) ?? '',
+            'commerce_bank_details' => trim((string) ($validated['commerce_bank_details'] ?? '')),
         ];
 
         $this->settingsService->setMany($after);

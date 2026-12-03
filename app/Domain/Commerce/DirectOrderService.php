@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Domain\Commerce;
+
+use App\Domain\Commerce\Exceptions\InsufficientStockException;
+use App\Domain\Commerce\Exceptions\InvalidPaymentMethodException;
+use App\Domain\Commerce\Pricing\InvalidOrderQuantityException;
+use App\Domain\Commerce\Pricing\PricingStrategyFactory;
+use App\Models\DirectOrder;
+use App\Models\DirectOrderItem;
+use App\Models\DirectProduct;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Transactional order placement (row-locked stock deduction & B2B payment rules)
+ * and passwordless WhatsApp-verified order tracking.
+ */
+class DirectOrderService
+{
+    public function __construct(
+        private readonly PricingStrategyFactory $pricingFactory,
+    ) {}
+
+    /**
+     * Place a direct wholesale, retail, or sample-pack order inside a locked DB transaction.
+     *
+     * @param  array{
+     *     customer_name: string,
+     *     shop_name?: string|null,
+     *     phone_whatsapp: string,
+     *     city: string,
+     *     shipping_address: string,
+     *     payment_method: string,
+     *     customer_notes?: string|null
+     * }  $customer
+     *
+     * @throws InvalidOrderQuantityException
+     * @throws InsufficientStockException
+     * @throws InvalidPaymentMethodException
+     */
+    public function placeOrder(
+        array $customer,
+        DirectProduct $product,
+        int $quantity,
+        bool $isSamplePack = false,
+    ): DirectOrder {
+        $paymentMethod = strtolower(trim((string) ($customer['payment_method'] ?? '')));
+
+        if (! array_key_exists($paymentMethod, DirectOrder::PAYMENT_METHODS)) {
+            throw new InvalidPaymentMethodException('Selected payment method is not supported.');
+        }
+
+        return DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod): DirectOrder {
+            /** @var DirectProduct $locked */
+            $locked = DirectProduct::query()
+                ->with('orderedTiers')
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $locked->is_active) {
+                throw new InvalidOrderQuantityException('This cable SKU is currently paused and unavailable for orders.');
+            }
+
+            $strategy = $this->pricingFactory->forProduct($locked);
+            $quote = $strategy->quote($locked, $quantity, $isSamplePack);
+
+            if ($quote->orderType === DirectOrder::TYPE_WHOLESALE && $paymentMethod === DirectOrder::PAYMENT_COD) {
+                throw new InvalidPaymentMethodException(
+                    'Cash on Delivery is unavailable for Wholesale Bulk orders. Please choose Bank Transfer or 25% Advance + Balance.'
+                );
+            }
+
+            if ($locked->stock_qty < $quote->quantity) {
+                throw new InsufficientStockException(
+                    "Insufficient stock: only {$locked->stock_qty} piece(s) left in factory inventory."
+                );
+            }
+
+            $locked->decrement('stock_qty', $quote->quantity);
+
+            $orderNumber = $this->generateUniqueOrderNumber();
+            $shippingFee = 0;
+            $subtotal = $quote->lineTotalPkr;
+            $total = $subtotal + $shippingFee;
+
+            $order = DirectOrder::query()->create([
+                'order_number' => $orderNumber,
+                'order_type' => $quote->orderType,
+                'customer_name' => trim((string) $customer['customer_name']),
+                'shop_name' => filled($customer['shop_name'] ?? null) ? trim((string) $customer['shop_name']) : null,
+                'phone_whatsapp' => trim((string) $customer['phone_whatsapp']),
+                'city' => trim((string) $customer['city']),
+                'shipping_address' => trim((string) $customer['shipping_address']),
+                'subtotal_pkr' => $subtotal,
+                'shipping_fee_pkr' => $shippingFee,
+                'total_pkr' => $total,
+                'payment_method' => $paymentMethod,
+                'payment_status' => 'unpaid',
+                'status' => DirectOrder::STATUS_PENDING,
+                'customer_notes' => filled($customer['customer_notes'] ?? null) ? trim((string) $customer['customer_notes']) : null,
+            ]);
+
+            DirectOrderItem::query()->create([
+                'direct_order_id' => $order->id,
+                'direct_product_id' => $locked->id,
+                'product_title_snapshot' => $locked->title,
+                'sku_snapshot' => $locked->sku,
+                'quantity' => $quote->quantity,
+                'applied_tier_label' => $quote->appliedTierLabel,
+                'unit_price_pkr' => $quote->unitPricePkr,
+                'line_total_pkr' => $quote->lineTotalPkr,
+            ]);
+
+            return $order->load('items.product');
+        });
+    }
+
+    /**
+     * Look up an order passwordlessly matching both Order Number and normalized WhatsApp digits.
+     */
+    public function trackOrder(string $orderNumber, string $phone): ?DirectOrder
+    {
+        $cleanOrder = strtoupper(trim($orderNumber));
+        $normalizedPhone = $this->normalizePhone($phone);
+
+        if ($cleanOrder === '' || strlen($normalizedPhone) < 7) {
+            return null;
+        }
+
+        $order = DirectOrder::query()
+            ->with('items.product')
+            ->where('order_number', $cleanOrder)
+            ->first();
+
+        if ($order === null) {
+            return null;
+        }
+
+        if ($this->normalizePhone((string) $order->phone_whatsapp) !== $normalizedPhone) {
+            return null;
+        }
+
+        return $order;
+    }
+
+    /**
+     * Normalize Pakistani and international phone formats (e.g. +92 300 1234567 == 0300-1234567).
+     */
+    public function normalizePhone(string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '0092')) {
+            $digits = substr($digits, 4);
+        } elseif (str_starts_with($digits, '92') && strlen($digits) >= 12) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0') && strlen($digits) >= 10) {
+            $digits = substr($digits, 1);
+        }
+
+        return $digits;
+    }
+
+    private function generateUniqueOrderNumber(): string
+    {
+        $year = now()->format('Y');
+        $prefix = "PS-{$year}-";
+
+        $latest = DirectOrder::query()
+            ->where('order_number', 'like', $prefix.'%')
+            ->orderByDesc('id')
+            ->value('order_number');
+
+        $nextSeq = 1;
+        if (is_string($latest) && preg_match('/^PS-\d{4}-(\d+)$/', $latest, $m) === 1) {
+            $nextSeq = ((int) $m[1]) + 1;
+        }
+
+        for ($i = 0; $i < 10; $i++) {
+            $candidate = sprintf('%s%04d', $prefix, $nextSeq + $i);
+            if (! DirectOrder::query()->where('order_number', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return $prefix.strtoupper(Str::random(6));
+    }
+}

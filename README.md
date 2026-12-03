@@ -100,6 +100,8 @@ docker exec pricescout-app php artisan schedule:list
 | `/department/mobiles` | Mobile Phones page with top brands bar and PTA status filter (`PTA Approved` / `Non-PTA` / `JV`) |
 | `/department/laptops` | Laptops page with top brands bar and laptop-tuned PKR budget presets |
 | `/deals` | Recent PKR price drops across all 12 stores with 0–100 Deal Quality Scores, All-Time Low tags & multi-store savings fallback |
+| `/wholesale` | Factory-direct zero-login B2B wholesale & retail cable catalog (`PS-AB-18W`, `PS-AC-33W`, `PS-CC-65W`, `PS-CL-27W`) with live bulk calculator & WhatsApp handoff |
+| `/track-order` | Passwordless dispatch & courier lookup by Order Number (`PS-YYYY-XXXX`) + normalized WhatsApp mobile number |
 | `/compare/{slugA}-vs-{slugB}` | Canonical SEO side-by-side product comparison matrix + sticky localStorage compare tray (`/compare?products=...`) |
 | `/guides` | Editorial buying guides (`buying_guides` CMS) with live `[product:slug]` price-card embeds and `Article` JSON-LD |
 | `/mobiles/under-50000` | Programmatic SEO budget landing pages (`/{department}/under-{budget}` and `/{department}/{category}/under-{budget}`) |

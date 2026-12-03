@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminCatalogRuleController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDirectProductController;
 use App\Http\Controllers\Admin\AdminGuideController;
 use App\Http\Controllers\Admin\AdminImpersonationController;
 use App\Http\Controllers\Admin\AdminPartnerController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\DealsController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\DirectStorefrontController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\OutboundClickController;
 use App\Http\Controllers\PartnerController;
@@ -55,6 +57,16 @@ Route::get('/compare/{slugA}-vs-{slugB}', [CompareController::class, 'versus'])
     ->name('compare.versus');
 Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{slug}', [GuideController::class, 'show'])->name('guides.show');
+Route::get('/wholesale', [DirectStorefrontController::class, 'index'])->name('wholesale.index');
+Route::get('/wholesale/order-confirmed/{orderNumber}', [DirectStorefrontController::class, 'confirmation'])->name('wholesale.confirmation');
+Route::get('/wholesale/{slug}', [DirectStorefrontController::class, 'show'])->name('wholesale.show');
+Route::post('/wholesale/{slug}/order', [DirectStorefrontController::class, 'placeOrder'])
+    ->middleware('throttle:5,1')
+    ->name('wholesale.order');
+Route::get('/track-order', [DirectStorefrontController::class, 'trackForm'])->name('order.track');
+Route::post('/track-order', [DirectStorefrontController::class, 'trackLookup'])
+    ->middleware('throttle:10,1')
+    ->name('order.track.lookup');
 Route::get('/out/{listing}', OutboundClickController::class)->name('out');
 Route::get('/api/suggest', SearchSuggestController::class)->name('api.suggest');
 Route::get('/partner-with-us', [PartnerController::class, 'show'])->name('partners.public');
@@ -177,6 +189,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/partners/{lead}/transition', [AdminPartnerController::class, 'transition'])
             ->middleware('permission:partners.manage')
             ->name('partners.transition');
+
+        // First-Party Direct Commerce & Wholesale Cables
+        Route::get('/direct-products', [AdminDirectProductController::class, 'index'])
+            ->middleware('permission:commerce.view')
+            ->name('direct-products.index');
+        Route::middleware('permission:commerce.manage')->group(function (): void {
+            Route::get('/direct-products/{directProduct}/edit', [AdminDirectProductController::class, 'edit'])->name('direct-products.edit');
+            Route::post('/direct-products', [AdminDirectProductController::class, 'store'])->name('direct-products.store');
+            Route::post('/direct-products/{directProduct}', [AdminDirectProductController::class, 'update'])->name('direct-products.update');
+            Route::post('/direct-products/{directProduct}/selling-mode', [AdminDirectProductController::class, 'updateSellingMode'])->name('direct-products.selling-mode');
+            Route::post('/direct-products/{directProduct}/stock', [AdminDirectProductController::class, 'updateStock'])->name('direct-products.stock');
+            Route::post('/direct-products/{directProduct}/toggle', [AdminDirectProductController::class, 'toggleActive'])->name('direct-products.toggle');
+        });
 
         // Stores & Scrapers
         Route::get('/stores', [AdminStoreController::class, 'index'])

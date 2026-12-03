@@ -570,3 +570,21 @@ classDiagram
 ### 11.5 Brute-Force Lockout & Session Security (`app/Domain/Security/`)
 
 - [`AdminAuthController`](app/Http/Controllers/Admin/AdminAuthController.php) applies a 5-attempt / 15-minute `RateLimiter` keyed by `strtolower(email)|ip`, auditing lockouts as `auth.lockout`. [`SessionManagerService`](app/Domain/Security/SessionManagerService.php) lists active database sessions on `/admin/profile`, supports self-service **Sign Out Other Sessions**, and gives Super Admins **Force Logout** per team member on `/admin/users`.
+
+---
+
+## 12. First-Party Direct Commerce & Wholesale Cables Channel (Phase 16A)
+
+### 12.1 Isolated Inventory & Order Schema
+
+- Separate tables (`direct_products`, `direct_price_tiers`, `direct_orders`, `direct_order_items`) ensure nightly `pricescout:scrape` and `pricescout:match` jobs never modify first-party stock or B2B orders.
+- [`DirectProduct`](app/Models/DirectProduct.php) hides `cost_price_pkr` from public arrays/JSON (`$hidden`) while exposing `internalGrossMarginPercent()` solely on `/admin/direct-products` (`permission:commerce.view` / `commerce.manage` on `MarketerRole` + `SuperAdminRole`; `403` for `EditorRole` & `MerchantRole`).
+- [`DirectProductSeeder`](database/seeders/DirectProductSeeder.php) idempotently seeds 4 manufactured charging/data cable SKUs (`PS-AB-18W`, `PS-AC-33W`, `PS-CC-65W`, `PS-CL-27W`) with `100 / 200 / 500+` bulk tiers and sample packs.
+
+### 12.2 Polymorphic Pricing Strategy & Transactional Checkout (`app/Domain/Commerce/`)
+
+- **Strategy & Factory Engine (`app/Domain/Commerce/Pricing/`):** [`PricingStrategyFactory`](app/Domain/Commerce/Pricing/PricingStrategyFactory.php) resolves [`PricingStrategyInterface`](app/Domain/Commerce/Pricing/PricingStrategyInterface.php) implementations extending [`AbstractPricingStrategy`](app/Domain/Commerce/Pricing/AbstractPricingStrategy.php) into immutable [`PriceQuoteDto`](app/Domain/Commerce/Pricing/PriceQuoteDto.php) quotes:
+  - [`WholesaleTierPricingStrategy`](app/Domain/Commerce/Pricing/WholesaleTierPricingStrategy.php) (`wholesale_only`: enforces `min_order_qty`, matches highest `min_qty <= quantity` bracket, supports fixed-price B2B sample packs).
+  - [`SingleUnitRetailPricingStrategy`](app/Domain/Commerce/Pricing/SingleUnitRetailPricingStrategy.php) (`retail_only`: prices `1+` single units at `retail_price_pkr`).
+  - [`HybridPricingStrategy`](app/Domain/Commerce/Pricing/HybridPricingStrategy.php) (`hybrid`: retail pricing for `1..(MOQ-1)` units, automatically switching to wholesale bulk carton tiers at `MOQ+`).
+- **Transactional Service ([`DirectOrderService`](app/Domain/Commerce/DirectOrderService.php)):** Runs `placeOrder()` inside `DB::transaction()` with `lockForUpdate()` row locking, atomic stock deduction, Pakistan B2B payment enforcement (`cod` rejected on wholesale orders; allowed on retail and sample packs), unique `PS-YYYY-XXXX` order numbering, and zero-login phone-normalized order tracking (`+92` / `0300` parity) via `/track-order`.

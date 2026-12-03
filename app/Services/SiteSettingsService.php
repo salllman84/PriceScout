@@ -24,6 +24,8 @@ class SiteSettingsService
         'search_console_meta',
         'adsense_enabled',
         'adsense_client_id',
+        'commerce_whatsapp_number',
+        'commerce_bank_details',
     ];
 
     /**
@@ -122,6 +124,43 @@ class SiteSettingsService
         }
 
         return trim((string) config('services.adsense.client_id', ''));
+    }
+
+    public function commerceWhatsappNumber(): string
+    {
+        return trim((string) ($this->get('commerce_whatsapp_number') ?? ''));
+    }
+
+    /**
+     * Digits-only international WhatsApp format compatible with https://wa.me/{digits}.
+     */
+    public function commerceWhatsappDigits(): string
+    {
+        $raw = $this->commerceWhatsappNumber();
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+
+        if ($digits === '') {
+            return '923000000000';
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0') && strlen($digits) >= 10) {
+            $digits = '92'.substr($digits, 1);
+        }
+
+        return $digits;
+    }
+
+    public function commerceBankDetails(): string
+    {
+        $stored = trim((string) ($this->get('commerce_bank_details') ?? ''));
+
+        if ($stored !== '') {
+            return $stored;
+        }
+
+        return 'Bank transfer instructions will be confirmed immediately on WhatsApp after order review.';
     }
 
     /**

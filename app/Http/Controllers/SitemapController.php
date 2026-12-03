@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BuyingGuide;
+use App\Models\DirectProduct;
 use App\Models\Product;
 use App\Services\ProductSearchService;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,8 +65,21 @@ class SitemapController extends Controller
         $urls = [
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
             ['loc' => route('deals'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('wholesale.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
             ['loc' => route('guides.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
         ];
+
+        DirectProduct::query()
+            ->active()
+            ->orderBy('id')
+            ->get(['slug'])
+            ->each(function (DirectProduct $directProduct) use (&$urls): void {
+                $urls[] = [
+                    'loc' => route('wholesale.show', $directProduct->slug),
+                    'priority' => '0.8',
+                    'changefreq' => 'weekly',
+                ];
+            });
 
         BuyingGuide::query()
             ->published()

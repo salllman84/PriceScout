@@ -37,6 +37,8 @@ class MarketerRole extends EditorRole
             'search.manage',
             'partners.view',
             'partners.manage',
+            'commerce.view',
+            'commerce.manage',
         ])));
     }
 
@@ -47,6 +49,7 @@ class MarketerRole extends EditorRole
             $this->navItem('Click Analytics', 'admin.analytics.index', ['admin.analytics.*']),
             $this->navItem('Search Intelligence', 'admin.search.index', ['admin.search.*']),
             $this->navItem('Partner Pipeline', 'admin.partners.index', ['admin.partners.*']),
+            $this->navItem('Direct Cables', 'admin.direct-products.index', ['admin.direct-products.*']),
             $this->navItem('Stores & Scrapers', 'admin.stores.index', ['admin.stores.*']),
             $this->navItem('Products & Affiliates', 'admin.products.index', ['admin.products.*', 'admin.listings.*']),
             $this->navItem('Catalog Rules', 'admin.catalog-rules.index', ['admin.catalog-rules.*']),

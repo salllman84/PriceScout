@@ -132,6 +132,12 @@
                     <span aria-hidden="true">↓</span>
                     <span>Deals</span>
                 </a>
+                <a
+                    href="{{ route('wholesale.index') }}"
+                    class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 {{ request()->routeIs('wholesale.*', 'order.track*') ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800' }}"
+                >
+                    Wholesale
+                </a>
 
                 @unless ($isHome)
                     <form
@@ -261,7 +267,9 @@
                         @endif
                     </div>
                 @endforeach
-                <div class="pt-2 border-t border-slate-100 flex items-center gap-3">
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('wholesale.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-800">Wholesale</a>
+                    <a href="{{ route('order.track') }}" class="text-sm font-medium text-slate-600 hover:text-indigo-700">Track Order</a>
                     <a href="{{ route('guides.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-800">Buying Guides</a>
                     <a href="{{ route('compare.index') }}" class="text-sm font-medium text-slate-600 hover:text-indigo-700">Compare</a>
                 </div>
@@ -278,6 +286,10 @@
             <p class="font-medium text-slate-600">PriceScout — Compare Tech Prices Across 12 Online Stores</p>
             <div class="flex flex-wrap items-center justify-center gap-3">
                 <a href="{{ route('deals') }}" class="font-medium text-emerald-700 hover:text-emerald-800 transition">Price Drops</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('wholesale.index') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Wholesale</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('order.track') }}" class="font-medium text-slate-700 hover:text-indigo-700 transition">Track Order</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
                 <a href="{{ route('guides.index') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Buying Guides</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
