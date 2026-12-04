@@ -90,42 +90,54 @@ class DirectOrderFulfillmentService
             }
 
             if ($targetKey === DirectOrder::STATUS_CANCELLED && $previousStatus !== DirectOrder::STATUS_CANCELLED) {
-                foreach ($locked->items as $item) {
-                    if ($item->direct_product_id === null || $item->quantity <= 0) {
-                        continue;
-                    }
-
-                    $lockedProduct = DirectProduct::query()
-                        ->whereKey($item->direct_product_id)
+                $qtyByProduct = $this->aggregateProductQuantities($locked);
+                if ($qtyByProduct !== []) {
+                    $lockedProducts = DirectProduct::query()
+                        ->whereIn('id', array_keys($qtyByProduct))
+                        ->orderBy('id', 'asc')
                         ->lockForUpdate()
-                        ->first();
+                        ->get()
+                        ->keyBy('id');
 
-                    if ($lockedProduct !== null) {
-                        $lockedProduct->increment('stock_qty', (int) $item->quantity);
-                        $restockedProductIds[] = (int) $lockedProduct->id;
+                    foreach ($qtyByProduct as $productId => $qty) {
+                        $lockedProduct = $lockedProducts->get($productId);
+                        if ($lockedProduct instanceof DirectProduct) {
+                            $lockedProduct->increment('stock_qty', $qty);
+                            $restockedProductIds[] = $productId;
+                        }
                     }
                 }
             } elseif ($previousStatus === DirectOrder::STATUS_CANCELLED && $targetKey === DirectOrder::STATUS_PENDING) {
-                foreach ($locked->items as $item) {
-                    if ($item->direct_product_id === null || $item->quantity <= 0) {
-                        continue;
-                    }
-
-                    $lockedProduct = DirectProduct::query()
-                        ->whereKey($item->direct_product_id)
+                $qtyByProduct = $this->aggregateProductQuantities($locked);
+                if ($qtyByProduct !== []) {
+                    $lockedProducts = DirectProduct::query()
+                        ->whereIn('id', array_keys($qtyByProduct))
+                        ->orderBy('id', 'asc')
                         ->lockForUpdate()
-                        ->first();
+                        ->get()
+                        ->keyBy('id');
 
-                    if ($lockedProduct === null || (int) $lockedProduct->stock_qty < (int) $item->quantity) {
-                        $available = $lockedProduct ? (int) $lockedProduct->stock_qty : 0;
-                        $skuLabel = $item->sku_snapshot ?: 'cable SKU';
-                        throw new InsufficientStockException(
-                            "Cannot restore order {$locked->order_number}: {$skuLabel} requires {$item->quantity} pcs, but only {$available} pcs remain in stock."
-                        );
+                    // Validate stock across EVERY SKU before deducting any inventory
+                    foreach ($qtyByProduct as $productId => $qty) {
+                        $lockedProduct = $lockedProducts->get($productId);
+                        if (! $lockedProduct instanceof DirectProduct || (int) $lockedProduct->stock_qty < $qty) {
+                            $available = $lockedProduct instanceof DirectProduct ? (int) $lockedProduct->stock_qty : 0;
+                            $skuLabel = $lockedProduct instanceof DirectProduct
+                                ? $lockedProduct->sku
+                                : ((string) $locked->items->firstWhere('direct_product_id', $productId)?->sku_snapshot ?: 'cable SKU');
+                            throw new InsufficientStockException(
+                                "Cannot restore order {$locked->order_number}: {$skuLabel} requires {$qty} pcs, but only {$available} pcs remain in stock."
+                            );
+                        }
                     }
 
-                    $lockedProduct->decrement('stock_qty', (int) $item->quantity);
-                    $restockedProductIds[] = (int) $lockedProduct->id;
+                    foreach ($qtyByProduct as $productId => $qty) {
+                        $lockedProduct = $lockedProducts->get($productId);
+                        if ($lockedProduct instanceof DirectProduct) {
+                            $lockedProduct->decrement('stock_qty', $qty);
+                            $restockedProductIds[] = $productId;
+                        }
+                    }
                 }
             }
 
@@ -212,5 +224,26 @@ class DirectOrderFulfillmentService
         );
 
         return $order;
+    }
+
+    /**
+     * Aggregate line item quantities grouped by direct_product_id in ascending primary key order.
+     *
+     * @return array<int, int>
+     */
+    private function aggregateProductQuantities(DirectOrder $order): array
+    {
+        $totals = [];
+        foreach ($order->items as $item) {
+            if ($item->direct_product_id === null || $item->quantity <= 0) {
+                continue;
+            }
+            $id = (int) $item->direct_product_id;
+            $totals[$id] = ($totals[$id] ?? 0) + (int) $item->quantity;
+        }
+
+        ksort($totals, SORT_NUMERIC);
+
+        return $totals;
     }
 }

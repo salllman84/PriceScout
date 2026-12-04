@@ -5,6 +5,7 @@ namespace App\Domain\Widgets;
 use App\Models\DirectOrder;
 use App\Models\DirectOrderItem;
 use App\Models\DirectProduct;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -75,12 +76,49 @@ class DirectCommerceWidget extends AbstractDashboardWidget
             ])
             ->all();
 
+        $canSeeProfit = Auth::user()?->roleProfile()?->can('commerce.manage') ?? false;
+        $profitMetrics = $canSeeProfit ? self::computeProfitSummary30d() : null;
+
         return [
             'pending_orders' => $pendingOrders,
             'in_progress_orders' => $inProgressOrders,
             'sold_30d_units' => $sold30dUnits,
             'revenue_30d_pkr' => $revenue30dPkr,
             'low_stock_skus' => $lowStockSkus,
+            'gross_profit_30d_pkr' => $profitMetrics['gross_profit_pkr'] ?? null,
+            'net_margin_30d_percent' => $profitMetrics['net_margin_percent'] ?? null,
+        ];
+    }
+
+    /**
+     * Scalar 30-day gross profit and net margin computed from historical unit_cost_snapshot_pkr.
+     * Callers must strictly gate visibility behind permission 'commerce.manage'.
+     *
+     * @return array{gross_profit_pkr: int, net_margin_percent: ?float, costed_revenue_pkr: int}
+     */
+    public static function computeProfitSummary30d(): array
+    {
+        $cutoff = now()->subDays(30);
+
+        $profitRow = DB::table('direct_order_items as doi')
+            ->join('direct_orders as do', 'do.id', '=', 'doi.direct_order_id')
+            ->where('do.status', '!=', DirectOrder::STATUS_CANCELLED)
+            ->where('do.created_at', '>=', $cutoff)
+            ->whereNotNull('doi.unit_cost_snapshot_pkr')
+            ->selectRaw('COALESCE(SUM(doi.line_total_pkr), 0) as costed_revenue_pkr, COALESCE(SUM(doi.unit_cost_snapshot_pkr * doi.quantity), 0) as costed_cogs_pkr')
+            ->first();
+
+        $costedRevenue = (int) ($profitRow->costed_revenue_pkr ?? 0);
+        $costedCogs = (int) ($profitRow->costed_cogs_pkr ?? 0);
+        $grossProfit = $costedRevenue - $costedCogs;
+        $netMargin = $costedRevenue > 0
+            ? round(($grossProfit / $costedRevenue) * 100, 1)
+            : null;
+
+        return [
+            'gross_profit_pkr' => $grossProfit,
+            'net_margin_percent' => $netMargin,
+            'costed_revenue_pkr' => $costedRevenue,
         ];
     }
 

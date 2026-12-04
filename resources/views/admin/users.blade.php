@@ -10,7 +10,7 @@
         @csrf
         <div>
             <h2 class="text-base font-bold text-slate-900">Add Team / Partner Account</h2>
-            <p class="text-xs text-slate-500">Create an Admin, Marketer, Editor, or store-scoped Merchant Partner account.</p>
+            <p class="text-xs text-slate-500">Create a Super Admin, Marketer, Editor, Fulfillment Ops, or store-scoped Merchant Partner account.</p>
         </div>
 
         <div>
@@ -63,8 +63,11 @@
                 <div class="p-4 sm:p-5 flex flex-col gap-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-slate-900 text-sm">{{ $member->name }}</span>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-white">
+                                    {{ $member->roleProfile()->label() }}
+                                </span>
                                 <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $member->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
                                     {{ $member->is_active ? 'Active' : 'Inactive' }}
                                 </span>

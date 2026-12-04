@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Active Phase** | Phase 17 — Checkout Anti-Tampering Hardening, 4 Cable SVG Graphics, Responsive UI Fixes, Order Restore & In-Store vs. Out-Store Admin Separation |
-| **Status** | ✅ Complete |
+| **Active Phase** | Phase 18 (Final Pre-Freeze Launch Polish) — `Fulfillment Ops` Users, Cost Snapshots, Multi-SKU Wholesale Bag, Trust Pages & Branded Error Views |
+| **Status** | ✅ Complete (Pre-Defense Freeze Ready) |
 | **Last Updated** | 2026-12-04 |
-| **Next Step** | Railway auto-deploy runs Phase 17 cable SVG backfill migration and serves hardened checkout + separated In-Store/Out-Store Admin workspaces |
+| **Next Step** | Railway auto-deploy runs `unit_cost_snapshot_pkr` migration & backfill cleanly; platform ready for FYP freeze & live demo |
 
 ---
 
@@ -321,6 +321,17 @@
 - [x] Make cancelled orders recoverable (`CancelledOrderState` -> `pending`) with locked stock verification (`422 InsufficientStockException`), `direct_order.restored` audit logging, `Private Team Note`, and clean Stage Actions toolbar on `/admin/orders`
 - [x] Implement 4-group `groupedNavigation()` (`Command Center`, `In-Store (Our Cables)`, `Out-Store (External Stores)`, `Growth & Platform`) & `DashboardWidgetInterface::domain()` (`in_store`, `out_store`, `platform`) workspace tabs on `/admin`
 - [x] Update `ARCHITECTURE.md`, `PLAN.md`, `README.md`; add `Phase17SecurityUxAndWorkspaceSeparationTest.php` + update `OopRoleAndMonetizationTest.php` & `Phase16BFulfillmentAndSyncTest.php`; run `npm run build`, cache checks, and full `php artisan test` (`86 passed, 1,579 assertions`), commit, and push
+
+---
+
+## Phase 18: Final Pre-Freeze Launch Polish (`app/Domain/Commerce/`)
+> _Deliverables: Dynamic `StaffRoleFactory` user management fixing `Fulfillment Ops` creation, `unit_cost_snapshot_pkr` historical snapshot & backfill + privacy-gated profit/margin analytics, zero-login Multi-SKU Wholesale Bag (`/wholesale/bag`) with ascending-ID deadlock-free locking, `/about`, `/privacy`, `/warranty-and-returns` Trust pages, and branded `403`/`500` error views._
+
+- [x] Source `/admin/users` roles, validation, sorting & badges dynamically from `StaffRoleFactory` so `Fulfillment Ops` (`fulfillment`) is first-class without `store_id`
+- [x] Add migration `2026_12_04_000003_add_unit_cost_snapshot_to_direct_order_items_table.php` + `DirectOrderItem::$hidden` snapshot + `commerce.manage`-gated 30d Gross Profit & Net Margin analytics in `DirectCommerceWidget` and `/admin/orders`
+- [x] Build zero-login Multi-SKU Wholesale Bag (`GET /wholesale/bag`, `GET /wholesale/bag-quote`, `POST /wholesale/bag/order`) backed by `DirectOrderService::placeMultiItemOrder()` with ascending-ID `lockForUpdate()`, combined wholesale/retail COD rules, atomic multi-SKU cancel/restore inside `DirectOrderFulfillmentService`, and `localStorage` `pricescout_wholesale_bag` tray/builder JS
+- [x] Implement `TrustPageController` (`/about`, `/privacy`, `/warranty-and-returns`), footer/sitemap registration, and standalone PriceScout-branded `errors/403.blade.php` & `errors/500.blade.php`
+- [x] Update `ARCHITECTURE.md`, `PLAN.md`, `README.md`; add `Phase18LaunchPolishAndMultiSkuBagTest.php`; run `npm run build`, cache checks, and full `php artisan test` (`90 passed, 1,692 assertions`), commit, and push
 
 ---
 

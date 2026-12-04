@@ -19,6 +19,9 @@
                 Manufactured Type-A, Type-B, Type-C, and Apple Lightning cables (18W–100W) priced for mobile shopkeepers across Pakistan (100 / 200 / 500+ pcs tiers) and direct single-piece buyers on hybrid SKUs. Zero login required.
             </p>
             <div class="pt-2 flex flex-wrap items-center gap-3">
+                <a href="{{ route('wholesale.bag') }}" class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                    Wholesale Bag (<span data-wholesale-bag-count>0</span>) →
+                </a>
                 <a href="{{ route('order.track') }}" class="inline-flex items-center px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs sm:text-sm font-bold shadow-xs transition">
                     Track Existing Order →
                 </a>
@@ -152,13 +155,31 @@
                         </div>
                     </div>
 
-                    <div class="px-6 pb-6 pt-0 flex items-center justify-between gap-3">
+                    <div class="px-6 pb-6 pt-0 flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-semibold {{ $cable->stock_qty > 0 ? 'text-emerald-700' : 'text-rose-600' }}">
                             {{ $cable->stock_qty > 0 ? number_format($cable->stock_qty).' pcs in factory stock' : 'Out of stock' }}
                         </span>
-                        <a href="{{ route('wholesale.show', $cable->slug) }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
-                            Configure Order →
-                        </a>
+                        <div class="flex items-center gap-2">
+                            @if ($cable->stock_qty > 0)
+                                @php
+                                    $defaultBagQty = $cable->selling_mode === \App\Models\DirectProduct::MODE_WHOLESALE_ONLY
+                                        ? (int) $cable->min_order_qty
+                                        : ($cable->selling_mode === \App\Models\DirectProduct::MODE_RETAIL_ONLY ? 1 : (int) $cable->min_order_qty);
+                                @endphp
+                                <button
+                                    type="button"
+                                    data-add-wholesale-bag
+                                    data-bag-slug="{{ $cable->slug }}"
+                                    data-bag-qty="{{ $defaultBagQty }}"
+                                    class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer"
+                                >
+                                    + Add to Bag
+                                </button>
+                            @endif
+                            <a href="{{ route('wholesale.show', $cable->slug) }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+                                Configure Order →
+                            </a>
+                        </div>
                     </div>
                 </article>
             @endforeach

@@ -24,6 +24,8 @@ class DirectOrderService
 
     public const MAX_UNPAID_PENDING_PER_24H = 3;
 
+    public const MAX_BAG_SKUS = 10;
+
     public function __construct(
         private readonly PricingStrategyFactory $pricingFactory,
         private ?WebhookDispatcherService $webhookDispatcher = null,
@@ -31,7 +33,7 @@ class DirectOrderService
     ) {}
 
     /**
-     * Place a direct wholesale, retail, or sample-pack order inside a locked DB transaction.
+     * Place a single-SKU direct wholesale, retail, or sample-pack order.
      *
      * @param  array{
      *     customer_name: string,
@@ -54,31 +56,59 @@ class DirectOrderService
         int $quantity,
         bool $isSamplePack = false,
     ): DirectOrder {
+        return $this->placeMultiItemOrder($customer, [
+            [
+                'direct_product_id' => $product->id,
+                'quantity' => $quantity,
+                'is_sample_pack' => $isSamplePack,
+            ],
+        ]);
+    }
+
+    /**
+     * Place a multi-SKU combined wholesale/retail order inside one deadlock-safe transaction
+     * locking all cable SKUs in ascending primary key id order.
+     *
+     * @param  array{
+     *     customer_name: string,
+     *     shop_name?: string|null,
+     *     phone_whatsapp: string,
+     *     city: string,
+     *     shipping_address: string,
+     *     payment_method: string,
+     *     customer_notes?: string|null
+     * }  $customer
+     * @param  list<array{direct_product_id: int|string, quantity: int|string, is_sample_pack?: bool|int|string|null}>  $requestedItems
+     *
+     * @throws InvalidOrderQuantityException
+     * @throws InsufficientStockException
+     * @throws InvalidPaymentMethodException
+     * @throws OrderRateLimitException
+     */
+    public function placeMultiItemOrder(
+        array $customer,
+        array $requestedItems,
+    ): DirectOrder {
         $paymentMethod = strtolower(trim((string) ($customer['payment_method'] ?? '')));
 
         if (! array_key_exists($paymentMethod, DirectOrder::PAYMENT_METHODS)) {
             throw new InvalidPaymentMethodException('Selected payment method is not supported.');
         }
 
-        if (! $isSamplePack && $quantity < 1) {
-            throw new InvalidOrderQuantityException(
-                'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
-            );
-        }
+        $consolidated = $this->consolidateRequestedItems($requestedItems);
+        $sortedProductIds = array_keys($consolidated);
+        sort($sortedProductIds, SORT_NUMERIC);
 
         $normalizedCustomerPhone = $this->normalizePhone((string) ($customer['phone_whatsapp'] ?? ''));
 
-        $order = DB::transaction(function () use ($customer, $product, $quantity, $isSamplePack, $paymentMethod, $normalizedCustomerPhone): DirectOrder {
-            /** @var DirectProduct $locked */
-            $locked = DirectProduct::query()
+        $order = DB::transaction(function () use ($customer, $consolidated, $sortedProductIds, $paymentMethod, $normalizedCustomerPhone): DirectOrder {
+            $lockedProducts = DirectProduct::query()
                 ->with('orderedTiers')
-                ->whereKey($product->id)
+                ->whereIn('id', $sortedProductIds)
+                ->orderBy('id', 'asc')
                 ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $locked->is_active) {
-                throw new InvalidOrderQuantityException('This cable SKU is currently paused and unavailable for orders.');
-            }
+                ->get()
+                ->keyBy('id');
 
             if ($normalizedCustomerPhone !== '') {
                 $recentPendingUnpaid = DirectOrder::query()
@@ -96,41 +126,78 @@ class DirectOrderService
                 }
             }
 
-            $effectiveQuantity = $isSamplePack
-                ? (int) $locked->sample_pack_qty
-                : $quantity;
+            $evaluatedLines = [];
+            $hasWholesaleLine = false;
+            $hasRetailLine = false;
+            $subtotal = 0;
 
-            $strategy = $this->pricingFactory->forProduct($locked);
-            $quote = $strategy->quote($locked, $effectiveQuantity, $isSamplePack);
+            foreach ($sortedProductIds as $productId) {
+                $locked = $lockedProducts->get($productId);
+                if (! $locked instanceof DirectProduct) {
+                    throw new InvalidOrderQuantityException('Selected cable SKU could not be found.');
+                }
 
-            if ($quote->orderType === DirectOrder::TYPE_WHOLESALE && $paymentMethod === DirectOrder::PAYMENT_COD) {
+                if (! $locked->is_active) {
+                    throw new InvalidOrderQuantityException("Cable SKU {$locked->sku} is currently paused and unavailable for orders.");
+                }
+
+                $entry = $consolidated[$productId];
+                $isSamplePack = $entry['is_sample_pack'];
+                $effectiveQuantity = $isSamplePack
+                    ? (int) $locked->sample_pack_qty
+                    : $entry['quantity'];
+
+                if (! $isSamplePack && $effectiveQuantity < 1) {
+                    throw new InvalidOrderQuantityException(
+                        'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
+                    );
+                }
+
+                $strategy = $this->pricingFactory->forProduct($locked);
+                $quote = $strategy->quote($locked, $effectiveQuantity, $isSamplePack);
+
+                if ($locked->stock_qty < $quote->quantity) {
+                    throw new InsufficientStockException(
+                        "Insufficient stock for {$locked->sku}: only {$locked->stock_qty} piece(s) left in factory inventory."
+                    );
+                }
+
+                if (! $isSamplePack && $quote->quantity > self::MAX_ORDER_QUANTITY) {
+                    throw new InvalidOrderQuantityException(
+                        'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
+                    );
+                }
+
+                if ($quote->orderType === DirectOrder::TYPE_WHOLESALE) {
+                    $hasWholesaleLine = true;
+                } elseif ($quote->orderType === DirectOrder::TYPE_RETAIL) {
+                    $hasRetailLine = true;
+                }
+
+                $subtotal += $quote->lineTotalPkr;
+                $evaluatedLines[] = [
+                    'product' => $locked,
+                    'quote' => $quote,
+                ];
+            }
+
+            $combinedOrderType = $hasWholesaleLine
+                ? DirectOrder::TYPE_WHOLESALE
+                : ($hasRetailLine ? DirectOrder::TYPE_RETAIL : DirectOrder::TYPE_SAMPLE_PACK);
+
+            if ($combinedOrderType === DirectOrder::TYPE_WHOLESALE && $paymentMethod === DirectOrder::PAYMENT_COD) {
                 throw new InvalidPaymentMethodException(
                     'Cash on Delivery is unavailable for Wholesale Bulk orders. Please choose Bank Transfer or 25% Advance + Balance.'
                 );
             }
 
-            if ($locked->stock_qty < $quote->quantity) {
-                throw new InsufficientStockException(
-                    "Insufficient stock: only {$locked->stock_qty} piece(s) left in factory inventory."
-                );
-            }
-
-            if (! $isSamplePack && $quote->quantity > self::MAX_ORDER_QUANTITY) {
-                throw new InvalidOrderQuantityException(
-                    'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
-                );
-            }
-
-            $locked->decrement('stock_qty', $quote->quantity);
-
             $orderNumber = $this->generateUniqueOrderNumber();
             $shippingFee = 0;
-            $subtotal = $quote->lineTotalPkr;
             $total = $subtotal + $shippingFee;
 
             $order = DirectOrder::query()->create([
                 'order_number' => $orderNumber,
-                'order_type' => $quote->orderType,
+                'order_type' => $combinedOrderType,
                 'customer_name' => trim((string) $customer['customer_name']),
                 'shop_name' => filled($customer['shop_name'] ?? null) ? trim((string) $customer['shop_name']) : null,
                 'phone_whatsapp' => trim((string) $customer['phone_whatsapp']),
@@ -145,26 +212,42 @@ class DirectOrderService
                 'customer_notes' => filled($customer['customer_notes'] ?? null) ? trim((string) $customer['customer_notes']) : null,
             ]);
 
-            DirectOrderItem::query()->create([
-                'direct_order_id' => $order->id,
-                'direct_product_id' => $locked->id,
-                'product_title_snapshot' => $locked->title,
-                'sku_snapshot' => $locked->sku,
-                'quantity' => $quote->quantity,
-                'applied_tier_label' => $quote->appliedTierLabel,
-                'unit_price_pkr' => $quote->unitPricePkr,
-                'line_total_pkr' => $quote->lineTotalPkr,
-            ]);
+            foreach ($evaluatedLines as $line) {
+                /** @var DirectProduct $locked */
+                $locked = $line['product'];
+                $quote = $line['quote'];
+
+                $locked->decrement('stock_qty', $quote->quantity);
+
+                DirectOrderItem::query()->create([
+                    'direct_order_id' => $order->id,
+                    'direct_product_id' => $locked->id,
+                    'product_title_snapshot' => $locked->title,
+                    'sku_snapshot' => $locked->sku,
+                    'quantity' => $quote->quantity,
+                    'applied_tier_label' => $quote->appliedTierLabel,
+                    'unit_price_pkr' => $quote->unitPricePkr,
+                    'unit_cost_snapshot_pkr' => $locked->cost_price_pkr !== null ? (int) $locked->cost_price_pkr : null,
+                    'line_total_pkr' => $quote->lineTotalPkr,
+                ]);
+            }
 
             return $order->load('items.product');
         });
 
-        $updatedProduct = DirectProduct::query()->find($product->id);
-        if ($updatedProduct !== null) {
-            ($this->catalogSync ?? app(DirectCatalogSyncService::class))->syncProduct($updatedProduct);
+        $updatedProducts = DirectProduct::query()
+            ->whereIn('id', $sortedProductIds)
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $catalogSync = $this->catalogSync ?? app(DirectCatalogSyncService::class);
+        foreach ($updatedProducts as $updatedProduct) {
+            $catalogSync->syncProduct($updatedProduct);
         }
 
-        $firstItem = $order->items->first();
+        $skuList = $order->items->pluck('sku_snapshot')->implode(', ');
+        $totalUnits = (int) $order->items->sum('quantity');
+
         $webhooks = $this->webhookDispatcher ?? app(WebhookDispatcherService::class);
         $webhooks->dispatch('order.placed', [
             'order_number' => $order->order_number,
@@ -172,24 +255,80 @@ class DirectOrderService
             'customer_name' => $order->customer_name,
             'shop_name' => $order->shop_name,
             'city' => $order->city,
-            'sku' => $firstItem?->sku_snapshot,
-            'quantity' => $firstItem?->quantity,
+            'sku' => $skuList,
+            'item_count' => $order->items->count(),
+            'quantity' => $totalUnits,
             'total_pkr' => $order->total_pkr,
             'payment_method' => $order->payment_method,
-            'summary' => "New {$order->order_type} order {$order->order_number} from {$order->customer_name} ({$order->city}) — Rs. ".number_format($order->total_pkr),
+            'summary' => "New {$order->order_type} order {$order->order_number} ({$skuList}, {$totalUnits} pcs) from {$order->customer_name} ({$order->city}) — Rs. ".number_format($order->total_pkr),
         ]);
 
-        if ($updatedProduct !== null && $updatedProduct->stock_qty <= $updatedProduct->low_stock_threshold) {
-            $webhooks->dispatch('stock.low_threshold', [
-                'sku' => $updatedProduct->sku,
-                'title' => $updatedProduct->title,
-                'stock_qty' => $updatedProduct->stock_qty,
-                'low_stock_threshold' => $updatedProduct->low_stock_threshold,
-                'summary' => "Low cable stock alert: {$updatedProduct->sku} has only {$updatedProduct->stock_qty} pcs left (threshold {$updatedProduct->low_stock_threshold}).",
-            ]);
+        foreach ($updatedProducts as $updatedProduct) {
+            if ($updatedProduct->stock_qty <= $updatedProduct->low_stock_threshold) {
+                $webhooks->dispatch('stock.low_threshold', [
+                    'sku' => $updatedProduct->sku,
+                    'title' => $updatedProduct->title,
+                    'stock_qty' => $updatedProduct->stock_qty,
+                    'low_stock_threshold' => $updatedProduct->low_stock_threshold,
+                    'summary' => "Low cable stock alert: {$updatedProduct->sku} has only {$updatedProduct->stock_qty} pcs left (threshold {$updatedProduct->low_stock_threshold}).",
+                ]);
+            }
         }
 
         return $order;
+    }
+
+    /**
+     * Consolidate duplicate product IDs cleanly and enforce 1..10 distinct SKU bag boundaries.
+     *
+     * @param  list<array{direct_product_id: int|string, quantity: int|string, is_sample_pack?: bool|int|string|null}>  $requestedItems
+     * @return array<int, array{quantity: int, is_sample_pack: bool}>
+     */
+    private function consolidateRequestedItems(array $requestedItems): array
+    {
+        if ($requestedItems === []) {
+            throw new InvalidOrderQuantityException('Please add at least one cable SKU before placing an order.');
+        }
+
+        $consolidated = [];
+
+        foreach ($requestedItems as $item) {
+            $productId = (int) ($item['direct_product_id'] ?? 0);
+            if ($productId <= 0) {
+                throw new InvalidOrderQuantityException('Invalid cable SKU selected.');
+            }
+
+            $isSample = filter_var($item['is_sample_pack'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $qty = (int) ($item['quantity'] ?? 0);
+
+            if (! $isSample && $qty < 1) {
+                throw new InvalidOrderQuantityException(
+                    'Order quantity must be between 1 and '.number_format(self::MAX_ORDER_QUANTITY).' pieces.'
+                );
+            }
+
+            if (! isset($consolidated[$productId])) {
+                $consolidated[$productId] = [
+                    'quantity' => $qty,
+                    'is_sample_pack' => $isSample,
+                ];
+            } else {
+                // Merge quantities for repeated SKU entries cleanly
+                if ($isSample || $consolidated[$productId]['is_sample_pack']) {
+                    $consolidated[$productId]['is_sample_pack'] = true;
+                } else {
+                    $consolidated[$productId]['quantity'] += $qty;
+                }
+            }
+
+            if (count($consolidated) > self::MAX_BAG_SKUS) {
+                throw new InvalidOrderQuantityException(
+                    'You can include up to '.self::MAX_BAG_SKUS.' distinct cable SKUs in a single wholesale bag order.'
+                );
+            }
+        }
+
+        return $consolidated;
     }
 
     /**

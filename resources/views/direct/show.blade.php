@@ -288,6 +288,15 @@
                         Confirm Direct Order →
                     </button>
 
+                    <button
+                        type="button"
+                        data-add-wholesale-bag-from-form
+                        data-bag-slug="{{ $product->slug }}"
+                        class="w-full min-h-[40px] px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+                    >
+                        + Add to Wholesale Bag (Combine SKUs)
+                    </button>
+
                     <a
                         href="https://wa.me/{{ $whatsappDigits }}"
                         target="_blank"

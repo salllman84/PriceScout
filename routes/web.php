@@ -34,6 +34,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SearchSuggestController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TrustPageController;
 use Illuminate\Support\Facades\Route;
 
 // Public Shopper Routes (100% Login-Free)
@@ -59,6 +60,11 @@ Route::get('/compare/{slugA}-vs-{slugB}', [CompareController::class, 'versus'])
 Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{slug}', [GuideController::class, 'show'])->name('guides.show');
 Route::get('/wholesale', [DirectStorefrontController::class, 'index'])->name('wholesale.index');
+Route::get('/wholesale/bag', [DirectStorefrontController::class, 'bag'])->name('wholesale.bag');
+Route::get('/wholesale/bag-quote', [DirectStorefrontController::class, 'bagQuote'])->name('wholesale.bag.quote');
+Route::post('/wholesale/bag/order', [DirectStorefrontController::class, 'placeBagOrder'])
+    ->middleware('throttle:5,1')
+    ->name('wholesale.bag.order');
 Route::get('/wholesale/order-confirmed/{orderNumber}', [DirectStorefrontController::class, 'confirmation'])->name('wholesale.confirmation');
 Route::get('/wholesale/{slug}', [DirectStorefrontController::class, 'show'])->name('wholesale.show');
 Route::post('/wholesale/{slug}/order', [DirectStorefrontController::class, 'placeOrder'])
@@ -68,6 +74,9 @@ Route::get('/track-order', [DirectStorefrontController::class, 'trackForm'])->na
 Route::post('/track-order', [DirectStorefrontController::class, 'trackLookup'])
     ->middleware('throttle:10,1')
     ->name('order.track.lookup');
+Route::get('/about', [TrustPageController::class, 'about'])->name('trust.about');
+Route::get('/privacy', [TrustPageController::class, 'privacy'])->name('trust.privacy');
+Route::get('/warranty-and-returns', [TrustPageController::class, 'warranty'])->name('trust.warranty');
 Route::get('/out/{listing}', OutboundClickController::class)->name('out');
 Route::get('/api/suggest', SearchSuggestController::class)->name('api.suggest');
 Route::get('/partner-with-us', [PartnerController::class, 'show'])->name('partners.public');

@@ -22,6 +22,35 @@ final class StaffRoleFactory
     }
 
     /**
+     * Return all concrete role instances in display priority order.
+     *
+     * @return list<StaffRoleInterface>
+     */
+    public static function allRoles(): array
+    {
+        return [
+            new SuperAdminRole(),
+            new MarketerRole(),
+            new EditorRole(),
+            new DirectFulfillmentRole(),
+            new MerchantRole(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function roleOptions(): array
+    {
+        $options = [];
+        foreach (self::allRoles() as $role) {
+            $options[$role->key()] = $role->label();
+        }
+
+        return $options;
+    }
+
+    /**
      * Return all previewable/non-super roles suitable for Super Admin role preview mode.
      *
      * @return list<StaffRoleInterface>

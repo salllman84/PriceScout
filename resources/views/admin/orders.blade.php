@@ -3,6 +3,7 @@
 @php
     $canManageOrders = auth()->user()->roleProfile()->can('commerce.orders.manage');
     $canExportInvoices = auth()->user()->roleProfile()->can('commerce.invoices.export');
+    $canSeeProfit = auth()->user()->roleProfile()->can('commerce.manage');
     $totalCount = array_sum($counts);
 @endphp
 
@@ -14,6 +15,25 @@
     <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
         {{ $transitionError }}
     </div>
+@endif
+
+@if ($canSeeProfit && ! empty($profitSummary))
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="font-semibold uppercase tracking-wide text-slate-500">30-Day Costed Revenue</div>
+            <div class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">Rs. {{ number_format($profitSummary['costed_revenue_pkr']) }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
+            <div class="font-semibold uppercase tracking-wide text-indigo-700">30-Day Direct Gross Profit</div>
+            <div class="mt-1 text-xl font-extrabold text-indigo-950 tabular-nums">Rs. {{ number_format($profitSummary['gross_profit_pkr']) }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
+            <div class="font-semibold uppercase tracking-wide text-emerald-700">30-Day Net Margin</div>
+            <div class="mt-1 text-xl font-extrabold text-emerald-900 tabular-nums">
+                {{ $profitSummary['net_margin_percent'] !== null ? number_format((float) $profitSummary['net_margin_percent'], 1).'%' : '—' }}
+            </div>
+        </div>
+    </section>
 @endif
 
 {{-- Order Lifecycle Stage Tabs --}}

@@ -302,10 +302,26 @@
                 <span class="text-slate-300" aria-hidden="true">·</span>
                 <a href="{{ route('partners.public') }}" class="font-medium text-indigo-700 hover:text-indigo-800 transition">Partner With Us</a>
                 <span class="text-slate-300" aria-hidden="true">·</span>
-                <span>Prices normalized to PKR for comparison. Purchases are completed directly on each store's website.</span>
+                <a href="{{ route('trust.about') }}" class="font-medium text-slate-600 hover:text-indigo-700 transition">About</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('trust.privacy') }}" class="font-medium text-slate-600 hover:text-indigo-700 transition">Privacy</a>
+                <span class="text-slate-300" aria-hidden="true">·</span>
+                <a href="{{ route('trust.warranty') }}" class="font-medium text-slate-600 hover:text-indigo-700 transition">Warranty &amp; Returns</a>
             </div>
         </div>
     </footer>
+
+    @if (request()->routeIs('wholesale.*') && ! request()->routeIs('wholesale.bag*'))
+        <div data-wholesale-bag-bar class="hidden fixed bottom-4 right-4 z-40">
+            <a
+                href="{{ route('wholesale.bag') }}"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xl border border-indigo-400/50 transition"
+            >
+                <span>Wholesale Bag (<span data-wholesale-bag-count>0</span>)</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    @endif
 
     <div data-compare-tray class="hidden fixed bottom-3 inset-x-0 z-40 px-4 pointer-events-none">
         <div class="max-w-4xl mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

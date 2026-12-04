@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Roles\StaffRoleFactory;
 use App\Domain\Security\SessionManagerService;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
@@ -25,24 +26,26 @@ class AdminUserController extends Controller
     {
         $users = User::query()
             ->with('store:id,name,slug')
-            ->orderByRaw("CASE role WHEN 'super_admin' THEN 0 WHEN 'marketer' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END ASC")
+            ->orderByRaw("CASE role WHEN 'super_admin' THEN 0 WHEN 'marketer' THEN 1 WHEN 'editor' THEN 2 WHEN 'fulfillment' THEN 3 WHEN 'merchant' THEN 4 ELSE 5 END ASC")
             ->orderBy('name')
             ->get();
 
         return view('admin.users', [
             'users' => $users,
-            'roles' => User::ROLES,
+            'roles' => StaffRoleFactory::roleOptions(),
             'stores' => Store::query()->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $allowedRoles = array_keys(StaffRoleFactory::roleOptions());
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
+            'role' => ['required', 'string', Rule::in($allowedRoles)],
             'store_id' => [
                 Rule::requiredIf(fn () => $request->input('role') === User::ROLE_MERCHANT),
                 'nullable',
@@ -87,8 +90,10 @@ class AdminUserController extends Controller
 
     public function updateRole(Request $request, User $user): RedirectResponse
     {
+        $allowedRoles = array_keys(StaffRoleFactory::roleOptions());
+
         $validated = $request->validate([
-            'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
+            'role' => ['required', 'string', Rule::in($allowedRoles)],
             'store_id' => [
                 Rule::requiredIf(fn () => $request->input('role') === User::ROLE_MERCHANT),
                 'nullable',

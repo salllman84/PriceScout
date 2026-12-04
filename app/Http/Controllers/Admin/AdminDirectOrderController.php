@@ -7,6 +7,7 @@ use App\Domain\Commerce\Exceptions\InsufficientStockException;
 use App\Domain\Commerce\Export\OrderDocumentExporterFactory;
 use App\Domain\Commerce\States\InvalidOrderTransitionException;
 use App\Domain\Commerce\States\OrderStateFactory;
+use App\Domain\Widgets\DirectCommerceWidget;
 use App\Http\Controllers\Controller;
 use App\Models\DirectOrder;
 use Illuminate\Contracts\View\View;
@@ -141,6 +142,9 @@ class AdminDirectOrderController extends Controller
             $counts[$k] = (int) ($rawCounts[$k] ?? 0);
         }
 
+        $canSeeProfit = $request->user()?->roleProfile()?->can('commerce.manage') ?? false;
+        $profitSummary = $canSeeProfit ? DirectCommerceWidget::computeProfitSummary30d() : null;
+
         return [
             'orders' => $orders,
             'states' => $states,
@@ -150,6 +154,7 @@ class AdminDirectOrderController extends Controller
             'activePaymentStatus' => $activePaymentStatus,
             'searchTerm' => $searchTerm,
             'paymentStatuses' => DirectOrder::PAYMENT_STATUSES,
+            'profitSummary' => $profitSummary,
         ];
     }
 

@@ -67,6 +67,9 @@ class SitemapController extends Controller
             ['loc' => route('deals'), 'priority' => '0.9', 'changefreq' => 'daily'],
             ['loc' => route('wholesale.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
             ['loc' => route('guides.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ['loc' => route('trust.about'), 'priority' => '0.5', 'changefreq' => 'monthly'],
+            ['loc' => route('trust.privacy'), 'priority' => '0.4', 'changefreq' => 'monthly'],
+            ['loc' => route('trust.warranty'), 'priority' => '0.5', 'changefreq' => 'monthly'],
         ];
 
         DirectProduct::query()

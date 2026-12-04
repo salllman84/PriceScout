@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DirectOrderItem extends Model
 {
+    protected $hidden = [
+        'unit_cost_snapshot_pkr',
+    ];
+
     protected $fillable = [
         'direct_order_id',
         'direct_product_id',
@@ -18,6 +22,7 @@ class DirectOrderItem extends Model
         'quantity',
         'applied_tier_label',
         'unit_price_pkr',
+        'unit_cost_snapshot_pkr',
         'line_total_pkr',
     ];
 
@@ -26,6 +31,7 @@ class DirectOrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price_pkr' => 'integer',
+            'unit_cost_snapshot_pkr' => 'integer',
             'line_total_pkr' => 'integer',
         ];
     }

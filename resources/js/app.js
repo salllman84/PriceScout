@@ -450,6 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPriceHistoryCharts();
     initCompareTray();
     initDirectOrderCalculator();
+    initWholesaleBag();
     initCableImagePicker();
 });
 
@@ -484,96 +485,9 @@ function initDirectOrderCalculator() {
     const whatsappLink = document.querySelector('[data-direct-whatsapp-link]');
     const presetButtons = document.querySelectorAll('[data-direct-preset]');
 
-    const tiers = Array.isArray(cfg.tiers) ? cfg.tiers.slice().sort((a, b) => b.min_qty - a.min_qty) : [];
-
     const formatPkr = (n) => 'Rs. ' + Number(Math.round(n)).toLocaleString('en-PK');
 
-    const computeQuote = (qty, isSample) => {
-        if (isSample && cfg.allow_sample_pack && cfg.sample_pack_price_pkr > 0) {
-            const sQty = Number(cfg.sample_pack_qty || 5);
-            const total = Number(cfg.sample_pack_price_pkr);
-            return {
-                valid: true,
-                qty: sQty,
-                unitPrice: Math.round(total / Math.max(1, sQty)),
-                totalPrice: total,
-                tierLabel: `Sample Pack (${sQty} pcs)`,
-                orderType: 'sample_pack',
-                error: '',
-            };
-        }
-
-        const n = Math.max(1, parseInt(qty || cfg.minimum_allowed_qty || 1, 10) || 1);
-        if (cfg.selling_mode === 'retail_only') {
-            const unit = Number(cfg.retail_price_pkr || 0);
-            return {
-                valid: unit > 0,
-                qty: n,
-                unitPrice: unit,
-                totalPrice: unit * n,
-                tierLabel: 'Single-Unit Retail Price',
-                orderType: 'retail',
-                error: unit > 0 ? '' : 'Retail price unavailable',
-            };
-        }
-
-        if (cfg.selling_mode === 'hybrid') {
-            const moq = Number(cfg.min_order_qty || 100);
-            const matchedTier = n >= moq ? tiers.find((t) => t.min_qty <= n) : null;
-            if (matchedTier) {
-                return {
-                    valid: true,
-                    qty: n,
-                    unitPrice: Number(matchedTier.unit_price_pkr),
-                    totalPrice: Number(matchedTier.unit_price_pkr) * n,
-                    tierLabel: matchedTier.pack_label || `Bulk ${matchedTier.min_qty}+ pcs`,
-                    orderType: 'wholesale',
-                    error: '',
-                };
-            }
-            const retailUnit = Number(cfg.retail_price_pkr || 0);
-            return {
-                valid: retailUnit > 0,
-                qty: n,
-                unitPrice: retailUnit,
-                totalPrice: retailUnit * n,
-                tierLabel: 'Single-Unit Retail Price',
-                orderType: 'retail',
-                error: retailUnit > 0 ? '' : `Minimum bulk quantity is ${moq} pcs`,
-            };
-        }
-
-        // wholesale_only
-        const moq = Number(cfg.min_order_qty || 100);
-        if (n < moq) {
-            const baseTier = tiers[tiers.length - 1];
-            const fallbackUnit = baseTier ? Number(baseTier.unit_price_pkr) : 0;
-            return {
-                valid: false,
-                qty: n,
-                unitPrice: fallbackUnit,
-                totalPrice: fallbackUnit * n,
-                tierLabel: `Below MOQ (${moq} pcs min)`,
-                orderType: 'wholesale',
-                error: `Minimum bulk order is ${moq} pcs (or choose Sample Pack)`,
-            };
-        }
-
-        const tier = tiers.find((t) => t.min_qty <= n);
-        if (!tier) {
-            return { valid: false, qty: n, unitPrice: 0, totalPrice: 0, tierLabel: 'No tier match', orderType: 'wholesale', error: 'Invalid quantity' };
-        }
-
-        return {
-            valid: true,
-            qty: n,
-            unitPrice: Number(tier.unit_price_pkr),
-            totalPrice: Number(tier.unit_price_pkr) * n,
-            tierLabel: tier.pack_label || `Bulk ${tier.min_qty}+ pcs`,
-            orderType: 'wholesale',
-            error: '',
-        };
-    };
+    const computeQuote = (qty, isSample) => evaluateCableQuote(cfg, qty, isSample);
 
     const refreshUi = () => {
         const isSample = sampleToggleInput ? sampleToggleInput.value === '1' : false;
@@ -858,4 +772,429 @@ function initCompareTray() {
     }
 
     renderTray();
+}
+
+function evaluateCableQuote(cfg, qty, isSample) {
+    const tiers = Array.isArray(cfg.tiers) ? cfg.tiers.slice().sort((a, b) => b.min_qty - a.min_qty) : [];
+
+    if (isSample && cfg.allow_sample_pack && cfg.sample_pack_price_pkr > 0) {
+        const sQty = Number(cfg.sample_pack_qty || 5);
+        const total = Number(cfg.sample_pack_price_pkr);
+        return {
+            valid: true,
+            qty: sQty,
+            unitPrice: Math.round(total / Math.max(1, sQty)),
+            totalPrice: total,
+            tierLabel: `Sample Pack (${sQty} pcs)`,
+            orderType: 'sample_pack',
+            error: '',
+        };
+    }
+
+    const n = Math.max(1, parseInt(qty || cfg.minimum_allowed_qty || 1, 10) || 1);
+    if (cfg.selling_mode === 'retail_only') {
+        const unit = Number(cfg.retail_price_pkr || 0);
+        return {
+            valid: unit > 0,
+            qty: n,
+            unitPrice: unit,
+            totalPrice: unit * n,
+            tierLabel: 'Single-Unit Retail Price',
+            orderType: 'retail',
+            error: unit > 0 ? '' : 'Retail price unavailable',
+        };
+    }
+
+    if (cfg.selling_mode === 'hybrid') {
+        const moq = Number(cfg.min_order_qty || 100);
+        const matchedTier = n >= moq ? tiers.find((t) => t.min_qty <= n) : null;
+        if (matchedTier) {
+            return {
+                valid: true,
+                qty: n,
+                unitPrice: Number(matchedTier.unit_price_pkr),
+                totalPrice: Number(matchedTier.unit_price_pkr) * n,
+                tierLabel: matchedTier.pack_label || `Bulk ${matchedTier.min_qty}+ pcs`,
+                orderType: 'wholesale',
+                error: '',
+            };
+        }
+        const retailUnit = Number(cfg.retail_price_pkr || 0);
+        return {
+            valid: retailUnit > 0,
+            qty: n,
+            unitPrice: retailUnit,
+            totalPrice: retailUnit * n,
+            tierLabel: 'Single-Unit Retail Price',
+            orderType: 'retail',
+            error: retailUnit > 0 ? '' : `Minimum bulk quantity is ${moq} pcs`,
+        };
+    }
+
+    const moq = Number(cfg.min_order_qty || 100);
+    if (n < moq) {
+        const baseTier = tiers[tiers.length - 1];
+        const fallbackUnit = baseTier ? Number(baseTier.unit_price_pkr) : 0;
+        return {
+            valid: false,
+            qty: n,
+            unitPrice: fallbackUnit,
+            totalPrice: fallbackUnit * n,
+            tierLabel: `Below MOQ (${moq} pcs min)`,
+            orderType: 'wholesale',
+            error: `Minimum bulk order is ${moq} pcs (or choose Sample Pack)`,
+        };
+    }
+
+    const tier = tiers.find((t) => t.min_qty <= n);
+    if (!tier) {
+        return { valid: false, qty: n, unitPrice: 0, totalPrice: 0, tierLabel: 'No tier match', orderType: 'wholesale', error: 'Invalid quantity' };
+    }
+
+    return {
+        valid: true,
+        qty: n,
+        unitPrice: Number(tier.unit_price_pkr),
+        totalPrice: Number(tier.unit_price_pkr) * n,
+        tierLabel: tier.pack_label || `Bulk ${tier.min_qty}+ pcs`,
+        orderType: 'wholesale',
+        error: '',
+    };
+}
+
+function initWholesaleBag() {
+    const STORAGE_KEY = 'pricescout_wholesale_bag';
+    const MAX_SKUS = 10;
+
+    if (window.location.pathname.startsWith('/wholesale/order-confirmed/') && document.referrer.includes('/wholesale/bag')) {
+        try {
+            window.localStorage.removeItem(STORAGE_KEY);
+        } catch (_err) {
+            // ignore
+        }
+    }
+
+    const readBag = () => {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            return parsed
+                .filter((item) => item && typeof item.slug === 'string')
+                .slice(0, MAX_SKUS)
+                .map((item) => ({
+                    slug: item.slug,
+                    qty: Math.max(1, parseInt(item.qty || 1, 10) || 1),
+                    is_sample_pack: Boolean(item.is_sample_pack),
+                }));
+        } catch (_err) {
+            return [];
+        }
+    };
+
+    const writeBag = (items) => {
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_SKUS)));
+        } catch (_err) {
+            // ignore
+        }
+    };
+
+    const syncBagCounters = () => {
+        const items = readBag();
+        document.querySelectorAll('[data-wholesale-bag-count]').forEach((el) => {
+            el.textContent = String(items.length);
+        });
+        const bar = document.querySelector('[data-wholesale-bag-bar]');
+        if (bar) {
+            bar.classList.toggle('hidden', items.length === 0);
+        }
+    };
+
+    const addOrUpdateBagItem = (slug, qty, isSamplePack) => {
+        if (!slug) return;
+        const items = readBag();
+        const existingIdx = items.findIndex((i) => i.slug === slug);
+        if (existingIdx >= 0) {
+            items[existingIdx] = {
+                slug,
+                qty: isSamplePack ? items[existingIdx].qty : qty,
+                is_sample_pack: Boolean(isSamplePack),
+            };
+        } else {
+            if (items.length >= MAX_SKUS) {
+                items.shift();
+            }
+            items.push({
+                slug,
+                qty: Math.max(1, parseInt(qty || 1, 10) || 1),
+                is_sample_pack: Boolean(isSamplePack),
+            });
+        }
+        writeBag(items);
+        syncBagCounters();
+    };
+
+    document.querySelectorAll('[data-add-wholesale-bag]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const slug = btn.getAttribute('data-bag-slug');
+            const defaultQty = parseInt(btn.getAttribute('data-bag-qty') || '100', 10) || 100;
+            addOrUpdateBagItem(slug, defaultQty, false);
+            const original = btn.textContent;
+            btn.textContent = '✓ Added to Bag';
+            btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+            setTimeout(() => {
+                btn.textContent = original;
+                btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+            }, 1400);
+        });
+    });
+
+    const addFromFormBtn = document.querySelector('[data-add-wholesale-bag-from-form]');
+    if (addFromFormBtn) {
+        addFromFormBtn.addEventListener('click', () => {
+            const slug = addFromFormBtn.getAttribute('data-bag-slug');
+            const qtyEl = document.querySelector('[data-direct-qty-input]');
+            const sampleEl = document.querySelector('[data-direct-sample-input]');
+            const qty = qtyEl ? (parseInt(qtyEl.value || '100', 10) || 100) : 100;
+            const isSample = sampleEl ? sampleEl.value === '1' : false;
+            addOrUpdateBagItem(slug, qty, isSample);
+            const original = addFromFormBtn.textContent;
+            addFromFormBtn.textContent = '✓ Added to Wholesale Bag — Open Bag →';
+            setTimeout(() => {
+                addFromFormBtn.textContent = original;
+            }, 2200);
+        });
+    }
+
+    syncBagCounters();
+
+    const builder = document.querySelector('[data-bag-builder]');
+    if (!builder) {
+        return;
+    }
+
+    let catalog = [];
+    try {
+        catalog = JSON.parse(builder.getAttribute('data-bag-catalog') || '[]');
+    } catch (_err) {
+        catalog = [];
+    }
+    const bySlug = new Map(catalog.map((item) => [item.slug, item]));
+
+    const itemsContainer = builder.querySelector('[data-bag-items-container]');
+    const emptyBox = builder.querySelector('[data-bag-empty]');
+    const lineCountEl = builder.querySelector('[data-bag-line-count]');
+    const totalQtyEl = builder.querySelector('[data-bag-total-qty]');
+    const totalPkrEl = builder.querySelector('[data-bag-total-pkr]');
+    const orderTypeEl = builder.querySelector('[data-bag-order-type]');
+    const modeNoteEl = builder.querySelector('[data-bag-mode-note]');
+    const hiddenInputsEl = builder.querySelector('[data-bag-hidden-inputs]');
+    const submitBtn = builder.querySelector('[data-bag-submit-btn]');
+    const paymentSelect = builder.querySelector('[data-bag-payment-select]');
+    const codOption = paymentSelect ? paymentSelect.querySelector('option[value="cod"]') : null;
+    const codHintEl = builder.querySelector('[data-bag-cod-hint]');
+    const waLink = builder.querySelector('[data-bag-whatsapp-link]');
+    const addSelect = builder.querySelector('[data-bag-add-select]');
+    const addBtn = builder.querySelector('[data-bag-add-btn]');
+    const clearBtn = builder.querySelector('[data-bag-clear]');
+    const bagForm = builder.querySelector('[data-bag-checkout-form]');
+    const waDigits = builder.getAttribute('data-whatsapp-digits') || '923000000000';
+
+    const formatPkr = (n) => 'Rs. ' + Number(Math.round(n)).toLocaleString('en-PK');
+
+    const renderBagBuilder = () => {
+        const currentBag = readBag().filter((row) => bySlug.has(row.slug));
+        writeBag(currentBag);
+        syncBagCounters();
+
+        if (lineCountEl) lineCountEl.textContent = String(currentBag.length);
+        if (emptyBox) emptyBox.classList.toggle('hidden', currentBag.length > 0);
+        if (!itemsContainer || !hiddenInputsEl) return;
+
+        if (currentBag.length === 0) {
+            itemsContainer.innerHTML = '';
+            hiddenInputsEl.innerHTML = '';
+            if (totalQtyEl) totalQtyEl.textContent = '0 pcs';
+            if (totalPkrEl) totalPkrEl.textContent = 'Rs. 0';
+            if (orderTypeEl) orderTypeEl.textContent = '—';
+            if (modeNoteEl) modeNoteEl.textContent = '';
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+        }
+
+        let totalUnits = 0;
+        let grandTotal = 0;
+        let hasWholesale = false;
+        let hasRetail = false;
+        let allValid = true;
+        const hiddenHtml = [];
+        const waLines = [];
+
+        itemsContainer.innerHTML = currentBag
+            .map((entry, idx) => {
+                const cfg = bySlug.get(entry.slug);
+                const quote = evaluateCableQuote(cfg, entry.qty, entry.is_sample_pack);
+                if (!quote.valid) allValid = false;
+                if (quote.orderType === 'wholesale') hasWholesale = true;
+                if (quote.orderType === 'retail') hasRetail = true;
+
+                totalUnits += quote.qty;
+                grandTotal += quote.totalPrice;
+
+                hiddenHtml.push(
+                    `<input type="hidden" name="items[${idx}][direct_product_id]" value="${cfg.id}">` +
+                    `<input type="hidden" name="items[${idx}][quantity]" value="${quote.qty}">` +
+                    `<input type="hidden" name="items[${idx}][is_sample_pack]" value="${entry.is_sample_pack ? '1' : '0'}">`
+                );
+
+                waLines.push(`${cfg.sku} (${quote.qty} pcs @ ${formatPkr(quote.unitPrice)} = ${formatPkr(quote.totalPrice)})`);
+
+                const sampleToggleHtml = cfg.allow_sample_pack
+                    ? `<label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 cursor-pointer mt-1">
+                           <input type="checkbox" data-bag-sample="${escapeHtml(cfg.slug)}" ${entry.is_sample_pack ? 'checked' : ''} class="rounded border-amber-300 text-amber-600">
+                           <span>Sample Pack (${cfg.sample_pack_qty} pcs)</span>
+                       </label>`
+                    : '';
+
+                return `
+                    <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <img src="${escapeHtml(cfg.image_url)}" alt="${escapeHtml(cfg.title)}" class="w-16 h-12 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1 shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">${escapeHtml(cfg.sku)}</span>
+                                    <span class="text-[11px] text-slate-500">${escapeHtml(cfg.connector_pair)} · ${cfg.wattage}W</span>
+                                </div>
+                                <div class="font-bold text-slate-900 mt-1">${escapeHtml(cfg.title)}</div>
+                                <div class="text-[11px] text-indigo-700 font-semibold">${escapeHtml(quote.tierLabel)} (${formatPkr(quote.unitPrice)} / pc)</div>
+                                ${quote.error ? `<div class="text-[11px] text-rose-600 font-semibold mt-0.5">${escapeHtml(quote.error)}</div>` : ''}
+                                ${sampleToggleHtml}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                            <div>
+                                <label class="block text-[10px] uppercase font-semibold text-slate-500 mb-0.5">Qty</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="50000"
+                                    value="${quote.qty}"
+                                    data-bag-qty-input="${escapeHtml(cfg.slug)}"
+                                    ${entry.is_sample_pack ? 'disabled' : ''}
+                                    class="h-9 w-24 px-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 tabular-nums disabled:opacity-60"
+                                >
+                            </div>
+                            <div class="text-right min-w-[90px]">
+                                <div class="text-[10px] uppercase font-semibold text-slate-500">Subtotal</div>
+                                <div class="text-sm font-extrabold text-emerald-700 tabular-nums">${formatPkr(quote.totalPrice)}</div>
+                            </div>
+                            <button
+                                type="button"
+                                data-bag-remove="${escapeHtml(cfg.slug)}"
+                                aria-label="Remove ${escapeHtml(cfg.sku)}"
+                                class="h-9 px-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-700 hover:border-rose-200 font-bold cursor-pointer"
+                            >
+                                ×
+                            </button>
+                        </div>
+                    </div>
+                `;
+            })
+            .join('');
+
+        hiddenInputsEl.innerHTML = hiddenHtml.join('');
+
+        const combinedType = hasWholesale ? 'Wholesale Bulk' : (hasRetail ? 'Single-Unit Retail' : 'Sample Pack');
+        if (totalQtyEl) totalQtyEl.textContent = `${totalUnits.toLocaleString('en-PK')} pcs`;
+        if (totalPkrEl) totalPkrEl.textContent = formatPkr(grandTotal);
+        if (orderTypeEl) orderTypeEl.textContent = combinedType;
+        if (modeNoteEl) {
+            modeNoteEl.textContent = !allValid
+                ? 'One or more SKUs do not meet minimum order quantity.'
+                : (hasWholesale ? 'Includes wholesale carton pricing — Bank Transfer or 25% Advance required.' : 'All items eligible for COD, Bank Transfer, or Advance Partial.');
+            modeNoteEl.className = !allValid ? 'text-xs font-semibold text-rose-400' : 'text-xs text-emerald-300';
+        }
+
+        if (codOption) codOption.disabled = hasWholesale;
+        if (hasWholesale && paymentSelect && paymentSelect.value === 'cod') {
+            paymentSelect.value = 'bank_transfer';
+        }
+        if (codHintEl) {
+            codHintEl.textContent = hasWholesale
+                ? 'COD is disabled whenever any SKU in the bag qualifies for Wholesale Bulk pricing.'
+                : 'COD, Bank Transfer, and 25% Advance are supported for your bag.';
+        }
+        if (submitBtn) submitBtn.disabled = !allValid;
+
+        if (waLink) {
+            const msg = `Assalam-o-Alaikum! Combined Wholesale Bag Order (${currentBag.length} SKUs):\n` +
+                waLines.join('\n') +
+                `\nTotal: ${formatPkr(grandTotal)} (${totalUnits} pcs)`;
+            waLink.setAttribute('href', `https://wa.me/${encodeURIComponent(waDigits)}?text=${encodeURIComponent(msg)}`);
+        }
+
+        itemsContainer.querySelectorAll('[data-bag-qty-input]').forEach((inputEl) => {
+            inputEl.addEventListener('change', () => {
+                const slug = inputEl.getAttribute('data-bag-qty-input');
+                const nextQty = Math.max(1, parseInt(inputEl.value || '1', 10) || 1);
+                addOrUpdateBagItem(slug, nextQty, false);
+                renderBagBuilder();
+            });
+        });
+
+        itemsContainer.querySelectorAll('[data-bag-sample]').forEach((cb) => {
+            cb.addEventListener('change', () => {
+                const slug = cb.getAttribute('data-bag-sample');
+                const cfg = bySlug.get(slug);
+                const fallbackQty = cfg ? Number(cfg.minimum_allowed_qty || 100) : 100;
+                addOrUpdateBagItem(slug, fallbackQty, cb.checked);
+                renderBagBuilder();
+            });
+        });
+
+        itemsContainer.querySelectorAll('[data-bag-remove]').forEach((rm) => {
+            rm.addEventListener('click', () => {
+                const slug = rm.getAttribute('data-bag-remove');
+                writeBag(readBag().filter((i) => i.slug !== slug));
+                renderBagBuilder();
+            });
+        });
+    };
+
+    if (addBtn && addSelect) {
+        addBtn.addEventListener('click', () => {
+            const slug = addSelect.value;
+            if (!slug || !bySlug.has(slug)) return;
+            const cfg = bySlug.get(slug);
+            addOrUpdateBagItem(slug, Number(cfg.minimum_allowed_qty || 100), false);
+            addSelect.value = '';
+            renderBagBuilder();
+        });
+    }
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            writeBag([]);
+            renderBagBuilder();
+        });
+    }
+
+    if (bagForm) {
+        let bagSubmitting = false;
+        bagForm.addEventListener('submit', (event) => {
+            if (bagSubmitting) {
+                event.preventDefault();
+                return;
+            }
+            bagSubmitting = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting Bag Order...';
+            }
+        });
+    }
+
+    renderBagBuilder();
 }
