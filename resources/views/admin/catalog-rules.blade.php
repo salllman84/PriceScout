@@ -6,23 +6,23 @@
 @section('content')
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     {{-- Brand Alias Dictionary --}}
-    <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+    <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4 min-w-0">
         <div>
             <h2 class="text-base font-bold text-slate-900">Dynamic Brand Aliases</h2>
             <p class="text-xs text-slate-500">Normalize sub-brands (e.g. <code class="bg-slate-100 px-1 rounded">redmi</code> → <code class="bg-slate-100 px-1 rounded">Xiaomi</code>) transparently inside catalog matching.</p>
         </div>
 
-        <form method="POST" action="{{ route('admin.catalog-rules.aliases.store') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <form method="POST" action="{{ route('admin.catalog-rules.aliases.store') }}" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
             @csrf
-            <div class="sm:col-span-5">
+            <div>
                 <label class="sr-only" for="alias-input">Alias</label>
-                <input id="alias-input" type="text" name="alias" required placeholder="Alias (e.g. poco)" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900">
+                <input id="alias-input" type="text" name="alias" required placeholder="Alias (e.g. poco)" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900">
             </div>
-            <div class="sm:col-span-4">
+            <div>
                 <label class="sr-only" for="canonical-brand-input">Canonical Brand</label>
-                <input id="canonical-brand-input" type="text" name="canonical_brand" required placeholder="Canonical (Xiaomi)" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900">
+                <input id="canonical-brand-input" type="text" name="canonical_brand" required placeholder="Canonical (Xiaomi)" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900">
             </div>
-            <button type="submit" class="sm:col-span-3 min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer">
                 Save Alias
             </button>
         </form>
@@ -58,46 +58,46 @@
     </section>
 
     {{-- Spam & Mis-Scraped Accessory Quarantine Rules --}}
-    <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+    <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4 min-w-0">
         <div>
             <h2 class="text-base font-bold text-slate-900">Scraper Spam &amp; Accessory Quarantine Rules</h2>
             <p class="text-xs text-slate-500">Automatically skips mis-scraped covers, protectors, or junk prices inside <code class="bg-slate-100 px-1 rounded">ScrapeOrchestrator</code> and counts them under <code class="bg-slate-100 px-1 rounded">items_skipped</code>.</p>
         </div>
 
-        <form method="POST" action="{{ route('admin.catalog-rules.quarantine.store') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+        <form method="POST" action="{{ route('admin.catalog-rules.quarantine.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
             @csrf
-            <div class="sm:col-span-3">
-                <label class="block font-semibold text-slate-700 mb-1" for="q-dept">Department</label>
-                <select id="q-dept" name="department_slug" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div class="min-w-0">
+                <label class="block text-xs font-medium text-slate-700 mb-1 whitespace-nowrap" for="q-dept">Department</label>
+                <select id="q-dept" name="department_slug" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
                     <option value="">All Departments</option>
                     @foreach ($departments as $slug => $meta)
                         <option value="{{ $slug }}">{{ $meta['label'] }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="sm:col-span-3">
-                <label class="block font-semibold text-slate-700 mb-1" for="q-cat">Category (opt)</label>
-                <select id="q-cat" name="category_slug" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div class="min-w-0">
+                <label class="block text-xs font-medium text-slate-700 mb-1 whitespace-nowrap" for="q-cat">Category (opt)</label>
+                <select id="q-cat" name="category_slug" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
                     <option value="">All Categories</option>
                     @foreach ($categories as $slug => $meta)
                         <option value="{{ $slug }}">{{ $meta['label'] }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="sm:col-span-3">
-                <label class="block font-semibold text-slate-700 mb-1" for="q-type">Rule Type</label>
-                <select id="q-type" name="rule_type" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div class="min-w-0">
+                <label class="block text-xs font-medium text-slate-700 mb-1 whitespace-nowrap" for="q-type">Rule Type</label>
+                <select id="q-type" name="rule_type" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
                     @foreach ($ruleTypes as $rKey => $rLabel)
                         <option value="{{ $rKey }}">{{ $rLabel }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="sm:col-span-3">
-                <label class="block font-semibold text-slate-700 mb-1" for="q-val">Threshold / Keyword</label>
-                <input id="q-val" type="text" name="rule_value" required placeholder="8000 or back cover" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div class="min-w-0">
+                <label class="block text-xs font-medium text-slate-700 mb-1 whitespace-nowrap" for="q-val">Value (PKR / Keyword)</label>
+                <input id="q-val" type="text" name="rule_value" required placeholder="8000 or back cover" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
             </div>
-            <div class="sm:col-span-12 flex justify-end">
-                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
+            <div class="sm:col-span-2 flex justify-end pt-1">
+                <button type="submit" class="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer">
                     Add Quarantine Rule
                 </button>
             </div>

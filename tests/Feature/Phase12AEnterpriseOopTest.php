@@ -198,7 +198,7 @@ class Phase12AEnterpriseOopTest extends TestCase
         $analytics = $this->actingAs($marketer)->get('/admin/analytics?period=7d');
         $analytics->assertStatus(200);
         $analytics->assertSee('Valid Billable Clicks');
-        $analytics->assertSee('Filtered Bot / Duplicate Clicks');
+        $analytics->assertSee('Filtered Bot / Dup');
         $analytics->assertSee('Custom Affiliate Link');
         $analytics->assertSee('Store Affiliate Template');
         $analytics->assertViewHas('totalClicks', 2);

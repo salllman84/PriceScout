@@ -94,8 +94,8 @@
             <div class="p-5 space-y-4 hover:bg-slate-50/40">
                 {{-- Top Store Health Summary --}}
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <div class="lg:col-span-3 space-y-1.5">
-                        <x-store-badge :store="$store" size="sm" :show-currency="true" name-class="font-bold text-slate-900" />
+                    <div class="lg:col-span-3 space-y-1.5 min-w-0">
+                        <x-store-badge :store="$store" size="sm" :show-currency="true" :no-truncate="true" name-class="font-bold text-slate-900" />
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                             @if (isset($storeScores[$store->id]))
                                 @php $stScore = $storeScores[$store->id]; @endphp
@@ -263,7 +263,7 @@
                         </div>
 
                         <div class="lg:col-span-1 flex lg:justify-end">
-                            <button type="submit" class="w-full lg:w-auto min-h-[32px] px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+                            <button type="submit" class="w-full lg:w-auto h-9 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer">
                                 Update
                             </button>
                         </div>

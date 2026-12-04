@@ -58,17 +58,17 @@
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-4 py-3">#</th>
-                        <th class="px-4 py-3">Product / Listing</th>
-                        <th class="px-4 py-3 text-right">Current PKR</th>
-                        <th class="px-4 py-3 text-right">Valid Billable Clicks</th>
+                        <th class="px-4 py-3 whitespace-nowrap">#</th>
+                        <th class="px-4 py-3 whitespace-nowrap">Product / Listing</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Current PKR</th>
+                        <th class="px-4 py-3 text-right whitespace-nowrap">Valid Billable Clicks</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     @foreach ($topListings as $idx => $row)
                         @php($listing = $row['listing'])
                         <tr>
-                            <td class="px-4 py-3 text-xs text-slate-400 tabular-nums">{{ $idx + 1 }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-400 tabular-nums whitespace-nowrap">{{ $idx + 1 }}</td>
                             <td class="px-4 py-3 text-xs sm:text-sm font-medium text-slate-900 max-w-lg truncate">
                                 @if ($listing->product?->slug)
                                     <a href="{{ route('product.show', $listing->product->slug) }}" target="_blank" class="hover:text-teal-700">
@@ -78,10 +78,10 @@
                                     {{ $row['title'] }}
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right font-semibold text-slate-700 tabular-nums text-xs sm:text-sm">
+                            <td class="px-4 py-3 text-right font-semibold text-slate-700 tabular-nums text-xs sm:text-sm whitespace-nowrap">
                                 {{ $listing->formattedNormalizedPricePkr() }}
                             </td>
-                            <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums text-xs sm:text-sm">
+                            <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums text-xs sm:text-sm whitespace-nowrap">
                                 {{ number_format($row['clicks']) }}
                             </td>
                         </tr>

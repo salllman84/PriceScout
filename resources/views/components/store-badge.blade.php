@@ -2,6 +2,7 @@
     'store',
     'size' => 'sm',
     'showCurrency' => false,
+    'noTruncate' => false,
     'nameClass' => 'text-sm font-semibold text-slate-900',
 ])
 
@@ -32,7 +33,7 @@
         </span>
     </span>
 
-    <span class="{{ $nameClass }} truncate">{{ $storeName }}</span>
+    <span class="{{ $nameClass }} {{ $noTruncate ? 'whitespace-nowrap' : 'truncate' }}">{{ $storeName }}</span>
 
     @if ($showCurrency)
         <span class="text-[11px] font-semibold text-slate-400 shrink-0">

@@ -47,7 +47,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Zero-Result Demand Tracker --}}
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden min-w-0">
         <div class="px-5 py-4 border-b border-slate-100">
             <h2 class="text-base font-bold text-slate-900">Top Zero-Result Demand Gaps</h2>
             <p class="text-xs text-slate-500 mt-0.5">Queries shoppers searched for that returned 0 matching products.</p>
@@ -76,7 +76,7 @@
                             @if ($canManage)
                                 <a
                                     href="{{ route('admin.search.index', ['days' => $days, 'term' => $row->normalized_query]) }}#add-synonym"
-                                    class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold"
+                                    class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold whitespace-nowrap"
                                 >
                                     Map Synonym
                                 </a>
@@ -89,7 +89,7 @@
     </section>
 
     {{-- Top Searched Queries --}}
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden min-w-0">
         <div class="px-5 py-4 border-b border-slate-100">
             <h2 class="text-base font-bold text-slate-900">Most Frequent Queries ({{ $days }}d)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Overall search velocity and average matching products per query.</p>

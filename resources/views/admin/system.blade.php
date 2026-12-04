@@ -60,18 +60,18 @@
     </div>
 </section>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
     {{-- Granular Cache Control --}}
-    <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
-        <div class="flex items-center justify-between gap-3">
-            <div>
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4 min-w-0">
+        <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
                 <h2 class="text-base font-bold text-slate-900">Granular Cache Scopes</h2>
                 <p class="text-xs text-slate-500">Inspect live cache warmth and selectively invalidate individual subsystem scopes.</p>
             </div>
-            <form method="POST" action="{{ route('admin.system.cache') }}">
+            <form method="POST" action="{{ route('admin.system.cache') }}" class="shrink-0">
                 @csrf
                 <input type="hidden" name="scope" value="all">
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+                <button type="submit" class="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer">
                     Flush All Scopes
                 </button>
             </form>
@@ -81,9 +81,9 @@
             @foreach ($diagnostics['cache_scopes'] as $scopeKey => $scopeMeta)
                 <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="text-xs sm:text-sm font-bold text-slate-900">{{ $scopeMeta['label'] }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $scopeMeta['warm'] ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap {{ $scopeMeta['warm'] ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
                                 {{ $scopeMeta['warm'] ? 'Warm' : 'Cold' }}
                             </span>
                         </div>
@@ -92,7 +92,7 @@
                     <form method="POST" action="{{ route('admin.system.cache') }}" class="shrink-0">
                         @csrf
                         <input type="hidden" name="scope" value="{{ $scopeKey }}">
-                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer">
                             Flush
                         </button>
                     </form>
@@ -102,7 +102,7 @@
     </section>
 
     {{-- Batched Telemetry Pruner --}}
-    <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4 min-w-0">
         <div>
             <h2 class="text-base font-bold text-slate-900">Telemetry Data Retention &amp; Pruner</h2>
             <p class="mt-1 text-xs text-slate-500 leading-relaxed">
@@ -139,45 +139,48 @@
 </div>
 
 {{-- Outbound Webhook Event Bus --}}
-<section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-5">
+<section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-5 min-w-0">
     <div>
         <h2 class="text-base font-bold text-slate-900">Outbound Webhook Event Bus</h2>
         <p class="text-xs text-slate-500">Fault-isolated 5-second HTTP push notifications across Slack, Discord, Telegram &amp; HMAC-signed JSON endpoints.</p>
     </div>
 
-    <form method="POST" action="{{ route('admin.system.webhooks.store') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+    <form method="POST" action="{{ route('admin.system.webhooks.store') }}" class="space-y-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
         @csrf
-        <div class="md:col-span-3">
-            <label for="wh-name" class="block text-xs font-semibold text-slate-700 mb-1">Endpoint Name</label>
-            <input id="wh-name" type="text" name="name" required placeholder="e.g. Engineering Discord" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
-        </div>
-        <div class="md:col-span-3">
-            <label for="wh-provider" class="block text-xs font-semibold text-slate-700 mb-1">Provider Formatter</label>
-            <select id="wh-provider" name="provider" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
-                @foreach ($providers as $pKey => $pLabel)
-                    <option value="{{ $pKey }}">{{ $pLabel }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="md:col-span-4">
-            <label for="wh-url" class="block text-xs font-semibold text-slate-700 mb-1">Webhook Target URL</label>
-            <input id="wh-url" type="url" name="url" required placeholder="https://discord.com/api/webhooks/..." class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
-        </div>
-        <div class="md:col-span-2">
-            <label for="wh-secret" class="block text-xs font-semibold text-slate-700 mb-1">HMAC Secret (opt)</label>
-            <input id="wh-secret" type="text" name="secret" placeholder="Optional" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+            <div class="min-w-0">
+                <label for="wh-name" class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">Endpoint Name</label>
+                <input id="wh-name" type="text" name="name" required placeholder="e.g. Engineering Discord" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
+            </div>
+            <div class="min-w-0">
+                <label for="wh-provider" class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">Provider Formatter</label>
+                <select id="wh-provider" name="provider" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
+                    @foreach ($providers as $pKey => $pLabel)
+                        <option value="{{ $pKey }}">{{ $pLabel }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="wh-url" class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">Webhook Target URL</label>
+                <input id="wh-url" type="url" name="url" required placeholder="https://discord.com/api/webhooks/..." class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
+            </div>
+            <div class="min-w-0">
+                <label for="wh-secret" class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">HMAC Secret (opt)</label>
+                <input id="wh-secret" type="text" name="secret" placeholder="Optional" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900">
+            </div>
         </div>
 
-        <div class="md:col-span-10 flex flex-wrap items-center gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1">
             @foreach ($supportedEvents as $eKey => $eLabel)
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer whitespace-nowrap">
                     <input type="checkbox" name="events[]" value="{{ $eKey }}" checked class="rounded border-slate-300 text-indigo-600">
                     <span>{{ $eLabel }}</span>
                 </label>
             @endforeach
         </div>
-        <div class="md:col-span-2 flex justify-end">
-            <button type="submit" class="w-full min-h-[38px] px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+
+        <div class="flex justify-end pt-2 border-t border-slate-200/80">
+            <button type="submit" class="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer">
                 Add Webhook
             </button>
         </div>
